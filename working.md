@@ -6,12 +6,13 @@
 - React 19.3.1, Tailwind 4.3.4, Vite 8.3.5, npm. Motion 14.14.0 added for the approved hero choreography.
 
 ## Current task
-- **Goal:** Improve mobile navbar height/menu/buttons, remove coming-soon popup, and keep the header visible while scrolling.
-- **Status:** Implementation and checks complete; all eight task files are included in the navbar commit. User explicitly authorized pushing it and the earlier docs/hero commits to origin/main. Verify the remote branch state before resuming; the push result is reported in the conversation.
-- **Scope:** Six existing files edited: Navbar.tsx, navbar.motion.ts, src/index.css, docs/APP-FLOW.md, docs/Token-Reference.md, working.md. No new files/dependencies in this slice.
-- **Final behavior:** Sticky header on all widths; mobile height64px, brand28px/wordmark18px. Inset rounded menu with Home highlight, outline icon tiles, soft backdrop, equal-width48px account actions. Unfinished sections are aria-disabled with no destination/popup. Closed menu/backdrop are inert; outside, Escape, navigation and desktop-resize dismissal work. Short-screen panel scrolls internally.
-- **Previous commits:** f8196b9 (docs/reference), 6c31aac (hero/search). Current navbar commit also includes the shared ms/s timing reader and hero consumer fix. Preserve unrelated docs/components.json and placeholder JPG; do not include them in this commit.
+- **Goal:** Redesign the hero below 768px as a single illustrated travel panel with the existing trip search inside it.
+- **Status:** Implemented and verified in the local checkout based on `0d92439`.
+- **Scope:** Edit `src/sections/hero/HeroSection.tsx`, `src/index.css`, and `working.md`. Keep the navbar and hero at 768px and above as they are.
+
 ## Completed
+- Mobile hero integrates the heading and stacked search form into a warm contour-map panel. A route marker responds when the search receives focus and stays still for reduced-motion preferences.
+- The photo collage mounts at 768px and above. Mobile visits skip all four photo requests.
 - Redesigned mobile header/menu:64px sticky header, 28px mark/18px wordmark, inset 24px-radius panel, Home highlight, consistent outline icon tiles, soft white/blurred backdrop, and muted account footer with two equal48px actions.
 - Removed navigationMessage state and its popup markup entirely. Unfinished section items are explicitly disabled and unfocusable; Home remains the real working target. Existing account actions stay disabled until their flows exist.
 - Added outside-pointer and breakpoint listeners with cleanup. Header is sticky top0; panel stays anchored at72px on mobile after scrolling, fits the dynamic viewport, and scrolls internally on landscape screens. Escape/backdrop restore toggle focus.
@@ -32,11 +33,14 @@
 - Earlier slice used descriptive badges; the current correction restores the supplied screenshot's wording as reference demo content.
 
 ## In progress
-- None for this approved slice.
+- None for the mobile hero slice.
 
 ## Next step
-Review the mobile navbar/menu with the user at320px and390px, including sticky behavior after scrolling. Start from Navbar.tsx and navbar.motion.ts for requested adjustments. When actual sections are implemented, enable their navigationLinks.available flags; do not restore coming-soon alerts. Do not start another section or commit automatically.
+Review the 390px mobile hero screenshot, then compare the headline and search spacing at 320px if adjustments are requested.
+
 ## Files changed
+Mobile hero (3 edits): `src/sections/hero/HeroSection.tsx` sets the collage breakpoint and reuses the heading and search. `src/index.css` defines the illustrated panel, mobile typography, focus motion, and form layout. `working.md` records the result.
+
 Latest mobile redesign (6 edits): Navbar.tsx — sticky/menu UI, link semantics, popup removal and dismissal; navbar.motion.ts — panel scale and backdrop variants; src/index.css — mobile header/control sizing and panel height; docs/APP-FLOW.md — navigation behavior; docs/Token-Reference.md — mobile design notes; working.md — checks/handoff.
 
 Navbar refinement (7): `src/components/navigation/Navbar.tsx` — layout/menu semantics and layering; `navbar.motion.ts` (new) — entrance/menu variants; `src/lib/motion.ts` (new) — CSS duration/easing reader with ms/s conversion; `src/sections/hero/hero.motion.ts` — reuse corrected reader; `src/index.css` — responsive capped navbar tokens, reference surface, hover feedback; `docs/Token-Reference.md` — measurements and large-screen behavior; `working.md` — checks/handoff.
@@ -62,6 +66,7 @@ Edited (5):
 - `working.md` — task state, checks, learning, handoff.
 
 ## Checks/results
+- Mobile hero: production build, ESLint, and diff whitespace checks passed. Chromium checked 320, 390, 767, 768 and 1440px. Mobile checks covered no horizontal overflow or hero photo requests, required-field validation, demo submission, and reduced-motion behavior. Header and hero screenshots matched the baseline pixel-for-pixel at 768 and 1440px with external fonts blocked in both builds.
 - Mobile redesign: build, lint, standalone TypeScript and diff checks passed. Production browser checks at390x844,320x568,667x375 confirmed64px header, equal account button outer dimensions (140x48 at390px,105x48 at320px), no horizontal overflow, no navbar status popup, four disabled unfinished links, and internal panel scrolling in landscape.
 - Sticky browser checks at390,320,667 and1440px confirmed header top0 after page scroll; mobile menu remains at72px and inside viewport. Backdrop/outside click, Escape focus, Home close, and desktop-resize dismissal passed. No browser runtime errors. Inspected mobile screenshots at390/320px after scroll.
 - Navbar refinement: build, lint, standalone TypeScript and diff checks passed. Desktop browser checks at768,974,1280,1440,1920,2560px confirmed centered navigation (error <=0.02px), no group overlap, no horizontal scroll, header <=64px, container <=1200px, action cap88x34px. Reference and large-screen header screenshots inspected.
@@ -86,6 +91,7 @@ Edited (5):
 - `git diff --check` passed; Git notes LF/CRLF normalization for tracked files.
 
 ## Decisions and assumptions
+- Used the supplied image as inspiration for a unified mobile composition. CSS contours reuse Traver’s existing warm surfaces and orange accent. The search still uses the existing local demo.
 - Latest user request supersedes the earlier split that deferred search. Reproduce reference wording and layout, including statistics only as supplied demo content. No live verification/customer claims were validated.
 - Retain Poppins as the estimated reference typeface; first heading line bold, remaining lines regular. Original font metadata and original photos were not supplied, so do not claim pixel-identical assets/typeface.
 - User approved this 13-file slice and Motion installation. Keep other sections and search separate.
@@ -97,6 +103,7 @@ Edited (5):
 - Native scrolling retained. Lenis and other animation/icon libraries were not added.
 
 ## Learning log
+- **Responsive rendering:** React subscribes to the 48rem media query so the photo component never mounts on a phone-sized load. CSS pseudo-elements draw the decoration without adding accessible content, and `:focus-within` gives the marker a reason to move when someone starts using the form.
 - **Sticky layout:** sticky top-0 keeps the header in normal document flow until it reaches the viewport top. Its positioned menu remains attached beneath it during scroll.
 - **Mobile hierarchy:** icon tiles and an active row organize navigation; a two-column grid gives account actions equal widths. A dynamic-viewport max-height and overflow-y-auto keep the menu usable on short screens.
 - **Light dismissal:** effect listeners close an open panel on outside pointer/desktop resize and clean themselves up; inert excludes closed UI from focus and interaction. Unavailable links are disabled rather than using a popup to simulate navigation.

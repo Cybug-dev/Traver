@@ -1,10 +1,27 @@
+import { useSyncExternalStore } from "react";
 import * as motion from "motion/react-m";
 import HeroCollage from "./HeroCollage";
 import TripSearchForm from "../../components/search/TripSearchForm";
 import { useHeroMotion } from "./hero.motion";
 
+const collageQuery = "(min-width: 48rem)";
+
+function subscribeToCollageBreakpoint(onChange: () => void) {
+  const media = window.matchMedia(collageQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function matchesCollageBreakpoint() {
+  return window.matchMedia(collageQuery).matches;
+}
+
 export default function HeroSection() {
   const { introduction } = useHeroMotion();
+  const showCollage = useSyncExternalStore(
+    subscribeToCollageBreakpoint,
+    matchesCollageBreakpoint,
+  );
 
   return (
     <section aria-labelledby="hero-heading" className="hero-reference overflow-hidden">
@@ -17,7 +34,9 @@ export default function HeroSection() {
           </motion.p>
 
           <motion.h1 className="hero-title font-reference font-normal text-content" custom={1} id="hero-heading" variants={introduction}>
-            <strong className="font-bold">Discover The</strong><br />Best Destinations<br />In The World
+            <strong className="font-bold">Discover The</strong>{" "}
+            <br className="hero-title-break" />Best Destinations{" "}
+            <br className="hero-title-break" />In The World
           </motion.h1>
 
           <motion.p className="hero-description text-muted" custom={2} variants={introduction}>
@@ -28,7 +47,7 @@ export default function HeroSection() {
           </motion.div>
         </motion.div>
 
-        <HeroCollage />
+        {showCollage && <HeroCollage />}
       </div>
     </section>
   );
