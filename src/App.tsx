@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { domAnimation, LazyMotion } from "motion/react";
 import Navbar from "./components/navigation/Navbar";
 import TripSearchForm from "./components/search/TripSearchForm";
@@ -7,10 +7,38 @@ import DestinationsSection from "./sections/destinations/DestinationsSection";
 import HeroSection from "./sections/hero/HeroSection";
 import { FeaturesSection, FieldNotesSection } from "./sections/TravelSections";
 
+import { destinations } from "./data/destinations";
+
+const AccountPage = lazy(() => import("./components/account/AccountPage"));
+const TravelPage = lazy(() => import("./sections/TravelPage"));
+
 export default function App() {
-  const [location, setLocation] = useState("");
+  const path = window.location.pathname.replace(/\/+$/, "");
+  if (path === "/login" || path === "/signup") {
+    return (
+      <Suspense fallback={null}>
+        <AccountPage mode={path === "/signup" ? "signup" : "login"} />
+      </Suspense>
+    );
+  }
+  if (path === "/destinations" || path.startsWith("/destinations/") || path === "/field-notes") {
+    return <Suspense fallback={null}><TravelPage path={path} /></Suspense>;
+  }
+  return <LandingPage />;
+}
+
+function LandingPage() {
+  const [location, setLocation] = useState(() => {
+    const place = new URLSearchParams(window.location.search).get("destination");
+    return destinations.find(({ id }) => id === place)?.name ?? "";
+  });
   const [activeDestination, setActiveDestination] = useState(0);
   const [ambientPaused, setAmbientPaused] = useState(false);
+
+  useEffect(() => {
+    const target = window.location.hash.slice(1);
+    if (target) document.getElementById(target)?.scrollIntoView({ behavior: "instant" });
+  }, []);
 
   return (
     <LazyMotion features={domAnimation} strict>
@@ -18,7 +46,7 @@ export default function App() {
       <Navbar />
       <main data-ambient-paused={ambientPaused} id="main-content" tabIndex={-1}>
         <HeroSection />
-        <TripSearchForm location={location} onExplore={setActiveDestination} onLocationChange={setLocation} />
+        <TripSearchForm location={location} onLocationChange={setLocation} />
         <AboutSection />
         <FeaturesSection />
         <DestinationsSection activeIndex={activeDestination} onPlan={setLocation} onSelect={setActiveDestination} />
@@ -39,6 +67,8 @@ export default function App() {
             <a href="#destinations">Destinations</a>
             <a href="#field-notes">Field notes</a>
             <a href="#trip-search">Plan a trip</a>
+            <a href="/login">Sign in</a>
+            <a href="/signup">Sign up</a>
           </nav>
           <div className="footer-actions">
             <button

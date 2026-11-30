@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useId, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "motion/react";
 import * as motion from "motion/react-m";
 
@@ -7,15 +7,15 @@ import { photoReveal, revealEase, revealViewport } from "../lib/sectionMotion";
 const featuresReveal = photoReveal("top");
 const fieldNotesReveal = photoReveal("right");
 const features = [
-  { title: "Find your kind of place", copy: "Start with the landscape you want to wake up in, then get to know a destination before you set a date.", href: "#destinations", link: "Explore destinations" },
+  { title: "Find your kind of place", copy: "Start with the landscape you want to wake up in, then get to know a destination before you set a date.", href: "/destinations", link: "Explore destinations" },
   { title: "Give yourself a starting point", copy: "Pick a destination and a date to turn an idea into a trip draft you can build on.", href: "#trip-search", link: "Open the planner" },
-  { title: "Leave space for discovery", copy: "Decide what matters most, then keep some time open for what you find when you get there.", href: "#field-notes", link: "Read the field notes" },
+  { title: "Leave space for discovery", copy: "Decide what matters most, then keep some time open for what you find when you get there.", href: "/field-notes", link: "Read the field notes" },
 ];
 
-const notes = [
-  { title: "Start with one thing you really want to do", copy: "Choose a walk, a meal, a museum, or a stretch of coastline. Build the rest of the day around that one thing." },
-  { title: "Look at the journey between places", copy: "Check how long transfers actually take and leave room for delays. A nearby stop can be a better choice than rushing across town." },
-  { title: "Keep your first day flexible", copy: "Save anything time-sensitive for later. Give yourself an easy first afternoon to find your bearings and see what is close by." },
+export const fieldNotes = [
+  { title: "Start with one thing you really want to do", copy: "Choose a walk, a meal, a museum, or a stretch of coastline. Build the rest of the day around that one thing.", tip: "Mark a nearby second choice so you can change plans if the weather turns." },
+  { title: "Look at the journey between places", copy: "Check how long transfers actually take and leave room for delays. A nearby stop can be a better choice than rushing across town.", tip: "Save your arrival address and a map before you leave, in case you lose your connection on the way." },
+  { title: "Keep your first day flexible", copy: "Save anything time-sensitive for later. Give yourself an easy first afternoon to find your bearings and see what is close by.", tip: "Keep essentials for the first night in your carry-on so you can settle in if your luggage takes longer to arrive." },
 ];
 
 export function FeaturesSection() {
@@ -69,6 +69,8 @@ export function FieldNotesSection() {
   const reduceMotion = useReducedMotion();
   const photoRef = useRef<HTMLDivElement>(null);
   const photoVisible = useInView(photoRef, { amount: 0.15 });
+  const [openNotes, setOpenNotes] = useState<number[]>([]);
+  const notesId = useId();
 
   return (
     <section aria-labelledby="field-notes-heading" className="field-notes page-shell" id="field-notes">
@@ -94,13 +96,30 @@ export function FieldNotesSection() {
         <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> Field notes</p>
         <h2 className="editorial-title" id="field-notes-heading">Before you <em>go.</em></h2>
         <p className="field-notes-intro">A few things worth thinking through before you head out.</p>
+        <a className="text-link" href="/field-notes">Read all field notes <span aria-hidden="true" className="diagonal-arrow" /></a>
         <div className="field-notes-list">
-          {notes.map(({ title, copy }) => (
-            <details key={title}>
-              <summary>{title}</summary>
-              <p>{copy}</p>
-            </details>
-          ))}
+          {fieldNotes.map(({ title, copy }, index) => {
+            const open = openNotes.includes(index);
+            const panelId = `${notesId}-${index}`;
+            return (
+              <div className="field-note" data-open={open} key={title}>
+                <button
+                  aria-controls={panelId}
+                  aria-expanded={open}
+                  className="field-note-toggle"
+                  onClick={() => setOpenNotes((current) => current.includes(index)
+                    ? current.filter((item) => item !== index)
+                    : [...current, index])}
+                  type="button"
+                >
+                  {title}<span aria-hidden="true" />
+                </button>
+                <div aria-hidden={!open} className="field-note-reveal" id={panelId}>
+                  <div className="field-note-content"><p>{copy}</p></div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </motion.div>
     </section>

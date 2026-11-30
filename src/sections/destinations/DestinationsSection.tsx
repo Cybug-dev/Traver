@@ -76,13 +76,14 @@ export default function DestinationsSection({ activeIndex, onSelect, onPlan }: D
                 <h3>{place.name}</h3>
                 <p>{place.description}</p>
               </div>
-              <a
-                className="pill-button accent-button"
-                href="#trip-search"
-                onClick={() => onPlan(place.name)}
-              >
-                Plan this trip <span aria-hidden="true" className="diagonal-arrow" />
-              </a>
+              <div className="destination-actions">
+                <a className="destination-guide-link" href={`/destinations/${place.id}`}>
+                  Read the guide <span aria-hidden="true" className="diagonal-arrow" />
+                </a>
+                <a className="pill-button accent-button" href="#trip-search" onClick={() => onPlan(place.name)}>
+                  Plan this trip <span aria-hidden="true" className="diagonal-arrow" />
+                </a>
+              </div>
             </div>
           </motion.div>
         </div>

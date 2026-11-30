@@ -5,20 +5,18 @@ import { DestinationPicker, TravelDatePicker, travelDateFormat, TripPickerDialog
 type TripSearchFormProps = {
   location: string;
   onLocationChange: (location: string) => void;
-  onExplore: (destinationIndex: number) => void;
 };
 
-export default function TripSearchForm({ location, onLocationChange, onExplore }: TripSearchFormProps) {
+export default function TripSearchForm({ location, onLocationChange }: TripSearchFormProps) {
   const [date, setDate] = useState("");
   const [picker, setPicker] = useState<"destination" | "date" | null>(null);
   const [draft, setDraft] = useState<{ location: string; date: string }>();
 
   const formattedDate = date ? travelDateFormat.format(new Date(`${date}T00:00:00Z`)) : "";
   const visibleDraft = draft?.location === location && draft.date === date ? draft : undefined;
-  const matchIndex = visibleDraft
-    ? destinations.findIndex((place) => place.name.toLowerCase() === visibleDraft.location.toLowerCase())
-    : -1;
-  const match = destinations[matchIndex];
+  const match = visibleDraft
+    ? destinations.find((place) => place.name.toLowerCase() === visibleDraft.location.toLowerCase())
+    : undefined;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,7 +76,7 @@ export default function TripSearchForm({ location, onLocationChange, onExplore }
           <div>
             <p><strong>Trip idea:</strong> {visibleDraft.location} on {formattedDate}. This is a draft itinerary, with no booking.</p>
             {match && (
-              <a href="#destinations" onClick={() => onExplore(matchIndex)}>Read our {match.name} guide <span aria-hidden="true" className="diagonal-arrow" /></a>
+              <a href={`/destinations/${match.id}`}>Read our {match.name} guide <span aria-hidden="true" className="diagonal-arrow" /></a>
             )}
           </div>
         )}

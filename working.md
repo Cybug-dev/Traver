@@ -5,11 +5,13 @@
 - React 19.3.1, Tailwind 4.3.4, Vite 8.3.5, and Motion 14.14.0. The planner stores a draft in page state and has no booking backend.
 
 ## Current task
-- Improve the trip planner with searchable places and a custom calendar, keep navigation fixed with a glass surface, add Features and Field Notes, and strengthen the visual motion.
-- Replace the generated hero photograph with real photography. Keep the modules focused and document the borderless interaction states.
-- Follow-up: align planner icons and mobile carousel arrows, revise Features and Field Notes, and add controllable looping motion.
+- Publish the landing-page refinements with the motion control removed from the header.
+- Build local sign-up and log-in previews with inline validation, a single demo account, and an illustrated Coming Soon dialog after a valid submission.
 
 ## Completed
+- Released landing-page commit `82be42e` on GitHub `main`. Vercel reports its production build ready, and the public site serves the release bundle with the motion control in the footer.
+- Added `/login` and `/signup` previews. Invalid fields get specific feedback, and valid-format credentials that do not match the mock account get a demo-account error.
+- A valid submission opens an illustrated native dialog and clears the form. The previews do not send, save, or authenticate credentials.
 - The hero arrow pair now sits in the middle of its mobile row. Each arrow and both planner icons use centered grid slots. The destination prompt fits the compact planner field.
 - Features now pairs a real Maldives photograph with three planning steps. Field Notes leads with a wide Lagos photograph and groups the reading list beside the title on desktop.
 - The compass orbits and pulses continuously while the hero is visible. The Field Notes photograph slowly changes framing while in view. Pause or resume both in the footer. Reduced motion keeps both still.
@@ -22,12 +24,13 @@
 - Updated the design references to describe the travel-journal direction and retired unused collage, image, and animation code.
 
 ## In progress
-- None. The planner and section updates are ready for review in the local checkout.
+- None. The account previews are ready for review in the local checkout.
 
 ## Next step
-Build the front-end sign-up and log-in previews after publishing this landing-page release.
+Review the sign-up, log-in, and Coming Soon screenshots before deciding whether to release the account previews.
 
 ## Files changed
+- Account preview (7 files): `AccountPage.tsx` implements both form modes and the illustrated dialog. `account.css` holds account-specific layouts and control styles. `App.tsx` selects the route, and `Navbar.tsx` links visitors to the previews. `index.css` makes the longer phone menu scrollable. `vercel.json` supplies direct-route rewrites. This log records verification and release status.
 - Alignment and motion follow-up (7 files): `App.tsx` shares the pause state, `Navbar.tsx` drops the header toggle, `HeroSection.tsx` groups the arrows and tracks hero visibility, `TravelSections.tsx` rebuilds the new sections, `TripSearchForm.tsx` shortens the destination prompt, and `index.css` aligns controls and runs the loops. This handoff records the changes.
 - Current update (14 files): `TripSearchForm.tsx` handles draft state and the open picker. `TripPickers.tsx` adds the shared dialog, location search, and calendar. `Navbar.tsx` manages fixed navigation and mobile dismissal.
 - `TravelSections.tsx` contains Features and Field Notes. `HeroSection.tsx`, `AboutSection.tsx`, and `destinations.ts` update photo framing and motion. `App.tsx` composes the new sections. `index.css` styles the updated surfaces, motion, and responsive layouts.
@@ -41,6 +44,8 @@ Previous checkpoint:
 - Retired `src/sections/hero/HeroCollage.tsx`, `src/sections/hero/hero.motion.ts`, `src/components/navigation/navbar.motion.ts`, `src/components/ui/TravelImage.tsx`, and `src/lib/motion.ts`.
 
 ## Checks/results
+- Landing release: ESLint, build, TypeScript, and diff checks passed. Vercel production is ready for `82be42e`. Verified the public domain serves the bundle containing the trip pickers, Field Notes, and footer motion control.
+- Account preview: ESLint, build, TypeScript, and diff checks passed. Chromium passed at 320×568, 390×844, 667×375, 768×850, and 1440×1000. Checked navigation, direct-route rewrite and refresh, blank and malformed fields, wrong demo credentials, password visibility, mismatched confirmation, keyboard submission, modal focus, and Escape dismissal. The tests observed no outgoing write requests and no browser storage entries.
 - Follow-up: build, lint, TypeScript, and diff checks passed. At five phone and desktop widths, Chromium verified equal icon sizes and insets, centered arrow glyphs, and a centered mobile arrow group. Both ambient loops run in view, pause and resume through the motion control, and stay still with reduced motion.
 - Planner update: production build, ESLint, TypeScript, and diff checks passed.
 - Production Chromium at 320×568, 390×844, 667×375, 768×850, and 1440×1000 passed location search for Nigerian and international results, custom places, focus restoration, month navigation, arrow-key date selection, draft submission, fixed header and anchor behavior, and Field Notes expansion. Confirmed compass rotation and image unmasking on scroll with motion enabled, and the still layout with reduced motion.
@@ -49,18 +54,20 @@ Previous checkpoint:
 - Observed live frame wipes, compass animation, and scroll translation. Verified reduced-motion layouts and loaded Instrument Serif and Manrope in the mobile and desktop captures.
 
 ## Decisions and assumptions
+- Log-in uses a single sample account, filled by Use demo details. Sign-up checks input format and the password confirmation locally. Both modes use the existing real trip photographs and borderless interaction palette.
 - The suggestion list is curated and the custom-place option keeps the planner open to other cities and countries. Field Notes offers original editorial guidance.
 - The references guided the level of composition and motion. Traver uses its own travel-journal layout and local image assets.
 - Used the existing Motion library. Brand colors now use apricot on dark surfaces and rust on paper. Account and booking flows were outside this landing-page redesign.
 
 ## Learning log
+- **Preview validation:** The form checks formatting and demo rules before showing the dialog. A native dialog contains keyboard focus and restores it on close. Two explicit Vercel rewrites let the same Vite build serve direct account links.
 - **Ambient playback:** Motion tracks whether a section is visible. CSS pauses the animation offscreen or when the motion control is pressed. This preserves the current frame so resuming can continue from it.
 - **Custom picker:** The modal shell supplies native focus containment and Escape behavior. React controls the visible calendar month and restores the day focus after the DOM updates. CSS background fills make focus visible without changing border styling.
 - **Frame wipe:** Motion keeps the outgoing image visible while the new frame travels from a fully clipped right edge to a complete view. This uses the same surface on desktop and mobile.
 - **Editorial depth:** Large and small image frames share a grid area. A scroll-linked transform moves the small print while the grid keeps its size. Reduced motion drops the transform.
 
 ## Blockers / handoff notes
-- The planner, motion, and landing sections are grouped in the current landing-page release commit. Vercel builds the GitHub `main` branch.
+- Production at https://traver-zeta.vercel.app is on landing release `82be42e`. The account previews are local changes.
 - Previous template measurements remain in `docs/Token-Reference.md` under Original reference notes. The previous mobile hero is on GitHub at `e765b04`.
 
 ## Animation refinement
@@ -68,3 +75,11 @@ Previous checkpoint:
 - Journal, Features, the destination guide, and Field Notes reveal from different edges. The shared motion module keeps the easing and image timing consistent. Scroll visibility is measured on an unclipped wrapper.
 - Build, lint, TypeScript, and production-browser checks passed. Chromium verified that each scroll reveal was still moving at 950ms on mobile and desktop, and that reduced motion bypasses the wipes.
 - The next landing-page section in the original plan is Customer Testimonials. Use approved traveler quotes or stories.
+
+## Header and travel links
+- Sign in and Sign up are visible in the fixed site header at mobile and desktop widths. They go to the existing local account previews.
+- Field Notes uses buttons with expanded state and a slide-open/slide-closed panel. Its full page adds one practical tip per note. Reduced motion bypasses the transition.
+- The destination index links to individual guides for Patagonia, Cappadocia, and the Maldives. Guide CTAs open the landing planner with that destination filled in. Matching trip drafts link back to that destination's guide.
+- Files in this pass (11): `App.tsx`, `Navbar.tsx`, `TripSearchForm.tsx`, `destinations.ts`, `index.css`, `TravelSections.tsx`, `TravelPage.tsx`, `AboutSection.tsx`, `DestinationsSection.tsx`, `vercel.json`, and this log.
+- Build, lint, TypeScript, and diff checks passed. Local Chromium at 320, 390, 667, 768, and 1440px verified the header routes, guide refreshes, prefilled planner, trip draft links, and Field Notes. Measured intermediate accordion heights in both directions and an instant change with reduced motion.
+- This pass and the account previews are local. Traveler Stories remains the next landing section in the plan.

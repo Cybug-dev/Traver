@@ -1,0 +1,191 @@
+.account-page {
+  --account-gutter: clamp(1.25rem, 5.4vw, 5.625rem);
+  width: min(100%, 96rem);
+  min-height: 100svh;
+  margin-inline: auto;
+  padding: 0 var(--account-gutter) clamp(2rem, 5vw, 5rem);
+}
+.account-header {
+  display: flex;
+  min-height: 5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.account-back {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 2.75rem;
+  padding-inline: .65rem;
+  border-radius: 999px;
+  font-size: .8125rem;
+  font-weight: 800;
+}
+.account-back:hover { color: var(--accent-strong); }
+.account-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+  min-height: min(47.5rem, calc(100svh - 7.5rem));
+  align-items: stretch;
+  overflow: clip;
+  border-radius: clamp(1.35rem, 4vw, 2.5rem);
+  background: var(--canvas);
+}
+.account-panel {
+  align-self: center;
+  width: min(100%, 34.5rem);
+  margin-inline: auto;
+  padding: clamp(2rem, 4.3vw, 4.75rem) clamp(1.75rem, 5vw, 5.4rem);
+}
+.account-panel .section-kicker { color: var(--accent-strong); }
+.account-panel h1 {
+  margin-block: .75rem .65rem;
+  font-size: clamp(3.5rem, 5.35vw, 6.45rem);
+  text-wrap: balance;
+}
+.account-intro,
+.account-dialog-content > p { color: var(--muted); font-size: .9375rem; line-height: 1.6; }
+.account-form { display: grid; gap: .85rem; margin-top: 1.65rem; }
+.account-field { display: grid; gap: .32rem; }
+.account-field label { font-size: .8125rem; font-weight: 800; }
+.account-input-wrap {
+  display: flex;
+  min-height: 3.2rem;
+  align-items: center;
+  gap: .25rem;
+  border-radius: .8rem;
+  background: #eeeae0;
+  padding: .2rem .35rem .2rem .8rem;
+  transition: background var(--fast) var(--ease);
+}
+.account-input-wrap:hover { background: #f3e3d4; }
+.account-input-wrap:has([aria-invalid="true"]) { background: #f9e3d9; }
+.account-input-wrap:focus-within { background: var(--focus-surface); }
+.account-input-wrap input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.65rem;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-size: 1rem;
+}
+.account-input-wrap input:focus-visible { background: transparent; }
+.account-input-wrap input::placeholder { color: var(--muted); }
+.account-visibility {
+  min-width: 3rem;
+  min-height: 2.7rem;
+  border-radius: .55rem;
+  padding-inline: .45rem;
+  color: var(--accent-strong);
+  font-size: .75rem;
+  font-weight: 800;
+}
+.account-visibility:hover,
+.account-visibility:focus-visible { background: var(--canvas); }
+.account-error { color: #962e22; font-size: .78rem; font-weight: 700; line-height: 1.45; }
+.account-hint { color: var(--muted); font-size: .75rem; }
+.account-form-error { border-radius: .7rem; padding: .7rem .85rem; background: #f9e3d9; }
+.account-form-error:empty { display: none; }
+.account-submit { width: 100%; margin-top: .3rem; }
+.account-text-button {
+  justify-self: center;
+  min-height: 2.75rem;
+  border-radius: .45rem;
+  padding-inline: .75rem;
+  color: var(--accent-strong);
+  font-size: .8125rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: .24em;
+}
+.account-switch { margin-top: 1.05rem; color: var(--muted); font-size: .85rem; text-align: center; }
+.account-switch a { border-radius: .25rem; color: var(--accent-strong); font-weight: 800; text-decoration: underline; text-underline-offset: .2em; }
+.account-visual { position: relative; min-width: 0; min-height: 100%; isolation: isolate; background: var(--forest); }
+.account-visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%; }
+.account-visual::after {
+  position: absolute;
+  inset: 48% 0 0;
+  background: linear-gradient(transparent, rgb(14 29 25 / 77%));
+  content: "";
+}
+.account-visual figcaption {
+  position: absolute;
+  z-index: 1;
+  inset: auto clamp(1rem, 4vw, 3rem) clamp(1rem, 4vw, 3rem);
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  color: var(--canvas);
+  font-size: .8125rem;
+  font-weight: 800;
+}
+.account-visual .signal-dot { color: var(--accent); }
+.account-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(29.5rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  overflow: auto;
+  border-radius: 1.65rem;
+  background: var(--canvas);
+  color: var(--ink);
+  box-shadow: 0 1.5rem 5rem rgb(14 29 25 / 35%);
+}
+.account-dialog[open] { animation: account-dialog-in 380ms var(--ease) both; }
+.account-dialog::backdrop { background: rgb(14 29 25 / 65%); backdrop-filter: blur(8px); }
+@keyframes account-dialog-in {
+  from { transform: translateY(1rem) scale(.97); opacity: 0; }
+}
+.account-dialog-content {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: .85rem;
+  padding: 1.65rem clamp(1rem, 5vw, 2.5rem) 1.5rem;
+  text-align: center;
+}
+.account-dialog-content h2 { max-width: 12ch; font-size: clamp(2.6rem, 9vw, 4.45rem); }
+.account-dialog-content > p { max-width: 32ch; }
+.account-dialog-content > a { margin-top: .35rem; }
+.account-dialog-close {
+  position: absolute;
+  z-index: 2;
+  top: .65rem;
+  right: .65rem;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #eeeae0;
+  font-size: 1.25rem;
+}
+.account-dialog-close:focus-visible { background: var(--focus-surface); }
+.account-postcard { position: relative; display: grid; width: min(100%, 16rem); aspect-ratio: 1.72; place-items: center; }
+.account-postcard-orbit { position: absolute; inset: 12% 1%; rotate: -12deg; border: 1px dashed #bc7954; border-radius: 50%; }
+.account-postcard-frame {
+  width: 72%;
+  max-height: 78%;
+  overflow: hidden;
+  rotate: -7deg;
+  border-radius: .3rem;
+  padding: .35rem;
+  background: white;
+  box-shadow: 0 .55rem 1.45rem rgb(20 35 31 / 19%);
+}
+.account-postcard-frame img { display: block; width: 100%; aspect-ratio: 1.8; object-fit: cover; }
+.account-postcard-mark { position: absolute; right: 12%; bottom: 11%; width: 2.75rem; box-shadow: 0 .25rem .85rem rgb(20 35 31 / 18%); }
+.account-postcard-mark::after { width: 1.35rem; }
+body:has(.account-dialog[open]) { overflow: hidden; }
+
+@media (max-width: 47.999rem) {
+  .account-header { min-height: 4rem; }
+  .account-layout { grid-template-columns: minmax(0, 1fr); }
+  .account-visual { grid-row: 1; min-height: 0; aspect-ratio: 2.5; }
+  .account-panel { padding: 1.75rem clamp(1.15rem, 5vw, 2.25rem) 2rem; }
+  .account-panel h1 { font-size: clamp(3.25rem, 9.25vw, 4.75rem); }
+}

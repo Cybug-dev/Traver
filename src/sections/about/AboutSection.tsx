@@ -40,7 +40,7 @@ export default function AboutSection() {
         <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> The Traver journal</p>
         <h2 className="editorial-title" id="about-heading">Go a little <em>further.</em></h2>
         <p>Some trips begin with a pin on a map. Others begin with a photograph you can’t stop looking at. Traver is a place to follow that curiosity, with landscapes to explore and room to plan the trip your way.</p>
-        <a className="text-link" href="#destinations">Explore the destination guide <span aria-hidden="true" className="diagonal-arrow" /></a>
+        <a className="text-link" href="/destinations">Explore the destination guide <span aria-hidden="true" className="diagonal-arrow" /></a>
       </motion.div>
     </section>
   );
