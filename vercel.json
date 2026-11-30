@@ -4,6 +4,8 @@
     { "source": "/signup", "destination": "/index.html" },
     { "source": "/destinations", "destination": "/index.html" },
     { "source": "/destinations/:slug", "destination": "/index.html" },
-    { "source": "/field-notes", "destination": "/index.html" }
+    { "source": "/field-notes", "destination": "/index.html" },
+    { "source": "/stories", "destination": "/index.html" },
+    { "source": "/stories/:slug", "destination": "/index.html" }
   ]
 }

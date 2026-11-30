@@ -853,6 +853,87 @@ body:has(.trip-picker-dialog[open]) { overflow: hidden; }
   animation-play-state: paused;
 }
 
+/* Traveler stories */
+.stories-section {
+  padding-block: clamp(4rem, 8vw, 8rem);
+  background: #273a2e;
+  color: var(--canvas);
+}
+.stories-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-bottom: clamp(1.75rem, 4vw, 3.75rem);
+}
+.stories-heading .section-kicker { margin-bottom: .9rem; }
+.stories-section .section-kicker,
+.stories-section .editorial-title em { color: var(--accent); }
+.stories-index-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: .65rem;
+  border-radius: .45rem;
+  color: var(--accent);
+  font-size: .8125rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.stories-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 5.5rem);
+}
+.story-feature { position: relative; }
+.story-feature-image {
+  overflow: clip;
+  aspect-ratio: 1.45;
+  border-radius: 1.15rem;
+  background: #445b4f;
+}
+.story-feature-image img,
+.story-brief img { width: 100%; height: 100%; object-fit: cover; }
+.story-feature-image img { object-position: center 54%; }
+.story-feature-copy {
+  position: relative;
+  z-index: 1;
+  width: min(calc(100% - 1.4rem), 29rem);
+  margin: -4rem auto 0;
+  border-radius: .95rem;
+  padding: clamp(1.1rem, 3vw, 2rem);
+  background: var(--deep-forest);
+}
+.story-feature-copy h3,
+.story-brief h3 {
+  margin-top: .35rem;
+  font-family: var(--font-editorial);
+  font-size: clamp(2.25rem, 4.1vw, 4.4rem);
+  line-height: .96;
+}
+.story-feature-copy > p:not(.section-kicker) { margin-block: .7rem .95rem; color: #e1e4d9; font-size: .9rem; line-height: 1.65; }
+.stories-list { display: grid; gap: .75rem; }
+.story-brief a {
+  display: grid;
+  grid-template-columns: minmax(4.75rem, .37fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(.75rem, 2vw, 1.35rem);
+  border-radius: .85rem;
+  padding: .7rem .9rem .7rem .7rem;
+  background: rgb(255 255 255 / 8%);
+  transition: background var(--fast) var(--ease);
+}
+.story-brief a:hover { background: rgb(255 255 255 / 14%); }
+.story-brief a:focus-visible,
+.stories-index-link:focus-visible { background: var(--focus-surface); color: var(--ink); }
+.story-brief a:focus-visible .section-kicker { color: var(--accent-strong); }
+.story-brief img { aspect-ratio: .96; border-radius: .45rem; }
+.story-brief h3 { font-size: clamp(1.75rem, 3.2vw, 3.1rem); }
+.story-brief .section-kicker { letter-spacing: .11em; font-size: .625rem; }
+
 /* Destination and Field Notes pages */
 .travel-page { padding-block: calc(var(--header-height) + 2rem) clamp(3rem, 7vw, 7rem); }
 .travel-back {
@@ -912,6 +993,12 @@ body:has(.trip-picker-dialog[open]) { overflow: hidden; }
 .travel-guide-card > div { padding: 1rem 1.15rem 1.25rem; }
 .travel-guide-card .section-kicker { margin-bottom: .4rem; color: var(--accent-strong); }
 .travel-guide-card h2 { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.story-index-card h2 { font-size: clamp(1.85rem, 3.4vw, 3.1rem); }
+.story-index-card h2 + p { margin-top: .65rem; color: var(--muted); font-size: .875rem; line-height: 1.55; }
+.story-prose { max-width: 43rem; margin: clamp(1.75rem, 5vw, 4.5rem) auto 0; }
+.story-prose p { color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.15rem); line-height: 1.8; }
+.story-prose p + p { margin-top: 1.05rem; }
+.story-prose .pill-button { margin-top: 1.5rem; }
 .travel-page-action { margin-top: 1.5rem; }
 
 /* Closing and footer */
@@ -1026,6 +1113,9 @@ body:has(.trip-picker-dialog[open]) { overflow: hidden; }
   .destination-choice[aria-pressed="true"] { padding-inline: .15rem; background: var(--accent); color: var(--ink); }
   .destination-image { aspect-ratio: 1.35; }
   .destination-note { width: calc(100% - 1.1rem); margin-top: -1.25rem; }
+  .stories-layout { grid-template-columns: minmax(0, 1fr); }
+  .story-feature-copy { margin-top: -2.45rem; }
+  .story-brief a { grid-template-columns: 4.75rem minmax(0, 1fr) auto; }
   .features-layout,
   .field-notes-copy { grid-template-columns: minmax(0, 1fr); }
   .features-intro .editorial-title { max-width: none; }

@@ -1,14 +1,16 @@
 # Working Log and Agent Handoff
 
 ## Project status
-- Traver is a responsive travel journal with a landscape carousel, trip planner, About, Features, destination guide, Field Notes, and a closing call to action.
+- Traver is a responsive travel journal with a landscape carousel, trip planner, About, Features, destination guide, Field Notes, Traveler Stories, and a closing call to action.
 - React 19.3.1, Tailwind 4.3.4, Vite 8.3.5, and Motion 14.14.0. The planner stores a draft in page state and has no booking backend.
 
 ## Current task
-- Publish the landing-page refinements with the motion control removed from the header.
-- Build local sign-up and log-in previews with inline validation, a single demo account, and an illustrated Coming Soon dialog after a valid submission.
+- Add Traveler Stories as the next landing section, with editorial pieces, real photographs, and full story pages.
+- Publish the new section together with the account previews and travel pages. Keep only a slimmer Sign up action in the header.
 
 ## Completed
+- Added Traveler Stories to the landing page with three original editorial pieces and real photos. The story index and individual story pages link back to destination guides and the planner.
+- Reduced the visible sign-up pill to 32px while retaining a 44px tap target. Sign in remains available in the footer and from the sign-up page.
 - Released landing-page commit `82be42e` on GitHub `main`. Vercel reports its production build ready, and the public site serves the release bundle with the motion control in the footer.
 - Added `/login` and `/signup` previews. Invalid fields get specific feedback, and valid-format credentials that do not match the mock account get a demo-account error.
 - A valid submission opens an illustrated native dialog and clears the form. The previews do not send, save, or authenticate credentials.
@@ -24,12 +26,13 @@
 - Updated the design references to describe the travel-journal direction and retired unused collage, image, and animation code.
 
 ## In progress
-- None. The account previews are ready for review in the local checkout.
+- None. The combined site release is ready for review.
 
 ## Next step
-Review the sign-up, log-in, and Coming Soon screenshots before deciding whether to release the account previews.
+Review the published Traveler Stories section and its reading pages.
 
 ## Files changed
+- Traveler Stories (7 files): `travelerStories.ts` contains the editorial copy, `TravelerStoriesSection.tsx` adds the landing section, and `TravelPage.tsx` renders the index and reading pages. `App.tsx`, `index.css`, and `vercel.json` wire the section, styles, and direct routes. This log records the release.
 - Account preview (7 files): `AccountPage.tsx` implements both form modes and the illustrated dialog. `account.css` holds account-specific layouts and control styles. `App.tsx` selects the route, and `Navbar.tsx` links visitors to the previews. `index.css` makes the longer phone menu scrollable. `vercel.json` supplies direct-route rewrites. This log records verification and release status.
 - Alignment and motion follow-up (7 files): `App.tsx` shares the pause state, `Navbar.tsx` drops the header toggle, `HeroSection.tsx` groups the arrows and tracks hero visibility, `TravelSections.tsx` rebuilds the new sections, `TripSearchForm.tsx` shortens the destination prompt, and `index.css` aligns controls and runs the loops. This handoff records the changes.
 - Current update (14 files): `TripSearchForm.tsx` handles draft state and the open picker. `TripPickers.tsx` adds the shared dialog, location search, and calendar. `Navbar.tsx` manages fixed navigation and mobile dismissal.
@@ -44,6 +47,7 @@ Previous checkpoint:
 - Retired `src/sections/hero/HeroCollage.tsx`, `src/sections/hero/hero.motion.ts`, `src/components/navigation/navbar.motion.ts`, `src/components/ui/TravelImage.tsx`, and `src/lib/motion.ts`.
 
 ## Checks/results
+- Traveler Stories release: build, lint, TypeScript, and diff checks passed. Chromium at 320, 390, 667, 768, and 1440px verified the 32px sign-up pill and 44px tap target, account navigation, all three story routes, direct refresh, and the route from story to guide and prefilled planner.
 - Landing release: ESLint, build, TypeScript, and diff checks passed. Vercel production is ready for `82be42e`. Verified the public domain serves the bundle containing the trip pickers, Field Notes, and footer motion control.
 - Account preview: ESLint, build, TypeScript, and diff checks passed. Chromium passed at 320×568, 390×844, 667×375, 768×850, and 1440×1000. Checked navigation, direct-route rewrite and refresh, blank and malformed fields, wrong demo credentials, password visibility, mismatched confirmation, keyboard submission, modal focus, and Escape dismissal. The tests observed no outgoing write requests and no browser storage entries.
 - Follow-up: build, lint, TypeScript, and diff checks passed. At five phone and desktop widths, Chromium verified equal icon sizes and insets, centered arrow glyphs, and a centered mobile arrow group. Both ambient loops run in view, pause and resume through the motion control, and stay still with reduced motion.
@@ -67,19 +71,19 @@ Previous checkpoint:
 - **Editorial depth:** Large and small image frames share a grid area. A scroll-linked transform moves the small print while the grid keeps its size. Reduced motion drops the transform.
 
 ## Blockers / handoff notes
-- Production at https://traver-zeta.vercel.app is on landing release `82be42e`. The account previews are local changes.
+- Production at https://traver-zeta.vercel.app follows GitHub `main`. The combined release includes the account previews, travel guides, Field Notes transition, and Traveler Stories.
 - Previous template measurements remain in `docs/Token-Reference.md` under Original reference notes. The previous mobile hero is on GitHub at `e765b04`.
 
 ## Animation refinement
 - The hero now uses a slower opening image reveal, staggered headline masks, and directional scene wipes. The outgoing photo remains visible as the incoming one opens.
 - Journal, Features, the destination guide, and Field Notes reveal from different edges. The shared motion module keeps the easing and image timing consistent. Scroll visibility is measured on an unclipped wrapper.
 - Build, lint, TypeScript, and production-browser checks passed. Chromium verified that each scroll reveal was still moving at 950ms on mobile and desktop, and that reduced motion bypasses the wipes.
-- The next landing-page section in the original plan is Customer Testimonials. Use approved traveler quotes or stories.
+- The original plan called for a testimonial section. Traveler Stories fulfills that slot with editorial pieces.
 
 ## Header and travel links
-- Sign in and Sign up are visible in the fixed site header at mobile and desktop widths. They go to the existing local account previews.
+- The fixed site header displays only Sign up. Sign in remains on the sign-up page and in the footer.
 - Field Notes uses buttons with expanded state and a slide-open/slide-closed panel. Its full page adds one practical tip per note. Reduced motion bypasses the transition.
 - The destination index links to individual guides for Patagonia, Cappadocia, and the Maldives. Guide CTAs open the landing planner with that destination filled in. Matching trip drafts link back to that destination's guide.
 - Files in this pass (11): `App.tsx`, `Navbar.tsx`, `TripSearchForm.tsx`, `destinations.ts`, `index.css`, `TravelSections.tsx`, `TravelPage.tsx`, `AboutSection.tsx`, `DestinationsSection.tsx`, `vercel.json`, and this log.
 - Build, lint, TypeScript, and diff checks passed. Local Chromium at 320, 390, 667, 768, and 1440px verified the header routes, guide refreshes, prefilled planner, trip draft links, and Field Notes. Measured intermediate accordion heights in both directions and an instant change with reduced motion.
-- This pass and the account previews are local. Traveler Stories remains the next landing section in the plan.
+- The header, Field Notes, and account previews are part of the combined Traveler Stories release.

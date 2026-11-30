@@ -6,6 +6,7 @@ import AboutSection from "./sections/about/AboutSection";
 import DestinationsSection from "./sections/destinations/DestinationsSection";
 import HeroSection from "./sections/hero/HeroSection";
 import { FeaturesSection, FieldNotesSection } from "./sections/TravelSections";
+import TravelerStoriesSection from "./sections/TravelerStoriesSection";
 
 import { destinations } from "./data/destinations";
 
@@ -21,7 +22,8 @@ export default function App() {
       </Suspense>
     );
   }
-  if (path === "/destinations" || path.startsWith("/destinations/") || path === "/field-notes") {
+  if (path === "/destinations" || path.startsWith("/destinations/") || path === "/field-notes"
+    || path === "/stories" || path.startsWith("/stories/")) {
     return <Suspense fallback={null}><TravelPage path={path} /></Suspense>;
   }
   return <LandingPage />;
@@ -51,6 +53,7 @@ function LandingPage() {
         <FeaturesSection />
         <DestinationsSection activeIndex={activeDestination} onPlan={setLocation} onSelect={setActiveDestination} />
         <FieldNotesSection />
+        <TravelerStoriesSection />
         <section aria-labelledby="closing-heading" className="closing-section">
           <div aria-hidden="true" className="closing-sun" />
           <div className="page-shell closing-content">
@@ -66,6 +69,7 @@ function LandingPage() {
             <a href="#about">The journal</a>
             <a href="#destinations">Destinations</a>
             <a href="#field-notes">Field notes</a>
+            <a href="/stories">Traveler stories</a>
             <a href="#trip-search">Plan a trip</a>
             <a href="/login">Sign in</a>
             <a href="/signup">Sign up</a>

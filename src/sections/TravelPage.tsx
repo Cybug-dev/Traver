@@ -1,13 +1,24 @@
 import { useEffect } from "react";
 import Navbar from "../components/navigation/Navbar";
 import { destinations } from "../data/destinations";
+import { travelerStories } from "../data/travelerStories";
 import { fieldNotes } from "./TravelSections";
 
 export default function TravelPage({ path }: { path: string }) {
   const place = destinations.find(({ id }) => path === `/destinations/${id}`);
   const isFieldNotes = path === "/field-notes";
   const isIndex = path === "/destinations";
-  const title = place?.name ?? (isFieldNotes ? "Field notes" : isIndex ? "Destination guide" : "Destination not found");
+  const isStoryIndex = path === "/stories";
+  const isStoryPath = isStoryIndex || path.startsWith("/stories/");
+  const story = travelerStories.find(({ id }) => path === `/stories/${id}`);
+  const storyDestination = destinations.find(({ id }) => id === story?.destinationId);
+  const fallbackTitle = isStoryPath ? "Story not found" : "Destination not found";
+  const title = story?.title ?? place?.name ?? (isStoryIndex ? "Traveler stories" : isFieldNotes ? "Field notes" : isIndex ? "Destination guide" : fallbackTitle);
+  const back = isStoryPath
+    ? { href: isStoryIndex ? "/#traveler-stories" : "/stories", label: isStoryIndex ? "Back to the journal" : "All stories" }
+    : isFieldNotes || isIndex
+      ? { href: isFieldNotes ? "/#field-notes" : "/#destinations", label: "Back to the journal" }
+      : { href: "/destinations", label: "All destinations" };
 
   useEffect(() => {
     document.title = `${title} · Traver`;
@@ -18,10 +29,50 @@ export default function TravelPage({ path }: { path: string }) {
       <a className="skip-link" href="#travel-content">Skip to content</a>
       <Navbar onLanding={false} />
       <main className="travel-page page-shell" id="travel-content" tabIndex={-1}>
-        <a className="travel-back" href={place || (!isFieldNotes && !isIndex) ? "/destinations" : isFieldNotes ? "/#field-notes" : "/#destinations"}>
-          <span aria-hidden="true">←</span> {place || (!isFieldNotes && !isIndex) ? "All destinations" : "Back to the journal"}
+        <a className="travel-back" href={back.href}>
+          <span aria-hidden="true">←</span> {back.label}
         </a>
-        {isFieldNotes ? (
+        {story ? (
+          <article>
+            <div className="travel-page-intro">
+              <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> {story.region}</p>
+              <h1 className="editorial-title">{story.title}<em>.</em></h1>
+              <p>{story.summary}</p>
+            </div>
+            <figure className="travel-page-photo">
+              <img alt={story.imageAlt} src={story.image} />
+              <figcaption>{story.region}</figcaption>
+            </figure>
+            <div className="story-prose">
+              {story.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+              {storyDestination && (
+                <a className="pill-button dark-button" href={`/destinations/${storyDestination.id}`}>
+                  Explore the {storyDestination.name} guide <span aria-hidden="true" className="diagonal-arrow" />
+                </a>
+              )}
+            </div>
+          </article>
+        ) : isStoryIndex ? (
+          <>
+            <div className="travel-page-intro">
+              <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> Traveler stories</p>
+              <h1 className="editorial-title">The days <em>you keep.</em></h1>
+              <p>Short reads about how a day in a new place might unfold.</p>
+            </div>
+            <div className="travel-guide-grid">
+              {travelerStories.map((entry) => (
+                <a className="travel-guide-card story-index-card" href={`/stories/${entry.id}`} key={entry.id}>
+                  <img alt="" loading="lazy" src={entry.image} />
+                  <div>
+                    <p className="section-kicker">{entry.region}</p>
+                    <h2>{entry.title} <span aria-hidden="true" className="diagonal-arrow" /></h2>
+                    <p>{entry.summary}</p>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </>
+        ) : isFieldNotes ? (
           <>
             <div className="travel-page-intro">
               <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> Field notes</p>
@@ -87,8 +138,8 @@ export default function TravelPage({ path }: { path: string }) {
           </>
         ) : (
           <div className="travel-page-intro">
-            <h1 className="editorial-title">Destination not found.</h1>
-            <a className="pill-button dark-button" href="/destinations">Explore the destination guide</a>
+            <h1 className="editorial-title">{fallbackTitle}.</h1>
+            <a className="pill-button dark-button" href={back.href}>{back.label}</a>
           </div>
         )}
       </main>
