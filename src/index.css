@@ -158,15 +158,21 @@
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
-  padding-inline: .6rem;
-  border-radius: 999px;
+  color: var(--ink);
   font-size: .8125rem;
   font-weight: 800;
   white-space: nowrap;
 }
-.header-account:hover { color: var(--accent); }
-.header-account-primary { background: var(--accent); color: var(--ink); padding-inline: .9rem; }
-.header-account-primary:hover { background: #ffc398; color: var(--ink); }
+.header-account > span {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  padding-inline: .7rem;
+  border-radius: 999px;
+  background: var(--accent);
+}
+.header-account:hover > span { background: #ffc398; }
+.header-account:focus-visible > span { background: var(--focus-surface); }
 .desktop-nav a,
 .header-plan,
 .menu-toggle { font-size: .8125rem; font-weight: 800; }
@@ -940,13 +946,13 @@ body:has(.trip-picker-dialog[open]) { overflow: hidden; }
 .footer-top:hover { text-decoration: underline; text-underline-offset: .25em; }
 
 /* Use fill and text color for keyboard focus, including over photos and glass. */
-:is(.wordmark, .desktop-nav a, .header-plan, .header-account, .menu-toggle, .mobile-nav a, .pill-button,
+:is(.wordmark, .desktop-nav a, .header-plan, .menu-toggle, .mobile-nav a, .pill-button,
   .round-control, .ambient-toggle, .text-link, .destination-guide-link, .destination-choice, .footer-layout nav a, .footer-top, .skip-link):focus-visible {
   border-radius: .45rem;
   background: var(--focus-surface);
   color: var(--ink);
 }
-:is(.pill-button, .round-control, .ambient-toggle, .header-plan, .header-account, .menu-toggle):focus-visible { border-radius: 999px; }
+:is(.pill-button, .round-control, .ambient-toggle, .header-plan, .menu-toggle):focus-visible { border-radius: 999px; }
 .destination-choice[aria-pressed="true"]:focus-visible { background: var(--focus-surface); color: var(--ink); }
 
 @media (forced-colors: active) {
@@ -956,8 +962,8 @@ body:has(.trip-picker-dialog[open]) { overflow: hidden; }
 @media (max-width: 47.999rem) {
   :root { --header-height: 4rem; }
   .header-actions { gap: .25rem; }
-  .header-account { padding-inline: .45rem; font-size: .75rem; }
-  .header-account-primary { padding-inline: .65rem; }
+  .header-account { font-size: .75rem; }
+  .header-account > span { padding-inline: .6rem; }
   .travel-page-photo { aspect-ratio: 1.5; }
   .hero-scrim {
     background:

@@ -53,8 +53,7 @@ export default function Navbar({ onLanding = true }: { onLanding?: boolean }) {
           <a href={`${homePath}#trip-search`} className="header-plan hidden items-center gap-2 lg:inline-flex">
             Plan a trip <span aria-hidden="true" className="diagonal-arrow" />
           </a>
-          <a href="/login" className="header-account">Sign in</a>
-          <a href="/signup" className="header-account header-account-primary">Sign up</a>
+          <a href="/signup" className="header-account"><span>Sign up</span></a>
           <button
             aria-controls="mobile-navigation"
             aria-expanded={menuOpen}
