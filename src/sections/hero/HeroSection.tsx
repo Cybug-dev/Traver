@@ -2,11 +2,16 @@ import { useRef, useState } from "react";
 import { AnimatePresence, useInView, useReducedMotion, useScroll, useTransform } from "motion/react";
 import * as motion from "motion/react-m";
 import { destinations } from "../../data/destinations";
+import { revealEase } from "../../lib/sectionMotion";
 
-const ease = [0.22, 1, 0.36, 1] as const;
+const sceneEntry = {
+  0: { clipPath: "inset(0 0 14% 0)", opacity: 0.78, x: "0%", scale: 1.08 },
+  1: { clipPath: "inset(0 0 0 100%)", opacity: 0.72, x: "5%", scale: 1.12 },
+  "-1": { clipPath: "inset(0 100% 0 0)", opacity: 0.72, x: "-5%", scale: 1.12 },
+} as const;
 
 export default function HeroSection() {
-  const [sceneIndex, setSceneIndex] = useState(0);
+  const [{ index: sceneIndex, direction }, setScene] = useState<{ index: number; direction: -1 | 0 | 1 }>({ index: 0, direction: 0 });
   const section = useRef<HTMLElement>(null);
   const heroVisible = useInView(section, { amount: 0.15 });
   const reduceMotion = useReducedMotion();
@@ -14,25 +19,28 @@ export default function HeroSection() {
   const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end start"] });
   const photoY = useTransform(scrollYProgress, [0, 1], ["0%", "23%"]);
 
-  function changeScene(step: number) {
-    setSceneIndex((current) => (current + step + destinations.length) % destinations.length);
+  function changeScene(step: -1 | 1) {
+    setScene(({ index }) => ({
+      index: (index + step + destinations.length) % destinations.length,
+      direction: step,
+    }));
   }
 
   return (
     <section className="expedition-hero" aria-labelledby="hero-heading" data-ambient-visible={heroVisible} id="home" ref={section}>
       <motion.div aria-hidden="true" className="hero-stage" style={reduceMotion ? {} : { y: photoY }}>
-        <AnimatePresence initial={false}>
+        <AnimatePresence>
           <motion.img
             alt=""
             className="hero-photo"
             fetchPriority={sceneIndex === 0 ? "high" : "auto"}
-            initial={reduceMotion ? false : { clipPath: "inset(0 0 0 100%)", scale: 1.08 }}
-            animate={{ clipPath: "inset(0 0 0 0%)", scale: 1 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transition: { delay: 0.52, duration: 0.18 } }}
+            initial={reduceMotion ? false : sceneEntry[direction]}
+            animate={{ clipPath: "inset(0 0 0 0%)", opacity: 1, x: "0%", scale: 1 }}
+            exit={{ opacity: 0, transition: { delay: reduceMotion ? 0 : 1.12, duration: reduceMotion ? 0 : 0.62, ease: revealEase } }}
             key={scene.id}
             src={scene.image}
             style={{ objectPosition: scene.position }}
-            transition={{ duration: reduceMotion ? 0 : 0.7, ease }}
+            transition={{ duration: reduceMotion ? 0 : direction === 0 ? 2.12 : 1.8, ease: revealEase }}
           />
         </AnimatePresence>
       </motion.div>
@@ -43,29 +51,29 @@ export default function HeroSection() {
         <div className="hero-editorial">
           <motion.p
             className="section-kicker hero-kicker"
-            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reduceMotion ? 0 : 0.45, ease }}
+            transition={{ duration: reduceMotion ? 0 : 1.04, ease: revealEase }}
           >
             <span className="signal-dot" aria-hidden="true" /> Independent travel journal
           </motion.p>
           <h1 className="hero-headline" id="hero-heading">
             <span className="headline-mask">
-              <motion.span initial={reduceMotion ? false : { y: "110%" }} animate={{ y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.78, ease }}>
+              <motion.span initial={reduceMotion ? false : { y: "110%" }} animate={{ y: 0 }} transition={{ duration: reduceMotion ? 0 : 1.52, delay: reduceMotion ? 0 : 0.12, ease: revealEase }}>
                 The world is
               </motion.span>
             </span>
             <span className="headline-mask">
-              <motion.em initial={reduceMotion ? false : { y: "115%" }} animate={{ y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.85, delay: reduceMotion ? 0 : 0.12, ease }}>
+              <motion.em initial={reduceMotion ? false : { y: "115%" }} animate={{ y: 0 }} transition={{ duration: reduceMotion ? 0 : 1.68, delay: reduceMotion ? 0 : 0.37, ease: revealEase }}>
                 still wild.
               </motion.em>
             </span>
           </h1>
           <motion.div
             className="hero-intro"
-            initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : 0.28, ease }}
+            transition={{ duration: reduceMotion ? 0 : 1.38, delay: reduceMotion ? 0 : 0.52, ease: revealEase }}
           >
             <p>Find your next reason to get out there. Start with a place that makes you want to go.</p>
             <a href="#destinations" className="pill-button accent-button">Find your next escape <span aria-hidden="true" className="diagonal-arrow" /></a>

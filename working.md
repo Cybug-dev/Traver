@@ -62,3 +62,9 @@ Previous checkpoint:
 ## Blockers / handoff notes
 - The planner, motion, and landing sections are grouped in the current landing-page release commit. Vercel builds the GitHub `main` branch.
 - Previous template measurements remain in `docs/Token-Reference.md` under Original reference notes. The previous mobile hero is on GitHub at `e765b04`.
+
+## Animation refinement
+- The hero now uses a slower opening image reveal, staggered headline masks, and directional scene wipes. The outgoing photo remains visible as the incoming one opens.
+- Journal, Features, the destination guide, and Field Notes reveal from different edges. The shared motion module keeps the easing and image timing consistent. Scroll visibility is measured on an unclipped wrapper.
+- Build, lint, TypeScript, and production-browser checks passed. Chromium verified that each scroll reveal was still moving at 950ms on mobile and desktop, and that reduced motion bypasses the wipes.
+- The next landing-page section in the original plan is Customer Testimonials. Use approved traveler quotes or stories.

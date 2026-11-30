@@ -1,6 +1,7 @@
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as motion from "motion/react-m";
 import { destinations } from "../../data/destinations";
+import { photoReveal, revealEase, revealViewport } from "../../lib/sectionMotion";
 
 type DestinationsSectionProps = {
   activeIndex: number;
@@ -8,7 +9,7 @@ type DestinationsSectionProps = {
   onPlan: (destination: string) => void;
 };
 
-const ease = [0.22, 1, 0.36, 1] as const;
+const destinationReveal = photoReveal("left");
 
 export default function DestinationsSection({ activeIndex, onSelect, onPlan }: DestinationsSectionProps) {
   const place = destinations[activeIndex] ?? destinations[0];
@@ -19,10 +20,10 @@ export default function DestinationsSection({ activeIndex, onSelect, onPlan }: D
       <div className="page-shell">
         <motion.div
           className="destination-heading"
-          initial={reduceMotion ? false : { opacity: 0, y: 28 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 44 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: reduceMotion ? 0 : 0.66, ease }}
+          viewport={revealViewport}
+          transition={{ duration: reduceMotion ? 0 : 1.38, ease: revealEase }}
         >
           <div>
             <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> Destination guide</p>
@@ -47,23 +48,28 @@ export default function DestinationsSection({ activeIndex, onSelect, onPlan }: D
             ))}
           </div>
 
-          <div className="destination-stage">
-            <div className="destination-image">
+          <motion.div
+            className="destination-stage"
+            initial={reduceMotion ? false : "hidden"}
+            viewport={revealViewport}
+            whileInView="visible"
+          >
+            <motion.div className="destination-image" variants={destinationReveal.frame}>
               <AnimatePresence initial={false}>
                 <motion.img
                   alt=""
                   className="destination-photo"
-                  initial={reduceMotion ? false : { opacity: 0, scale: 1.07 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0 }}
+                  initial={reduceMotion ? false : { clipPath: "inset(0 0 0 100%)", opacity: 0.72, x: "5%", scale: 1.12 }}
+                  animate={{ clipPath: "inset(0 0 0 0%)", opacity: 1, x: "0%", scale: 1 }}
+                  exit={{ opacity: 0, transition: { delay: reduceMotion ? 0 : 0.86, duration: reduceMotion ? 0 : 0.48, ease: revealEase } }}
                   key={place.id}
                   loading="lazy"
                   src={place.image}
                   style={{ objectPosition: place.position }}
-                  transition={{ duration: reduceMotion ? 0 : 0.55, ease }}
+                  transition={{ duration: reduceMotion ? 0 : 1.42, ease: revealEase }}
                 />
               </AnimatePresence>
-            </div>
+            </motion.div>
             <div className="destination-note">
               <div aria-live="polite" className="destination-story">
                 <p className="section-kicker">{place.region}</p>
@@ -78,7 +84,7 @@ export default function DestinationsSection({ activeIndex, onSelect, onPlan }: D
                 Plan this trip <span aria-hidden="true" className="diagonal-arrow" />
               </a>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

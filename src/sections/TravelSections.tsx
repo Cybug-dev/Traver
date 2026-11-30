@@ -2,7 +2,10 @@ import { useRef } from "react";
 import { useInView, useReducedMotion } from "motion/react";
 import * as motion from "motion/react-m";
 
-const revealEase = [0.22, 1, 0.36, 1] as const;
+import { photoReveal, revealEase, revealViewport } from "../lib/sectionMotion";
+
+const featuresReveal = photoReveal("top");
+const fieldNotesReveal = photoReveal("right");
 const features = [
   { title: "Find your kind of place", copy: "Start with the landscape you want to wake up in, then get to know a destination before you set a date.", href: "#destinations", link: "Explore destinations" },
   { title: "Give yourself a starting point", copy: "Pick a destination and a date to turn an idea into a trip draft you can build on.", href: "#trip-search", link: "Open the planner" },
@@ -25,22 +28,18 @@ export function FeaturesSection() {
           <motion.div
             initial={reduceMotion ? false : { opacity: 0, y: 44 }}
             whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: reduceMotion ? 0 : 0.84, ease: revealEase }}
-            viewport={{ amount: 0.28, once: true }}
+            transition={{ duration: reduceMotion ? 0 : 1.34, ease: revealEase }}
+            viewport={revealViewport}
           >
             <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> How Traver works</p>
             <h2 className="editorial-title" id="features-heading">Make it <em>your trip.</em></h2>
           </motion.div>
-          <motion.figure
-            className="features-photo"
-            initial={reduceMotion ? false : { clipPath: "inset(0 0 25% 0)" }}
-            whileInView={{ clipPath: "inset(0 0 0% 0)" }}
-            transition={{ duration: reduceMotion ? 0 : 1.04, ease: revealEase }}
-            viewport={{ amount: 0.3, once: true }}
-          >
-            <img alt="A boardwalk across turquoise water in the Maldives" height="1125" loading="lazy" src="/images/hero/overwater-boardwalk.webp" width="900" />
-            <figcaption>Maldives</figcaption>
-          </motion.figure>
+          <motion.div initial={reduceMotion ? false : "hidden"} viewport={revealViewport} whileInView="visible">
+            <motion.figure className="features-photo" variants={featuresReveal.frame}>
+              <motion.img alt="A boardwalk across turquoise water in the Maldives" height="1125" loading="lazy" src="/images/hero/overwater-boardwalk.webp" variants={featuresReveal.photo} width="900" />
+              <figcaption>Maldives</figcaption>
+            </motion.figure>
+          </motion.div>
         </div>
         <ol className="features-list">
           {features.map(({ title, copy, href, link }, index) => (
@@ -48,8 +47,8 @@ export function FeaturesSection() {
               className="feature-entry"
               initial={reduceMotion ? false : { opacity: 0, y: 42 }}
               key={title}
-              transition={{ delay: reduceMotion ? 0 : index * 0.08, duration: reduceMotion ? 0 : 0.72, ease: revealEase }}
-              viewport={{ amount: 0.28, once: true }}
+              transition={{ delay: reduceMotion ? 0 : index * 0.14, duration: reduceMotion ? 0 : 1.34, ease: revealEase }}
+              viewport={revealViewport}
               whileInView={{ opacity: 1, y: 0 }}
             >
               <span aria-hidden="true" className="feature-step">0{index + 1}</span>
@@ -68,29 +67,28 @@ export function FeaturesSection() {
 
 export function FieldNotesSection() {
   const reduceMotion = useReducedMotion();
-  const photoRef = useRef<HTMLElement>(null);
+  const photoRef = useRef<HTMLDivElement>(null);
   const photoVisible = useInView(photoRef, { amount: 0.15 });
 
   return (
     <section aria-labelledby="field-notes-heading" className="field-notes page-shell" id="field-notes">
-      <motion.figure
-        className="field-notes-photo"
-        data-ambient-visible={photoVisible}
-        initial={reduceMotion ? false : { clipPath: "inset(0 0 25% 0 round 1.25rem)", scale: 0.95 }}
-        transition={{ duration: reduceMotion ? 0 : 1.05, ease: revealEase }}
-        viewport={{ amount: 0.3, once: true }}
-        whileInView={{ clipPath: "inset(0 0 0% 0 round 1.25rem)", scale: 1 }}
+      <motion.div
+        initial={reduceMotion ? false : "hidden"}
         ref={photoRef}
+        viewport={revealViewport}
+        whileInView="visible"
       >
-        <img alt="Lagos high-rises and city streets at sunset" height="1350" loading="lazy" src="/images/editorial/lagos.webp" width="900" />
-        <figcaption>Lagos, Nigeria <span aria-hidden="true" className="signal-dot" /></figcaption>
-      </motion.figure>
+        <motion.figure className="field-notes-photo" data-ambient-visible={photoVisible} variants={fieldNotesReveal.frame}>
+          <motion.img alt="Lagos high-rises and city streets at sunset" height="1350" loading="lazy" src="/images/editorial/lagos.webp" variants={fieldNotesReveal.photo} width="900" />
+          <figcaption>Lagos, Nigeria <span aria-hidden="true" className="signal-dot" /></figcaption>
+        </motion.figure>
+      </motion.div>
 
       <motion.div
         className="field-notes-copy"
         initial={reduceMotion ? false : { opacity: 0, y: 46 }}
-        transition={{ duration: reduceMotion ? 0 : 0.86, ease: revealEase }}
-        viewport={{ amount: 0.26, once: true }}
+        transition={{ duration: reduceMotion ? 0 : 1.42, ease: revealEase }}
+        viewport={revealViewport}
         whileInView={{ opacity: 1, y: 0 }}
       >
         <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> Field notes</p>
