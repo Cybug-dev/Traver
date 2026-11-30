@@ -1,4 +1,17 @@
-# Traver — token extraction notes
+# Traver token reference
+
+## Travel-journal design
+
+- Canvas and surfaces: paper `#F6F2E8`, canvas `#FBF8F1`, forest `#162923`, deep forest `#0E1D19`.
+- Text: ink `#14231F`, muted green `#4B5B51`. Accent: apricot `#FFAB72` on dark surfaces and rust `#A33C19` for text on light surfaces.
+- Typography: Instrument Serif for display and Manrope for copy and controls.
+- Media: full-bleed hero, generated Patagonia-inspired scene, existing travel photographs for the portrait and alternate landscapes. Editorial photo motion respects reduced motion.
+- Responsive transitions: navigation and chapter layouts change at 768px. The planner uses one column at 384px and below.
+
+## Original reference notes
+
+These measurements describe the previous orange-template design.
+
 
 **References used:** the supplied full landing-page screenshot and the clearer `traver temp/traver-landing-reference.jpeg` (1037 × 592), whose page area is approximately 974 × 538 after excluding viewer controls.
 
@@ -23,6 +36,8 @@
 - The CSS file does not assume Tailwind v3 or v4. Keep the project's existing Tailwind import/directives and merge the token layer into `src/index.css`.
 
 ## Accessibility decision
+Hero and section headings share the bright orange `--color-heading-accent` (`#E66A1B`). The shade is derived from the primary orange and reaches 3.06:1 on the soft section surface for large text.
+
 The supplied navbar reference uses the sampled orange `#F2701C` for both the outlined Sign Up action and the filled Login action, with white text on the filled action. The site follows that visual treatment through `--color-brand`; the previous dark-orange `--color-brand-accessible` variant has been removed so it cannot become a competing CTA background. White text on this orange does not meet WCAG AA contrast for normal-size text, so keep button labels bold and use the dark brand text color for small outlined actions where the reference permits it. The lighter `--color-brand-hover` (`#F58432`) preserves the same bright orange character during hover.
 
 ## Navbar measurements

@@ -1,26 +1,23 @@
 ﻿# Traver — Design System
 
 > Purpose: A concise source of truth for Traver's shared visual language and UI behaviour.
-> Direction: Match the supplied Traver reference, with careful refinement for accessibility, responsiveness, usability, and consistency. Do not redesign it into a different brand.
+> Direction: A travel journal with full-bleed landscape photography, an editorial serif, cream and forest surfaces, and apricot accents.
 
 ## 1. Source-of-truth priority
 
 1. User's explicit instruction for the current component.
-2. Supplied Traver reference for visual identity and page composition.
+2. The current travel-journal layout and token reference.
 3. Existing Traver screens/components for patterns not shown in the reference.
 4. Rules in this document.
 5. Agent judgement only where the above leave a gap.
 
 A component-specific instruction may intentionally differ from a global rule. Keep that exception local unless the user requests a system-wide change.
 
-## 2. Reference matching
+## 2. Visual direction
 
-- Preserve the reference's overall character: image-led travel presentation, warm orange accent, light backgrounds, rounded imagery, clean typography, and clear whitespace.
-- Refine for accessibility, responsive behaviour, contrast, consistency, and interaction clarity.
-- Do not invent a new palette, font direction, decorative style, or component aesthetic.
-- Do not blindly reproduce defects or awkward behaviour from a static screenshot.
-- Treat measurements and colors sampled from a screenshot as estimates until verified against source assets/design files or confirmed by the user.
-- Prefer supplied assets. Do not substitute unrelated imagery.
+- Give photography space and use intentional crops where text and controls share the frame.
+- Use layered editorial layouts with disciplined typography and legible controls. Use image transitions to show that a destination has changed, and keep scroll-driven motion modest.
+- Prioritize reliable focus states, contrast, and reflow at the narrowest supported width.
 
 ## 3. Design tokens and implementation
 
@@ -62,7 +59,7 @@ Maintain one source of truth for shared tokens. Use semantic names, not names ti
 
 ## 4. Typography
 
-- Use the navbar's existing Poppins family across the app through the shared body/heading font tokens, including badges, forms, and actions. Do not give detail headings a separate font family. Semibold may distinguish compact headings without changing their typeface.
+- Use Manrope for copy, labels, and controls, and Instrument Serif for large editorial headlines.
 
 - Use the reference font when identifiable or supplied.
 - Define a clear hierarchy for hero/display headings, section headings, card headings, body text, labels, and captions.
