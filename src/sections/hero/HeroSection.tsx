@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { AnimatePresence, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { AnimatePresence, useInView, useReducedMotion, useScroll, useTransform } from "motion/react";
 import * as motion from "motion/react-m";
 import { destinations } from "../../data/destinations";
 
@@ -8,17 +8,18 @@ const ease = [0.22, 1, 0.36, 1] as const;
 export default function HeroSection() {
   const [sceneIndex, setSceneIndex] = useState(0);
   const section = useRef<HTMLElement>(null);
+  const heroVisible = useInView(section, { amount: 0.15 });
   const reduceMotion = useReducedMotion();
   const scene = destinations[sceneIndex] ?? destinations[0];
   const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end start"] });
-  const photoY = useTransform(scrollYProgress, [0, 1], ["0%", "14%"]);
+  const photoY = useTransform(scrollYProgress, [0, 1], ["0%", "23%"]);
 
   function changeScene(step: number) {
     setSceneIndex((current) => (current + step + destinations.length) % destinations.length);
   }
 
   return (
-    <section className="expedition-hero" aria-labelledby="hero-heading" id="home" ref={section}>
+    <section className="expedition-hero" aria-labelledby="hero-heading" data-ambient-visible={heroVisible} id="home" ref={section}>
       <motion.div aria-hidden="true" className="hero-stage" style={reduceMotion ? {} : { y: photoY }}>
         <AnimatePresence initial={false}>
           <motion.img
@@ -36,7 +37,7 @@ export default function HeroSection() {
         </AnimatePresence>
       </motion.div>
       <div aria-hidden="true" className="hero-scrim" />
-      <div aria-hidden="true" className="hero-compass"><span /><span /><span /></div>
+      <div aria-hidden="true" className="hero-compass"><span /><span /><span /><i /></div>
 
       <div className="hero-frame page-shell">
         <div className="hero-editorial">
@@ -76,12 +77,16 @@ export default function HeroSection() {
             <span className="scene-dot" aria-hidden="true" />
             <span><strong>{scene.name}</strong><span className="scene-region">{scene.region}</span></span>
           </div>
-          <div className="scene-controls" aria-label="Featured landscapes">
-            <button aria-label="Previous landscape" className="round-control" onClick={() => changeScene(-1)} type="button">←</button>
-            <button aria-label="Next landscape" className="round-control" onClick={() => changeScene(1)} type="button">→</button>
-            <span className="scene-count" aria-label={`Landscape ${sceneIndex + 1} of ${destinations.length}`}>
-              0{sceneIndex + 1} / 0{destinations.length}
-            </span>
+          <div className="scene-navigation">
+            <div className="scene-controls" aria-label="Featured landscapes" role="group">
+              <button aria-label="Previous landscape" className="round-control" onClick={() => changeScene(-1)} type="button">
+                <span aria-hidden="true" className="scene-arrow scene-arrow-back" />
+              </button>
+              <button aria-label="Next landscape" className="round-control" onClick={() => changeScene(1)} type="button">
+                <span aria-hidden="true" className="scene-arrow" />
+              </button>
+            </div>
+            <span className="scene-count" aria-label={`Landscape ${sceneIndex + 1} of ${destinations.length}`}>0{sceneIndex + 1} / 0{destinations.length}</span>
           </div>
         </div>
       </div>

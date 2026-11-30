@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { destinations } from "../../data/destinations";
-
-const tripDateFormat = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" });
+import { DestinationPicker, TravelDatePicker, travelDateFormat, TripPickerDialog } from "./TripPickers";
 
 type TripSearchFormProps = {
   location: string;
@@ -11,20 +10,21 @@ type TripSearchFormProps = {
 
 export default function TripSearchForm({ location, onLocationChange, onExplore }: TripSearchFormProps) {
   const [date, setDate] = useState("");
-  const [draft, setDraft] = useState<{ location: string; date: string; formattedDate: string }>();
+  const [picker, setPicker] = useState<"destination" | "date" | null>(null);
+  const [draft, setDraft] = useState<{ location: string; date: string }>();
 
+  const formattedDate = date ? travelDateFormat.format(new Date(`${date}T00:00:00Z`)) : "";
   const visibleDraft = draft?.location === location && draft.date === date ? draft : undefined;
   const matchIndex = visibleDraft
-    ? destinations.findIndex((place) => place.name.toLowerCase() === visibleDraft.location.trim().toLowerCase())
+    ? destinations.findIndex((place) => place.name.toLowerCase() === visibleDraft.location.toLowerCase())
     : -1;
   const match = destinations[matchIndex];
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const parsedDate = form.querySelector<HTMLInputElement>("#travel-date")?.valueAsDate;
-    if (!parsedDate) return;
-    setDraft({ location, date, formattedDate: tripDateFormat.format(parsedDate) });
+    if (!location) setPicker("destination");
+    else if (!date) setPicker("date");
+    else setDraft({ location, date });
   }
 
   return (
@@ -34,40 +34,49 @@ export default function TripSearchForm({ location, onLocationChange, onExplore }
           <span className="section-kicker">The trip planner</span>
           <h2 id="planner-heading">Where to?</h2>
         </div>
-        <label className="planner-field">
-          <span>Destination</span>
-          <input
-            autoComplete="off"
-            id="trip-location"
-            name="location"
-            onChange={(event) => { onLocationChange(event.target.value); setDraft(undefined); }}
-            maxLength={80}
-            pattern=".*\S.*"
-            placeholder="e.g. Patagonia"
-            required
-            type="text"
-            value={location}
-          />
-        </label>
-        <label className="planner-field">
-          <span>Travel date</span>
-          <input
-            id="travel-date"
-            name="date"
-            onChange={(event) => { setDate(event.target.value); setDraft(undefined); }}
-            required
-            type="date"
-            value={date}
-          />
-        </label>
+        <button
+          aria-expanded={picker === "destination"}
+          aria-haspopup="dialog"
+          className="planner-field"
+          onClick={() => setPicker("destination")}
+          type="button"
+        >
+          <span className="planner-field-label">Destination</span>
+          <span className={location ? "planner-field-value" : "planner-field-value planner-placeholder"}>
+            {location || "Search places"}
+          </span>
+          <span aria-hidden="true" className="planner-field-icon search-icon" />
+        </button>
+        <button
+          aria-expanded={picker === "date"}
+          aria-haspopup="dialog"
+          className="planner-field"
+          onClick={() => setPicker("date")}
+          type="button"
+        >
+          <span className="planner-field-label">Travel date</span>
+          <span className={date ? "planner-field-value" : "planner-field-value planner-placeholder"}>
+            {formattedDate || "Choose a date"}
+          </span>
+          <span aria-hidden="true" className="planner-field-icon date-icon" />
+        </button>
         <button className="pill-button dark-button planner-button" type="submit">
           Plan my trip <span aria-hidden="true" className="diagonal-arrow" />
         </button>
       </form>
+      {picker && (
+        <TripPickerDialog title={picker === "destination" ? "Find your destination" : "Choose a travel date"} onClose={() => setPicker(null)}>
+          {(close) => picker === "destination" ? (
+            <DestinationPicker onSelect={(name) => { onLocationChange(name); setDraft(undefined); close(); }} />
+          ) : (
+            <TravelDatePicker value={date} onSelect={(value) => { setDate(value); setDraft(undefined); close(); }} />
+          )}
+        </TripPickerDialog>
+      )}
       <div aria-live="polite" className="planner-result" role="status">
         {visibleDraft && (
           <div>
-            <p><strong>Trip idea:</strong> {visibleDraft.location.trim()} on {visibleDraft.formattedDate}. This is a draft itinerary, with no booking.</p>
+            <p><strong>Trip idea:</strong> {visibleDraft.location} on {formattedDate}. This is a draft itinerary, with no booking.</p>
             {match && (
               <a href="#destinations" onClick={() => onExplore(matchIndex)}>Read our {match.name} guide <span aria-hidden="true" className="diagonal-arrow" /></a>
             )}

@@ -6,16 +6,22 @@ export default function AboutSection() {
   const section = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: section, offset: ["start end", "end start"] });
-  const printY = useTransform(scrollYProgress, [0, 1], ["18%", "-15%"]);
+  const printY = useTransform(scrollYProgress, [0, 1], ["24%", "-21%"]);
 
   return (
     <section aria-labelledby="about-heading" className="journal page-shell" id="about" ref={section}>
       <div className="journal-art">
         <div aria-hidden="true" className="journal-orbit" />
-        <figure className="journal-plate">
+        <motion.figure
+          className="journal-plate"
+          initial={reduceMotion ? false : { clipPath: "inset(25% 0 0 0)", scale: 0.94 }}
+          whileInView={{ clipPath: "inset(0% 0 0 0)", scale: 1 }}
+          viewport={{ once: true, amount: 0.35 }}
+          transition={{ duration: reduceMotion ? 0 : 0.95, ease: [0.22, 1, 0.36, 1] }}
+        >
           <img alt="A yellow-jacketed hiker on a rocky summit" loading="lazy" src="/images/hero/mountain-hiker.webp" width="900" height="1125" />
           <figcaption>On the trail</figcaption>
-        </figure>
+        </motion.figure>
         <motion.figure className="journal-print" style={reduceMotion ? {} : { y: printY }}>
           <img alt="A curving path past palms and white sand" loading="lazy" src="/images/hero/tropical-resort.webp" width="900" height="1125" />
           <figcaption>Off the beaten path</figcaption>

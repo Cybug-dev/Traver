@@ -5,8 +5,14 @@
 - Canvas and surfaces: paper `#F6F2E8`, canvas `#FBF8F1`, forest `#162923`, deep forest `#0E1D19`.
 - Text: ink `#14231F`, muted green `#4B5B51`. Accent: apricot `#FFAB72` on dark surfaces and rust `#A33C19` for text on light surfaces.
 - Typography: Instrument Serif for display and Manrope for copy and controls.
-- Media: full-bleed hero, generated Patagonia-inspired scene, existing travel photographs for the portrait and alternate landscapes. Editorial photo motion respects reduced motion.
+- Media: full-bleed hero, real Patagonia landscape, existing travel photographs for the portrait and alternate landscapes. Editorial photo motion respects reduced motion.
 - Responsive transitions: navigation and chapter layouts change at 768px. The planner uses one column at 384px and below.
+
+### Photo credits
+
+- Patagonia hero and guide: [Marek Piwnicki, Torres del Paine at sunset](https://www.pexels.com/photo/27852901/).
+- Lagos Field Notes: [Aminu Fahd, Lagos cityscape at sunset](https://www.pexels.com/photo/38784175/).
+- Both photos are locally optimized WebP assets sourced under the [Pexels license](https://www.pexels.com/license/).
 
 ## Original reference notes
 

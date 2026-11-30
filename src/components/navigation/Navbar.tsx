@@ -3,10 +3,12 @@ import { useEffect, useRef, useState } from "react";
 const links = [
   { label: "The journal", href: "#about" },
   { label: "Destinations", href: "#destinations" },
+  { label: "Field notes", href: "#field-notes" },
 ];
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -23,16 +25,22 @@ export default function Navbar() {
       toggleRef.current?.focus();
     }
 
+    function closeOnOutsidePress(event: PointerEvent) {
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) setMenuOpen(false);
+    }
+
     desktop.addEventListener("change", closeOnResize);
     document.addEventListener("keydown", closeOnEscape);
+    document.addEventListener("pointerdown", closeOnOutsidePress);
     return () => {
       desktop.removeEventListener("change", closeOnResize);
       document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("pointerdown", closeOnOutsidePress);
     };
   }, [menuOpen]);
 
   return (
-    <header className="site-header">
+    <header className="site-header" ref={headerRef}>
       <div className="site-header-inner page-shell flex items-center justify-between">
         <a aria-label="Traver home" href="#home" className="wordmark" onClick={() => setMenuOpen(false)}>
           <span className="wordmark-icon" aria-hidden="true" /> Traver
@@ -40,20 +48,22 @@ export default function Navbar() {
         <nav aria-label="Main" className="desktop-nav hidden items-center md:flex">
           {links.map(({ label, href }) => <a key={href} href={href}>{label}</a>)}
         </nav>
-        <a href="#trip-search" className="header-plan hidden items-center gap-2 md:inline-flex">
-          Plan a trip <span aria-hidden="true" className="diagonal-arrow" />
-        </a>
-        <button
-          aria-controls="mobile-navigation"
-          aria-expanded={menuOpen}
-          className="menu-toggle inline-flex items-center gap-2 md:hidden"
-          onClick={() => setMenuOpen(!menuOpen)}
-          ref={toggleRef}
-          type="button"
-        >
-          {menuOpen ? "Close" : "Menu"}
-          <span aria-hidden="true" className="menu-glyph"><span /><span /></span>
-        </button>
+        <div className="header-actions flex items-center">
+          <a href="#trip-search" className="header-plan hidden items-center gap-2 md:inline-flex">
+            Plan a trip <span aria-hidden="true" className="diagonal-arrow" />
+          </a>
+          <button
+            aria-controls="mobile-navigation"
+            aria-expanded={menuOpen}
+            className="menu-toggle inline-flex items-center gap-2 md:hidden"
+            onClick={() => setMenuOpen(!menuOpen)}
+            ref={toggleRef}
+            type="button"
+          >
+            {menuOpen ? "Close" : "Menu"}
+            <span aria-hidden="true" className="menu-glyph"><span /><span /></span>
+          </button>
+        </div>
         <nav
           aria-label="Mobile"
           className="mobile-nav md:hidden"

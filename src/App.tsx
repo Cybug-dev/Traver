@@ -5,20 +5,24 @@ import TripSearchForm from "./components/search/TripSearchForm";
 import AboutSection from "./sections/about/AboutSection";
 import DestinationsSection from "./sections/destinations/DestinationsSection";
 import HeroSection from "./sections/hero/HeroSection";
+import { FeaturesSection, FieldNotesSection } from "./sections/TravelSections";
 
 export default function App() {
   const [location, setLocation] = useState("");
   const [activeDestination, setActiveDestination] = useState(0);
+  const [ambientPaused, setAmbientPaused] = useState(false);
 
   return (
     <LazyMotion features={domAnimation} strict>
       <a className="skip-link" href="#main-content">Skip to content</a>
       <Navbar />
-      <main id="main-content" tabIndex={-1}>
+      <main data-ambient-paused={ambientPaused} id="main-content" tabIndex={-1}>
         <HeroSection />
         <TripSearchForm location={location} onExplore={setActiveDestination} onLocationChange={setLocation} />
         <AboutSection />
+        <FeaturesSection />
         <DestinationsSection activeIndex={activeDestination} onPlan={setLocation} onSelect={setActiveDestination} />
+        <FieldNotesSection />
         <section aria-labelledby="closing-heading" className="closing-section">
           <div aria-hidden="true" className="closing-sun" />
           <div className="page-shell closing-content">
@@ -33,9 +37,20 @@ export default function App() {
           <nav aria-label="Footer">
             <a href="#about">The journal</a>
             <a href="#destinations">Destinations</a>
+            <a href="#field-notes">Field notes</a>
             <a href="#trip-search">Plan a trip</a>
           </nav>
-          <a className="footer-top" href="#home">Back to top <span aria-hidden="true">↑</span></a>
+          <div className="footer-actions">
+            <button
+              aria-pressed={ambientPaused}
+              className="ambient-toggle"
+              onClick={() => setAmbientPaused((paused) => !paused)}
+              type="button"
+            >
+              Pause motion
+            </button>
+            <a className="footer-top" href="#home">Back to top <span aria-hidden="true">↑</span></a>
+          </div>
         </div>
       </footer>
     </LazyMotion>

@@ -5,7 +5,7 @@ export const destinations = [
     region: "Southern Chile",
     setting: "Mountain country",
     image: "/images/editorial/patagonia.webp",
-    position: "57% 53%",
+    position: "65% 49%",
     description: "Follow the lakeshore through wind-shaped grasslands and watch granite peaks come into view. Leave room in the day for the weather to change.",
   },
   {
