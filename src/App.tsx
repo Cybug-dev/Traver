@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { domAnimation, LazyMotion } from "motion/react";
 import Navbar from "./components/navigation/Navbar";
+import BrandLink from "./components/branding/BrandLink";
 import TripSearchForm from "./components/search/TripSearchForm";
 import AboutSection from "./sections/about/AboutSection";
 import DestinationsSection from "./sections/destinations/DestinationsSection";
@@ -64,7 +65,7 @@ function LandingPage() {
       </main>
       <footer className="site-footer">
         <div className="page-shell footer-layout">
-          <a aria-label="Traver home" href="#home" className="wordmark"><span className="wordmark-icon" aria-hidden="true" /> Traver</a>
+          <BrandLink href="#home" />
           <nav aria-label="Footer">
             <a href="#about">The journal</a>
             <a href="#destinations">Destinations</a>

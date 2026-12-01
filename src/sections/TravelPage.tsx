@@ -21,7 +21,7 @@ export default function TravelPage({ path }: { path: string }) {
       : { href: "/destinations", label: "All destinations" };
 
   useEffect(() => {
-    document.title = `${title} · Traver`;
+    document.title = `${title} · Wakaday`;
   }, [title]);
 
   return (

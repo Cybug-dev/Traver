@@ -136,22 +136,7 @@
   letter-spacing: -.07em;
   line-height: 1;
 }
-.wordmark-icon {
-  display: grid;
-  width: 1.85rem;
-  aspect-ratio: 1;
-  place-content: center;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--ink);
-}
-.wordmark-icon::after {
-  width: 1rem;
-  aspect-ratio: 1;
-  background: currentColor;
-  content: "";
-  clip-path: polygon(50% 0, 61% 37%, 95% 18%, 75% 50%, 95% 82%, 61% 63%, 50% 100%, 39% 63%, 5% 82%, 25% 50%, 5% 18%, 39% 37%);
-}
+.wordmark-icon { display: block; width: 1.85rem; height: 1.85rem; flex: none; }
 .desktop-nav { gap: clamp(1.5rem, 4vw, 3.75rem); }
 .header-actions { gap: .5rem; }
 .header-account {

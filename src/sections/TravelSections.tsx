@@ -31,7 +31,7 @@ export function FeaturesSection() {
             transition={{ duration: reduceMotion ? 0 : 1.34, ease: revealEase }}
             viewport={revealViewport}
           >
-            <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> How Traver works</p>
+            <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> How Wakaday works</p>
             <h2 className="editorial-title" id="features-heading">Make it <em>your trip.</em></h2>
           </motion.div>
           <motion.div initial={reduceMotion ? false : "hidden"} viewport={revealViewport} whileInView="visible">

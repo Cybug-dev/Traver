@@ -21,12 +21,12 @@ export default function AboutSection() {
       >
         <div aria-hidden="true" className="journal-orbit" />
         <motion.figure className="journal-plate" variants={journalReveal.frame}>
-          <motion.img alt="A yellow-jacketed hiker on a rocky summit" loading="lazy" src="/images/hero/mountain-hiker.webp" width="900" height="1125" variants={journalReveal.photo} />
-          <figcaption>On the trail</figcaption>
+          <motion.img alt="Lagos high-rises and streets at sunset" loading="lazy" src="/images/editorial/lagos.webp" width="900" height="1350" variants={journalReveal.photo} />
+          <figcaption>Lagos streets</figcaption>
         </motion.figure>
         <motion.figure className="journal-print" style={reduceMotion ? {} : { y: printY }}>
-          <img alt="A curving path past palms and white sand" loading="lazy" src="/images/hero/tropical-resort.webp" width="900" height="1125" />
-          <figcaption>Off the beaten path</figcaption>
+          <img alt="People by the water on a beach in Lagos" loading="lazy" src="/images/editorial/lagos-beach.webp" width="1000" height="1500" />
+          <figcaption>Lagos shoreline</figcaption>
         </motion.figure>
       </motion.div>
 
@@ -37,10 +37,10 @@ export default function AboutSection() {
         viewport={revealViewport}
         transition={{ duration: reduceMotion ? 0 : 1.42, ease: revealEase }}
       >
-        <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> The Traver journal</p>
-        <h2 className="editorial-title" id="about-heading">Go a little <em>further.</em></h2>
-        <p>Some trips begin with a pin on a map. Others begin with a photograph you can’t stop looking at. Traver is a place to follow that curiosity, with landscapes to explore and room to plan the trip your way.</p>
-        <a className="text-link" href="/destinations">Explore the destination guide <span aria-hidden="true" className="diagonal-arrow" /></a>
+        <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> Outings with Wakaday</p>
+        <h2 className="editorial-title" id="about-heading">Outings for <em>real life.</em></h2>
+        <p>Choosing where to go is easier when you know who’s coming, what you can spend, and how you’ll get there. Start with an occasion in Lagos, whether it’s a date, a family day out, or time with friends.</p>
+        <a className="text-link" href="#features">See how Wakaday works <span aria-hidden="true" className="diagonal-arrow" /></a>
       </motion.div>
     </section>
   );

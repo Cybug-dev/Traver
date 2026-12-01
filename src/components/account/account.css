@@ -178,8 +178,7 @@
   box-shadow: 0 .55rem 1.45rem rgb(20 35 31 / 19%);
 }
 .account-postcard-frame img { display: block; width: 100%; aspect-ratio: 1.8; object-fit: cover; }
-.account-postcard-mark { position: absolute; right: 12%; bottom: 11%; width: 2.75rem; box-shadow: 0 .25rem .85rem rgb(20 35 31 / 18%); }
-.account-postcard-mark::after { width: 1.35rem; }
+.account-postcard-mark { position: absolute; right: 12%; bottom: 11%; width: 2.75rem; height: 2.75rem; border-radius: .65rem; box-shadow: 0 .25rem .85rem rgb(20 35 31 / 18%); }
 body:has(.account-dialog[open]) { overflow: hidden; }
 
 @media (max-width: 47.999rem) {

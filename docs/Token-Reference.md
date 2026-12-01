@@ -11,8 +11,10 @@
 ### Photo credits
 
 - Patagonia hero and guide: [Marek Piwnicki, Torres del Paine at sunset](https://www.pexels.com/photo/27852901/).
-- Lagos Field Notes: [Aminu Fahd, Lagos cityscape at sunset](https://www.pexels.com/photo/38784175/).
-- Both photos are locally optimized WebP assets sourced under the [Pexels license](https://www.pexels.com/license/).
+- Lagos city scene, About, and Field Notes: [Aminu Fahd, Lagos cityscape at sunset](https://www.pexels.com/photo/38784175/).
+- Lagos coast hero: [Ben Iwara, Aerial view of the beach and ocean](https://www.pexels.com/photo/27857468/).
+- Lagos beach hero and About: [Ben Iwara, Serene Beach Day on Lagos Shoreline](https://www.pexels.com/photo/30493378/).
+- These photos are locally optimized WebP assets sourced under the [Pexels license](https://www.pexels.com/license/).
 
 ## Original reference notes
 

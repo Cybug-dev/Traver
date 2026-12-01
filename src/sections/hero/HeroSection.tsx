@@ -1,8 +1,13 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, useInView, useReducedMotion, useScroll, useTransform } from "motion/react";
 import * as motion from "motion/react-m";
-import { destinations } from "../../data/destinations";
 import { revealEase } from "../../lib/sectionMotion";
+
+const lagosScenes = [
+  { id: "coast", name: "Lagos coast", image: "/images/editorial/lagos-coast.webp", position: "60% 52%" },
+  { id: "city", name: "City streets", image: "/images/editorial/lagos.webp", position: "50% 51%" },
+  { id: "beach", name: "Beach day", image: "/images/editorial/lagos-beach.webp", position: "50% 63%" },
+] as const;
 
 const sceneEntry = {
   0: { clipPath: "inset(0 0 14% 0)", opacity: 0.78, x: "0%", scale: 1.08 },
@@ -15,13 +20,13 @@ export default function HeroSection() {
   const section = useRef<HTMLElement>(null);
   const heroVisible = useInView(section, { amount: 0.15 });
   const reduceMotion = useReducedMotion();
-  const scene = destinations[sceneIndex] ?? destinations[0];
+  const scene = lagosScenes[sceneIndex] ?? lagosScenes[0];
   const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end start"] });
   const photoY = useTransform(scrollYProgress, [0, 1], ["0%", "23%"]);
 
   function changeScene(step: -1 | 1) {
     setScene(({ index }) => ({
-      index: (index + step + destinations.length) % destinations.length,
+      index: (index + step + lagosScenes.length) % lagosScenes.length,
       direction: step,
     }));
   }
@@ -55,17 +60,17 @@ export default function HeroSection() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0 : 1.04, ease: revealEase }}
           >
-            <span className="signal-dot" aria-hidden="true" /> Independent travel journal
+            <span className="signal-dot" aria-hidden="true" /> Outings in Lagos
           </motion.p>
           <h1 className="hero-headline" id="hero-heading">
             <span className="headline-mask">
               <motion.span initial={reduceMotion ? false : { y: "110%" }} animate={{ y: 0 }} transition={{ duration: reduceMotion ? 0 : 1.52, delay: reduceMotion ? 0 : 0.12, ease: revealEase }}>
-                The world is
+                Good places.
               </motion.span>
             </span>
             <span className="headline-mask">
               <motion.em initial={reduceMotion ? false : { y: "115%" }} animate={{ y: 0 }} transition={{ duration: reduceMotion ? 0 : 1.68, delay: reduceMotion ? 0 : 0.37, ease: revealEase }}>
-                still wild.
+                Better plans.
               </motion.em>
             </span>
           </h1>
@@ -75,15 +80,15 @@ export default function HeroSection() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0 : 1.38, delay: reduceMotion ? 0 : 0.52, ease: revealEase }}
           >
-            <p>Find your next reason to get out there. Start with a place that makes you want to go.</p>
-            <a href="#destinations" className="pill-button accent-button">Find your next escape <span aria-hidden="true" className="diagonal-arrow" /></a>
+            <p>From dates to group hangouts, find an idea for where to go and start planning your day out.</p>
+            <a href="#trip-search" className="pill-button accent-button">Plan an outing <span aria-hidden="true" className="diagonal-arrow" /></a>
           </motion.div>
         </div>
 
         <div className="scene-panel">
           <div className="scene-caption" aria-live="polite" aria-atomic="true">
             <span className="scene-dot" aria-hidden="true" />
-            <span><strong>{scene.name}</strong><span className="scene-region">{scene.region}</span></span>
+            <span><strong>{scene.name}</strong><span className="scene-region">Lagos, Nigeria</span></span>
           </div>
           <div className="scene-navigation">
             <div className="scene-controls" aria-label="Featured landscapes" role="group">
@@ -94,7 +99,7 @@ export default function HeroSection() {
                 <span aria-hidden="true" className="scene-arrow" />
               </button>
             </div>
-            <span className="scene-count" aria-label={`Landscape ${sceneIndex + 1} of ${destinations.length}`}>0{sceneIndex + 1} / 0{destinations.length}</span>
+            <span className="scene-count" aria-label={`Landscape ${sceneIndex + 1} of ${lagosScenes.length}`}>0{sceneIndex + 1} / 0{lagosScenes.length}</span>
           </div>
         </div>
       </div>

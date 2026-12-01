@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import BrandLink from "../branding/BrandLink";
 import "./account.css";
 
 type AccountMode = "login" | "signup";
@@ -7,7 +8,7 @@ type FormErrors = Partial<Record<FieldName | "account", string>>;
 
 const demoAccount = {
   email: "traveler@example.com",
-  password: "TraverDemo2026",
+  password: "WakadayDemo2026",
 };
 const fields: readonly { name: FieldName; label: string; placeholder: string }[] = [
   { name: "name", label: "Full name", placeholder: "e.g. Alex Morgan" },
@@ -58,7 +59,7 @@ export default function AccountPage({ mode }: { mode: AccountMode }) {
   const title = isSignup ? "Create an account" : "Welcome back";
 
   useEffect(() => {
-    document.title = isSignup ? "Sign up · Traver" : "Log in · Traver";
+    document.title = isSignup ? "Sign up · Wakaday" : "Log in · Wakaday";
   }, [isSignup]);
 
   useLayoutEffect(() => {
@@ -109,7 +110,7 @@ export default function AccountPage({ mode }: { mode: AccountMode }) {
   return (
     <main className="account-page">
       <header className="account-header">
-        <a aria-label="Traver home" className="wordmark" href="/"><span aria-hidden="true" className="wordmark-icon" /> Traver</a>
+        <BrandLink href="/" />
         <a className="account-back" href="/">Back to journal <span aria-hidden="true" className="diagonal-arrow" /></a>
       </header>
 
@@ -170,7 +171,7 @@ export default function AccountPage({ mode }: { mode: AccountMode }) {
             {!isSignup && <button className="account-text-button" onClick={fillDemoDetails} type="button">Use demo details</button>}
           </form>
           <p className="account-switch">
-            {isSignup ? "Already have an account?" : "New to Traver?"}{" "}
+            {isSignup ? "Already have an account?" : "New to Wakaday?"}{" "}
             <a href={isSignup ? "/login" : "/signup"}>{isSignup ? "Log in" : "Sign up"}</a>
           </p>
         </div>
@@ -194,7 +195,7 @@ export default function AccountPage({ mode }: { mode: AccountMode }) {
             <div className="account-postcard-frame">
               <img alt="" src="/images/editorial/patagonia.webp" width="1600" height="828" />
             </div>
-            <span className="wordmark-icon account-postcard-mark" />
+            <img alt="" className="account-postcard-mark" height="144" src="/wakaday-mark.png" width="144" />
           </div>
           <h2 className="editorial-title" id="account-preview-title">Accounts are <em>coming soon.</em></h2>
           <p>{isSignup ? "Sign-up is still in preview." : "Log-in is still in preview."} Your details weren’t sent or saved.</p>

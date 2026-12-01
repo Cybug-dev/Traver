@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import BrandLink from "../branding/BrandLink";
 
 const links = [
   { label: "The journal", href: "#about" },
@@ -52,9 +53,7 @@ export default function Navbar({ onLanding = true }: { onLanding?: boolean }) {
       ref={headerRef}
     >
       <div className="site-header-inner page-shell flex items-center justify-between">
-        <a aria-label="Traver home" href={`${homePath}#home`} className="wordmark" onClick={() => setMenuOpen(false)}>
-          <span className="wordmark-icon" aria-hidden="true" /> Traver
-        </a>
+        <BrandLink href={`${homePath}#home`} onClick={() => setMenuOpen(false)} />
         <nav aria-label="Main" className="desktop-nav hidden items-center md:flex">
           {links.map(({ label, href }) => <a key={href} href={`${homePath}${href}`}>{label}</a>)}
         </nav>
