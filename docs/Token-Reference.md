@@ -5,16 +5,20 @@
 - Canvas and surfaces: paper `#F6F2E8`, canvas `#FBF8F1`, forest `#162923`, deep forest `#0E1D19`.
 - Text: ink `#14231F`, muted green `#4B5B51`. Accent: apricot `#FFAB72` on dark surfaces and rust `#A33C19` for text on light surfaces.
 - Typography: Instrument Serif for display and Manrope for copy and controls.
-- Media: full-bleed hero, real Patagonia landscape, existing travel photographs for the portrait and alternate landscapes. Editorial photo motion respects reduced motion.
+- Media: full-bleed hero and About photography of Lagos outing venues. Editorial photo motion respects reduced motion.
 - Responsive transitions: navigation and chapter layouts change at 768px. The planner uses one column at 384px and below.
 
 ### Photo credits
 
-- Patagonia hero and guide: [Marek Piwnicki, Torres del Paine at sunset](https://www.pexels.com/photo/27852901/).
-- Lagos city scene, About, and Field Notes: [Aminu Fahd, Lagos cityscape at sunset](https://www.pexels.com/photo/38784175/).
-- Lagos coast hero: [Ben Iwara, Aerial view of the beach and ocean](https://www.pexels.com/photo/27857468/).
-- Lagos beach hero and About: [Ben Iwara, Serene Beach Day on Lagos Shoreline](https://www.pexels.com/photo/30493378/).
-- These photos are locally optimized WebP assets sourced under the [Pexels license](https://www.pexels.com/license/).
+- Hero, La Campagne Tropicana Beach Resort: [Isaacayodele32, aerial beach view](https://commons.wikimedia.org/wiki/File:La_Campagne_Tropicana_Beach_Resort_002.jpg), November 2024. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- Hero, Terra Kulture Hall: [Cameron Edy, U.S. Navy, audience dancing at a live performance](https://commons.wikimedia.org/wiki/File:230128-N-DK722-2016_-_NAVEUR-NAVAF_Band_performs_at_Terra_Kulture_Hall_in_Lagos.jpg), January 2023. U.S. public domain.
+- Hero, Johnson Jakande Tinubu Park: [ReoMartins, park paths and play area](https://commons.wikimedia.org/wiki/File:Johnson_Jakande_Tinubu_Park_34.jpg), January 2022. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- About, Tamberma Restaurant & Bar: [Bigcee007, Victoria Island entrance](https://commons.wikimedia.org/wiki/File:Tamberma_Restaurant_and_Bar_V.I.jpg), November 2025. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- About, La Campagne Tropicana Beach Resort: [Isaacayodele32, grounds and palm trees](https://commons.wikimedia.org/wiki/File:La_Campagne_Tropicana_Beach_Resort_003.jpg), November 2024. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- The Hero and About files are optimized as WebP and cropped to fit their frames. The derivative image files retain their respective licenses.
+- Field Notes and destination imagery: [Aminu Fahd, Lagos cityscape at sunset](https://www.pexels.com/photo/38784175/) for Field Notes, and [Marek Piwnicki, Torres del Paine at sunset](https://www.pexels.com/photo/27852901/) for the Patagonia guide.
+- Earlier homepage images: [Ben Iwara, Lagos coast](https://www.pexels.com/photo/27857468/) and [Ben Iwara, Lagos shoreline](https://www.pexels.com/photo/30493378/).
+- Pexels assets follow the [Pexels license](https://www.pexels.com/license/).
 
 ## Original reference notes
 

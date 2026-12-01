@@ -21,12 +21,20 @@ export default function AboutSection() {
       >
         <div aria-hidden="true" className="journal-orbit" />
         <motion.figure className="journal-plate" variants={journalReveal.frame}>
-          <motion.img alt="Lagos high-rises and streets at sunset" loading="lazy" src="/images/editorial/lagos.webp" width="900" height="1350" variants={journalReveal.photo} />
-          <figcaption>Lagos streets</figcaption>
+          <motion.img alt="Tamberma Restaurant & Bar entrance in Victoria Island" loading="lazy" src="/images/editorial/tamberma-restaurant.webp" width="720" height="1091" variants={journalReveal.photo} />
+          <figcaption>
+            <a className="underline underline-offset-2" href="https://commons.wikimedia.org/wiki/File:Tamberma_Restaurant_and_Bar_V.I.jpg" title="Photo by Bigcee007, CC BY 4.0">
+              Tamberma Restaurant &amp; Bar
+            </a>
+          </figcaption>
         </motion.figure>
         <motion.figure className="journal-print" style={reduceMotion ? {} : { y: printY }}>
-          <img alt="People by the water on a beach in Lagos" loading="lazy" src="/images/editorial/lagos-beach.webp" width="1000" height="1500" />
-          <figcaption>Lagos shoreline</figcaption>
+          <img alt="Palm trees and beach huts at La Campagne Tropicana" loading="lazy" src="/images/editorial/la-campagne-tropicana-grounds.webp" width="1000" height="562" />
+          <figcaption>
+            <a className="underline underline-offset-2" href="https://commons.wikimedia.org/wiki/File:La_Campagne_Tropicana_Beach_Resort_003.jpg" title="Photo by Isaacayodele32, CC BY-SA 4.0">
+              La Campagne Tropicana
+            </a>
+          </figcaption>
         </motion.figure>
       </motion.div>
 

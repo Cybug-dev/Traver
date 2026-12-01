@@ -4,9 +4,30 @@ import * as motion from "motion/react-m";
 import { revealEase } from "../../lib/sectionMotion";
 
 const lagosScenes = [
-  { id: "coast", name: "Lagos coast", image: "/images/editorial/lagos-coast.webp", position: "60% 52%" },
-  { id: "city", name: "City streets", image: "/images/editorial/lagos.webp", position: "50% 51%" },
-  { id: "beach", name: "Beach day", image: "/images/editorial/lagos-beach.webp", position: "50% 63%" },
+  {
+    id: "la-campagne",
+    name: "La Campagne Tropicana",
+    image: "/images/editorial/la-campagne-tropicana-beach.webp",
+    position: "59% 54%",
+    author: "Isaacayodele32",
+    source: "https://commons.wikimedia.org/wiki/File:La_Campagne_Tropicana_Beach_Resort_002.jpg",
+  },
+  {
+    id: "terra-kulture",
+    name: "Terra Kulture",
+    image: "/images/editorial/terra-kulture-live.webp",
+    position: "67% 30%",
+    author: "Cameron Edy",
+    source: "https://commons.wikimedia.org/wiki/File:230128-N-DK722-2016_-_NAVEUR-NAVAF_Band_performs_at_Terra_Kulture_Hall_in_Lagos.jpg",
+  },
+  {
+    id: "jjt-park",
+    name: "JJT Park, Ikeja",
+    image: "/images/editorial/jjt-park-ikeja.webp",
+    position: "47% 50%",
+    author: "ReoMartins",
+    source: "https://commons.wikimedia.org/wiki/File:Johnson_Jakande_Tinubu_Park_34.jpg",
+  },
 ] as const;
 
 const sceneEntry = {
@@ -88,18 +109,21 @@ export default function HeroSection() {
         <div className="scene-panel">
           <div className="scene-caption" aria-live="polite" aria-atomic="true">
             <span className="scene-dot" aria-hidden="true" />
-            <span><strong>{scene.name}</strong><span className="scene-region">Lagos, Nigeria</span></span>
+            <span>
+              <strong>{scene.name}</strong>
+              <a className="scene-region underline underline-offset-2" href={scene.source}>Photo by {scene.author}</a>
+            </span>
           </div>
           <div className="scene-navigation">
-            <div className="scene-controls" aria-label="Featured landscapes" role="group">
-              <button aria-label="Previous landscape" className="round-control" onClick={() => changeScene(-1)} type="button">
+            <div className="scene-controls" aria-label="Featured places" role="group">
+              <button aria-label="Previous place" className="round-control" onClick={() => changeScene(-1)} type="button">
                 <span aria-hidden="true" className="scene-arrow scene-arrow-back" />
               </button>
-              <button aria-label="Next landscape" className="round-control" onClick={() => changeScene(1)} type="button">
+              <button aria-label="Next place" className="round-control" onClick={() => changeScene(1)} type="button">
                 <span aria-hidden="true" className="scene-arrow" />
               </button>
             </div>
-            <span className="scene-count" aria-label={`Landscape ${sceneIndex + 1} of ${lagosScenes.length}`}>0{sceneIndex + 1} / 0{lagosScenes.length}</span>
+            <span className="scene-count" aria-label={`Place ${sceneIndex + 1} of ${lagosScenes.length}`}>0{sceneIndex + 1} / 0{lagosScenes.length}</span>
           </div>
         </div>
       </div>
