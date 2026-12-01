@@ -12,6 +12,7 @@ import TravelerStoriesSection from "./sections/TravelerStoriesSection";
 import { destinations } from "./data/destinations";
 
 const AccountPage = lazy(() => import("./components/account/AccountPage"));
+const ExplorePage = lazy(() => import("./sections/explore/ExplorePage"));
 const TravelPage = lazy(() => import("./sections/TravelPage"));
 
 export default function App() {
@@ -22,6 +23,9 @@ export default function App() {
         <AccountPage mode={path === "/signup" ? "signup" : "login"} />
       </Suspense>
     );
+  }
+  if (path === "/explore" || path.startsWith("/explore/")) {
+    return <Suspense fallback={null}><ExplorePage placeId={path.slice("/explore/".length)} /></Suspense>;
   }
   if (path === "/destinations" || path.startsWith("/destinations/") || path === "/field-notes"
     || path === "/stories" || path.startsWith("/stories/")) {

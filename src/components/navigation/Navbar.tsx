@@ -3,7 +3,7 @@ import BrandLink from "../branding/BrandLink";
 
 const links = [
   { label: "The journal", href: "#about" },
-  { label: "Destinations", href: "#destinations" },
+  { label: "Explore Lagos", href: "/explore" },
   { label: "Field notes", href: "#field-notes" },
 ];
 
@@ -55,7 +55,7 @@ export default function Navbar({ onLanding = true }: { onLanding?: boolean }) {
       <div className="site-header-inner page-shell flex items-center justify-between">
         <BrandLink href={`${homePath}#home`} onClick={() => setMenuOpen(false)} />
         <nav aria-label="Main" className="desktop-nav hidden items-center md:flex">
-          {links.map(({ label, href }) => <a key={href} href={`${homePath}${href}`}>{label}</a>)}
+          {links.map(({ label, href }) => <a key={href} href={href.startsWith("#") ? `${homePath}${href}` : href}>{label}</a>)}
         </nav>
         <div className="header-actions flex items-center">
           <a href={`${homePath}#trip-search`} className="header-plan hidden items-center gap-2 lg:inline-flex">
@@ -85,7 +85,7 @@ export default function Navbar({ onLanding = true }: { onLanding?: boolean }) {
       >
         <div className="mobile-nav-links page-shell">
           {links.map(({ label, href }) => (
-            <a className="mobile-nav-link" href={`${homePath}${href}`} key={href} onClick={() => setMenuOpen(false)}>
+            <a className="mobile-nav-link" href={href.startsWith("#") ? `${homePath}${href}` : href} key={href} onClick={() => setMenuOpen(false)}>
               {label}
               <span aria-hidden="true" className="mobile-nav-arrow"><span className="diagonal-arrow" /></span>
             </a>
