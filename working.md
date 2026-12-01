@@ -5,10 +5,12 @@
 - React 19.3.1, Tailwind 4.3.4, Vite 8.3.5, and Motion 14.14.0. The planner stores a draft in page state and has no booking backend.
 
 ## Current task
-- Add Traveler Stories as the next landing section, with editorial pieces, real photographs, and full story pages.
-- Publish the new section together with the account previews and travel pages. Keep only a slimmer Sign up action in the header.
+- Refine the mobile navigation into a full-width panel with a gently staggered reveal, close transition, and a morphing menu icon.
+- Keep the scope to `Navbar.tsx`, `index.css`, and this log. Verify touch, keyboard, responsive layout, and reduced motion.
 
 ## Completed
+- Replaced the inset mobile menu with an edge-to-edge panel below the fixed header. Editorial links follow the existing page gutters, with Plan a trip as the final action.
+- The panel reveals downward, links enter in sequence, and the menu bars rotate into a close icon. The exit animation stays visible while the closed links become inert. A dim background catches outside taps.
 - Added Traveler Stories to the landing page with three original editorial pieces and real photos. The story index and individual story pages link back to destination guides and the planner.
 - Reduced the visible sign-up pill to 32px while retaining a 44px tap target. Sign in remains available in the footer and from the sign-up page.
 - Released landing-page commit `82be42e` on GitHub `main`. Vercel reports its production build ready, and the public site serves the release bundle with the motion control in the footer.
@@ -26,12 +28,13 @@
 - Updated the design references to describe the travel-journal direction and retired unused collage, image, and animation code.
 
 ## In progress
-- None. The combined site release is ready for review.
+- None. The full-width mobile menu is ready for review in the local checkout.
 
 ## Next step
-Review the published Traveler Stories section and its reading pages.
+Review the mobile open-and-close preview before publishing the navigation change.
 
 ## Files changed
+- Mobile navigation (3 files): `Navbar.tsx` controls disclosure, dismissal, and focus. `index.css` styles the panel, scrim, stagger, and icon transition. This log records scope and verification.
 - Traveler Stories (7 files): `travelerStories.ts` contains the editorial copy, `TravelerStoriesSection.tsx` adds the landing section, and `TravelPage.tsx` renders the index and reading pages. `App.tsx`, `index.css`, and `vercel.json` wire the section, styles, and direct routes. This log records the release.
 - Account preview (7 files): `AccountPage.tsx` implements both form modes and the illustrated dialog. `account.css` holds account-specific layouts and control styles. `App.tsx` selects the route, and `Navbar.tsx` links visitors to the previews. `index.css` makes the longer phone menu scrollable. `vercel.json` supplies direct-route rewrites. This log records verification and release status.
 - Alignment and motion follow-up (7 files): `App.tsx` shares the pause state, `Navbar.tsx` drops the header toggle, `HeroSection.tsx` groups the arrows and tracks hero visibility, `TravelSections.tsx` rebuilds the new sections, `TripSearchForm.tsx` shortens the destination prompt, and `index.css` aligns controls and runs the loops. This handoff records the changes.
@@ -47,6 +50,7 @@ Previous checkpoint:
 - Retired `src/sections/hero/HeroCollage.tsx`, `src/sections/hero/hero.motion.ts`, `src/components/navigation/navbar.motion.ts`, `src/components/ui/TravelImage.tsx`, and `src/lib/motion.ts`.
 
 ## Checks/results
+- Mobile navigation: build, lint, TypeScript, and diff checks passed. Chromium verified edge-to-edge placement, touch links and scrim, Escape focus restoration, and reduced motion at 320, 390, 667, and 767px. Also checked cross-page anchors, the tablet and desktop breakpoints, and intermediate panel and icon states during opening and closing.
 - Traveler Stories release: build, lint, TypeScript, and diff checks passed. Chromium at 320, 390, 667, 768, and 1440px verified the 32px sign-up pill and 44px tap target, account navigation, all three story routes, direct refresh, and the route from story to guide and prefilled planner.
 - Landing release: ESLint, build, TypeScript, and diff checks passed. Vercel production is ready for `82be42e`. Verified the public domain serves the bundle containing the trip pickers, Field Notes, and footer motion control.
 - Account preview: ESLint, build, TypeScript, and diff checks passed. Chromium passed at 320×568, 390×844, 667×375, 768×850, and 1440×1000. Checked navigation, direct-route rewrite and refresh, blank and malformed fields, wrong demo credentials, password visibility, mismatched confirmation, keyboard submission, modal focus, and Escape dismissal. The tests observed no outgoing write requests and no browser storage entries.
@@ -64,6 +68,7 @@ Previous checkpoint:
 - Used the existing Motion library. Brand colors now use apricot on dark surfaces and rust on paper. Account and booking flows were outside this landing-page redesign.
 
 ## Learning log
+- **Disclosure transitions:** CSS keeps the closing frame visible long enough to animate. React applies `inert` immediately so the links leave the tab order during the exit.
 - **Preview validation:** The form checks formatting and demo rules before showing the dialog. A native dialog contains keyboard focus and restores it on close. Two explicit Vercel rewrites let the same Vite build serve direct account links.
 - **Ambient playback:** Motion tracks whether a section is visible. CSS pauses the animation offscreen or when the motion control is pressed. This preserves the current frame so resuming can continue from it.
 - **Custom picker:** The modal shell supplies native focus containment and Escape behavior. React controls the visible calendar month and restores the day focus after the DOM updates. CSS background fills make focus visible without changing border styling.

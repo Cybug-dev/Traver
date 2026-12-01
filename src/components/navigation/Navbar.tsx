@@ -41,7 +41,16 @@ export default function Navbar({ onLanding = true }: { onLanding?: boolean }) {
   }, [menuOpen]);
 
   return (
-    <header className="site-header" ref={headerRef}>
+    <header
+      className="site-header"
+      data-menu-open={menuOpen}
+      onBlur={(event) => {
+        if (menuOpen && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+          setMenuOpen(false);
+        }
+      }}
+      ref={headerRef}
+    >
       <div className="site-header-inner page-shell flex items-center justify-between">
         <a aria-label="Traver home" href={`${homePath}#home`} className="wordmark" onClick={() => setMenuOpen(false)}>
           <span className="wordmark-icon" aria-hidden="true" /> Traver
@@ -58,7 +67,7 @@ export default function Navbar({ onLanding = true }: { onLanding?: boolean }) {
             aria-controls="mobile-navigation"
             aria-expanded={menuOpen}
             className="menu-toggle inline-flex items-center gap-2 md:hidden"
-            onClick={() => setMenuOpen(!menuOpen)}
+            onClick={() => setMenuOpen((open) => !open)}
             ref={toggleRef}
             type="button"
           >
@@ -66,22 +75,27 @@ export default function Navbar({ onLanding = true }: { onLanding?: boolean }) {
             <span aria-hidden="true" className="menu-glyph"><span /><span /></span>
           </button>
         </div>
-        <nav
-          aria-label="Mobile"
-          className="mobile-nav md:hidden"
-          hidden={!menuOpen}
-          id="mobile-navigation"
-        >
+      </div>
+      <div aria-hidden="true" className="mobile-nav-scrim md:hidden" onClick={() => setMenuOpen(false)} />
+      <nav
+        aria-hidden={!menuOpen}
+        aria-label="Mobile"
+        className="mobile-nav md:hidden"
+        id="mobile-navigation"
+        inert={!menuOpen}
+      >
+        <div className="mobile-nav-links page-shell">
           {links.map(({ label, href }) => (
-            <a href={`${homePath}${href}`} key={href} onClick={() => setMenuOpen(false)}>
-              {label} <span aria-hidden="true" className="diagonal-arrow" />
+            <a className="mobile-nav-link" href={`${homePath}${href}`} key={href} onClick={() => setMenuOpen(false)}>
+              {label}
+              <span aria-hidden="true" className="mobile-nav-arrow"><span className="diagonal-arrow" /></span>
             </a>
           ))}
-          <a href={`${homePath}#trip-search`} onClick={() => setMenuOpen(false)}>
+          <a className="mobile-nav-plan pill-button accent-button" href={`${homePath}#trip-search`} onClick={() => setMenuOpen(false)}>
             Plan a trip <span aria-hidden="true" className="diagonal-arrow" />
           </a>
-        </nav>
-      </div>
+        </div>
+      </nav>
     </header>
   );
 }
