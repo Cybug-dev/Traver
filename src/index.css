@@ -31,9 +31,33 @@
   button { cursor: pointer; }
   a { color: inherit; text-decoration: none; }
   :focus-visible { outline: none; }
-  :where(a, button, input, summary):focus-visible { background-color: var(--focus-surface); color: var(--ink); }
+  :where(a.header-account, a.travel-guide-card, button:not(.account-text-button, .plan-tour-text), input, summary):focus-visible {
+    background-color: var(--focus-surface);
+    color: var(--ink);
+  }
   [id] { scroll-margin-top: calc(var(--header-height) + 1.25rem); }
   #home { scroll-margin-top: 0; }
+}
+
+/* Plain text actions keep their surface and use an underline for feedback. */
+:is(a[href]:not(:where(.pill-button, .header-plan, .header-account, .skip-link, .app-tab, .app-categories a,
+  .app-pick-link, .travel-guide-card, .story-brief a)), .account-text-button, .plan-tour-text) {
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--fast) var(--ease);
+
+  &:is(:active, :focus-visible) {
+    text-decoration: underline;
+    text-decoration-thickness: .11em;
+    text-underline-offset: .23em;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+      text-decoration-thickness: .11em;
+      text-underline-offset: .23em;
+    }
+  }
 }
 
 .page-shell { width: min(100%, var(--page-max)); margin-inline: auto; padding-inline: var(--gutter); }
@@ -231,8 +255,9 @@
 .mobile-nav-links > a {
   opacity: 0;
   translate: 0 -.75rem;
-  transition: opacity 360ms var(--ease), translate 460ms var(--ease), background-color 220ms var(--ease);
+  transition: opacity 360ms var(--ease), translate 460ms var(--ease), color var(--fast) var(--ease);
 }
+.mobile-nav-links > .pill-button { transition-property: opacity, translate, background-color; }
 .site-header[data-menu-open="true"] .mobile-nav-links > a {
   opacity: 1;
   translate: 0;
@@ -253,8 +278,10 @@
   font-size: clamp(1.9rem, 7vw, 2.6rem);
   line-height: 1;
 }
-.mobile-nav-link:hover,
-.mobile-nav-link:active { background: rgb(246 242 232 / 8%); }
+.mobile-nav-link:is(:active, :focus-visible) { color: var(--accent); }
+@media (hover: hover) {
+  .mobile-nav-link:hover { color: var(--accent); }
+}
 .mobile-nav-arrow {
   display: grid;
   width: 2.15rem;
@@ -265,7 +292,6 @@
   background: rgb(246 242 232 / 8%);
   color: var(--accent);
 }
-.mobile-nav-link:focus-visible .mobile-nav-arrow { color: var(--ink); }
 .mobile-nav-plan { margin-top: .65rem; }
 
 /* Hero scenes and compass */
@@ -984,8 +1010,7 @@ body:has(.trip-picker-dialog[open]) { overflow: hidden; }
   transition: background var(--fast) var(--ease);
 }
 .story-brief a:hover { background: rgb(255 255 255 / 14%); }
-.story-brief a:focus-visible,
-.stories-index-link:focus-visible { background: var(--focus-surface); color: var(--ink); }
+.story-brief a:focus-visible { background: var(--focus-surface); color: var(--ink); }
 .story-brief a:focus-visible .section-kicker { color: var(--accent-strong); }
 .story-brief img { aspect-ratio: .96; border-radius: .45rem; }
 .story-brief h3 { font-size: clamp(1.75rem, 3.2vw, 3.1rem); }
@@ -1089,9 +1114,8 @@ body:has(.trip-picker-dialog[open]) { overflow: hidden; }
 .footer-layout nav a:hover,
 .footer-top:hover { text-decoration: underline; text-underline-offset: .25em; }
 
-/* Use fill and text color for keyboard focus, including over photos and glass. */
-:is(.wordmark, .desktop-nav a, .header-plan, .menu-toggle, .mobile-nav a, .pill-button,
-  .round-control, .ambient-toggle, .text-link, .destination-guide-link, .destination-choice, .footer-layout nav a, .footer-top, .skip-link):focus-visible {
+/* Keep filled focus for controls with a button surface and the skip link. */
+:is(.header-plan, .menu-toggle, .pill-button, .round-control, .ambient-toggle, .destination-choice, .skip-link):focus-visible {
   border-radius: .45rem;
   background: var(--focus-surface);
   color: var(--ink);

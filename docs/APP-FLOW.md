@@ -13,6 +13,8 @@ Wakaday helps people discover places and plan outings. The public website introd
 - The first app visit in a browser tab explains that guest plans and notes won’t be saved. The app records guest acknowledgment for that tab and remembers the planner tour preference in the browser.
 - Home shows categories and editorial Lagos picks. Explore lives at `/app/explore`, with optional area and category filters and results from Google Places. Place details live at `/app/explore/:id`. Older Explore links open the same app screen.
 - Plan at `/app/plan` holds one guest draft in memory. Start from Plan or add a stop from Explore. Guests can pick an occasion and task suggestions, add stops, and review their outing. Refreshing or leaving the app clears the draft.
+- Each planned stop has a Get directions link in the stop list and the outing summary. Both open Google Maps in a separate tab. Use Notes for a specific meeting point.
+- On mobile, the main app content scrolls between the header and the bottom tabs. The tabs make room while a text input has focus. On desktop, the app has a fixed header and a sticky sidebar.
 - Plan shares the public site’s calendar, with a matching time sheet that accepts any minute. The time control and summary show the same 12-hour time with AM or PM.
 - Add optional NGN estimates or ranges for the whole group. Blank amounts stay unpriced, and zero marks a cost as free or unnecessary. Totals flag incomplete estimates. Groups can turn on an even split to see the estimated amount per person.
 - The first Plan visit shows an inline walkthrough with Next, Back, and Skip. The help icon starts it again. Journal remains disabled.

@@ -1,19 +1,29 @@
+html:has(.app-shell) {
+  scroll-padding-top: calc(var(--header-height) + env(safe-area-inset-top));
+}
+
 .app-shell {
   --app-surface: color-mix(in srgb, var(--canvas) 78%, white);
   --app-inset: clamp(1rem, 4vw, 3.5rem);
   --app-card-radius: 1.25rem;
   min-height: 100svh;
+  padding-top: calc(var(--header-height) + env(safe-area-inset-top));
   background: var(--paper);
 }
 
 .app-topbar {
+  position: fixed;
+  z-index: 20;
+  inset: 0 0 auto;
   display: flex;
-  min-height: 4.25rem;
+  min-height: calc(var(--header-height) + env(safe-area-inset-top));
   align-items: center;
   justify-content: space-between;
   gap: .75rem;
+  padding-top: env(safe-area-inset-top);
   padding-inline: var(--app-inset);
   background: var(--canvas);
+  box-shadow: 0 .25rem 1rem rgb(14 29 25 / 7%);
 }
 
 .app-topbar-meta,
@@ -40,6 +50,7 @@
   margin-inline: auto;
   padding: clamp(1.45rem, 4vw, 3.5rem) var(--app-inset) calc(6.75rem + env(safe-area-inset-bottom));
 }
+.app-content[id] { scroll-margin-top: 0; }
 .app-screen { animation: app-screen-in 440ms var(--ease) both; }
 @keyframes app-screen-in {
   from { opacity: 0; transform: translateY(.75rem) scale(.992); }
@@ -64,7 +75,7 @@
   inset: 0 auto 0 0;
   width: calc((100% - .75rem) / 4);
   border-radius: .85rem;
-  background: var(--focus-surface);
+  background: color-mix(in srgb, var(--forest) 12%, var(--canvas));
   transition: transform 500ms var(--ease);
   pointer-events: none;
   content: "";
@@ -86,13 +97,14 @@
   transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease), scale var(--fast) var(--ease);
 }
 .app-tab svg { width: 1.25rem; height: 1.25rem; transition: transform 360ms var(--ease), color var(--fast) var(--ease); }
-.app-tab[aria-current] { color: var(--ink); }
-.app-tab[aria-current] svg { color: var(--accent-strong); transform: translateY(-.06rem) scale(1.08); }
+.app-tab[aria-current] { background: var(--forest); color: var(--canvas); }
+.app-tab[aria-current] svg { color: var(--accent); transform: translateY(-.06rem) scale(1.08); }
 .app-tab:disabled { opacity: .53; cursor: default; }
 .app-tab:not(:disabled):focus-visible { background: var(--accent); color: var(--ink); }
+.app-tab[aria-current]:focus-visible svg { color: var(--ink); }
 .app-tab:not(:disabled):active { scale: .95; }
 @media (hover: hover) {
-  .app-tab:not(:disabled):not([aria-current]):not(:focus-visible):hover { background: var(--canvas); color: var(--ink); }
+  .app-tab:not(:disabled):not([aria-current]):not(:focus-visible):hover { background: var(--forest); color: var(--canvas); }
   .app-tab:not(:disabled):not([aria-current]):hover svg { transform: translateY(-.12rem); }
 }
 .app-site-link { display: none; }
@@ -296,12 +308,32 @@ body:has(.app-dialog[open]) { overflow: hidden; }
 }
 
 @media (max-width: 47.999rem) {
-  .app-shell:has(.app-search input:focus) .app-navigation { visibility: hidden; }
+  html:has(.app-shell) { scroll-padding: 0; }
+  .app-shell {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding-top: 0;
+    overflow: clip;
+  }
+  .app-topbar { grid-row: 1; position: relative; inset: auto; }
+  .app-content {
+    grid-row: 2;
+    position: relative;
+    min-height: 0;
+    padding-bottom: 2rem;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 1rem;
+  }
+  .app-navigation { grid-row: 3; position: relative; inset: auto; }
+  .app-shell:has(.app-search input:focus, .plan-field :is(input, textarea):focus) .app-navigation { display: none; }
 }
 
 @media (min-width: 48rem) {
-  .app-shell { display: grid; grid-template: auto 1fr / 10.75rem minmax(0, 1fr); }
-  .app-topbar { grid-column: 1 / -1; }
+  .app-shell { display: grid; grid-template-columns: 10.75rem minmax(0, 1fr); }
   .app-content { padding-bottom: 3.5rem; }
   .app-categories { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .65rem; }
   .app-categories a { min-height: 5.8rem; font-size: .74rem; }
@@ -309,7 +341,7 @@ body:has(.app-dialog[open]) { overflow: hidden; }
   .app-category-icon svg { width: 1.25rem; height: 1.25rem; }
   .app-navigation {
     position: sticky;
-    top: .75rem;
+    top: calc(var(--header-height) + env(safe-area-inset-top) + .75rem);
     align-self: start;
     padding: 1rem .85rem;
     background: transparent;

@@ -60,7 +60,7 @@ Maintain one source of truth for shared tokens. Use semantic names, not names ti
 ### Borderless interaction states
 
 - Separate fields and controls with surface fills and spacing. Hover, tap, and open states use a warmer fill.
-- Keyboard focus needs an obvious filled state and readable text. Keep a system outline in forced-colors mode.
+- Plain text links and text actions use color or an underline for hover, tap and keyboard focus. Button-style controls keep a visible filled focus state. Keep a system outline in forced-colors mode.
 - The trip planner uses searchable destination and calendar dialogs. Its mobile dialogs open as bottom sheets.
 
 ## 4. Typography

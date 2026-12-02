@@ -61,6 +61,15 @@ export function stopKey(stop: PlanStop) {
   return stop.placeId ? `google:${stop.placeId}` : stop.name.toLowerCase();
 }
 
+export function stopDirectionsUrl(stop: PlanStop) {
+  const params = new URLSearchParams({
+    api: "1",
+    destination: stop.area ? `${stop.name}, ${stop.area}` : stop.name,
+  });
+  if (stop.placeId) params.set("destination_place_id", stop.placeId);
+  return `https://www.google.com/maps/dir/?${params}`;
+}
+
 export function addPlanStop(plan: PlanDraft, stop: PlanStop) {
   return plan.stops.some((item) => stopKey(item) === stopKey(stop))
     ? plan

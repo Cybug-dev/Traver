@@ -135,6 +135,7 @@ export default function AppPage({ path }: { path: string }) {
     const url = new URL(href, window.location.href);
     if (url.pathname === window.location.pathname && url.search === window.location.search) return;
     window.history.pushState(null, "", url);
+    content.current?.scrollTo({ top: 0, behavior: "instant" });
     window.scrollTo({ top: 0, behavior: "instant" });
     setRoute({ path: url.pathname, search: url.search });
   }

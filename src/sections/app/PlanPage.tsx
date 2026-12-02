@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { editorialPicks } from "../explore/discovery";
 import AppIcon from "./AppIcon";
-import { addPlanStop, formatBudgetRange, formatPlanTime, occasions, stopKey, summarizeBudget, type PlanDraft } from "./plan";
+import { addPlanStop, formatBudgetRange, formatPlanTime, occasions, stopDirectionsUrl, stopKey, summarizeBudget, type PlanDraft, type PlanStop } from "./plan";
 import PlanBudget from "./PlanBudget";
 import PlanSchedule from "./PlanSchedule";
 import PlanTour, { type TourStep } from "./PlanTour";
@@ -18,6 +18,15 @@ function firstStep(): TourStep | null {
   } catch {
     return 0;
   }
+}
+
+function DirectionsLink({ stop }: { stop: PlanStop }) {
+  return (
+    <a className="plan-link plan-directions-link" href={stopDirectionsUrl(stop)} rel="noopener noreferrer" target="_blank">
+      <span>Get directions<span className="sr-only"> to {stop.name} (opens in a new tab)</span></span>
+      <AppIcon name="arrow" />
+    </a>
+  );
 }
 
 export default function PlanPage({ draft, setDraft }: {
@@ -124,14 +133,18 @@ export default function PlanPage({ draft, setDraft }: {
                 {draft.stops.map((stop, index) => (
                   <li key={stopKey(stop)}>
                     <span className="plan-stop-number" aria-hidden="true">{index + 1}</span>
-                    <div className="plan-stop-copy"><strong>{stop.name}</strong>{stop.area ? <small>{stop.area}</small> : null}</div>
+                    <div className="plan-stop-copy">
+                      <strong>{stop.name}</strong>
+                      {stop.area ? <small>{stop.area}</small> : null}
+                      <DirectionsLink stop={stop} />
+                    </div>
                     <button aria-label={`Remove ${stop.name}`} className="plan-remove" onClick={() => setDraft((current) => ({
                       ...current, stops: current.stops.filter((item) => stopKey(item) !== stopKey(stop)),
                     }))} type="button"><AppIcon name="close" /></button>
                   </li>
                 ))}
               </ol>
-            ) : <p className="plan-muted">Pick a suggestion or add a place by name.</p>}
+            ) : <p className="plan-muted">Pick a suggestion or add a place to get directions.</p>}
             {draft.stops.some((stop) => stop.placeId) ? <img alt="Google Maps" className="explore-attribution" src="/google-maps-attribution.svg" /> : null}
             <div aria-label="Suggested places" className="plan-options" role="group">
               {editorialPicks.map(({ name, area }) => (
@@ -143,7 +156,7 @@ export default function PlanPage({ draft, setDraft }: {
             <form className="plan-add-row" onSubmit={addCustomStop}>
               <label className="plan-field">
                 <span className="sr-only">Place name</span>
-                <input maxLength={120} onChange={(event) => setNewStop(event.target.value)} placeholder="Add a place by name" value={newStop} />
+                <input maxLength={120} onChange={(event) => setNewStop(event.target.value)} placeholder="Add a place or address" value={newStop} />
               </label>
               <button className="plan-option" disabled={!stopName || hasStop(stopName)} type="submit">Add place</button>
             </form>
@@ -213,7 +226,18 @@ export default function PlanPage({ draft, setDraft }: {
             <div><dt>Group</dt><dd>{draft.groupSize} {draft.groupSize === 1 ? "person" : "people"}</dd></div>
             <div>
               <dt>Places</dt>
-              <dd>{draft.stops.length ? <ol>{draft.stops.map((stop) => <li key={stopKey(stop)}>{stop.name}</li>)}</ol> : "Add a place when you’re ready"}</dd>
+              <dd>
+                {draft.stops.length ? (
+                  <ol className="plan-review-stops">
+                    {draft.stops.map((stop) => (
+                      <li key={stopKey(stop)}>
+                        <span>{stop.name}</span>
+                        <DirectionsLink stop={stop} />
+                      </li>
+                    ))}
+                  </ol>
+                ) : <a className="plan-link" href="#plan-stops">Add a place <AppIcon name="arrow" /></a>}
+              </dd>
             </div>
             <div><dt>Checklist</dt><dd>{completedTasks} of {draft.checklist.length} done</dd></div>
             <div>
