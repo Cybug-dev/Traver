@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { PlanStop } from "../app/plan";
 import { placesUrl, usePlaceRequest, type PlaceDetailsData, type PlacePhoto } from "./places";
 
 function priceText(range: PlaceDetailsData["priceRange"]) {
@@ -66,7 +67,7 @@ function PlaceGallery({ photos, placeName }: { photos: PlacePhoto[]; placeName: 
   );
 }
 
-export default function PlaceDetails({ placeId }: { placeId: string }) {
+export default function PlaceDetails({ placeId, onPlanVisit }: { placeId: string; onPlanVisit: (stop: PlanStop) => void }) {
   const result = usePlaceRequest<PlaceDetailsData>(placesUrl({ id: placeId }));
   const place = result.data;
   const name = place?.displayName?.text ?? "Place details";
@@ -113,9 +114,16 @@ export default function PlaceDetails({ placeId }: { placeId: string }) {
               </dd>
             </div>
           </dl>
-          {place.googleMapsUri ? (
-            <a className="pill-button dark-button" href={place.googleMapsUri}>Open in Google Maps <span aria-hidden="true" className="diagonal-arrow" /></a>
-          ) : null}
+          <div className="flex flex-wrap gap-2">
+            {place.displayName?.text ? (
+              <button className="pill-button accent-button" onClick={() => onPlanVisit({
+                name, placeId, ...(place.formattedAddress ? { area: place.formattedAddress } : {}),
+              })} type="button">Add to plan</button>
+            ) : null}
+            {place.googleMapsUri ? (
+              <a className="pill-button dark-button" href={place.googleMapsUri}>Open in Google Maps <span aria-hidden="true" className="diagonal-arrow" /></a>
+            ) : null}
+          </div>
         </section>
       </div>
 

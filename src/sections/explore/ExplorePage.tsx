@@ -1,25 +1,31 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import AppIcon from "../app/AppIcon";
+import type { PlanStop } from "../app/plan";
 import { BrowseCategories, LagosPicks } from "./DiscoveryCards";
 import { areas, categories, exploreUrl } from "./discovery";
 import PlaceDetails from "./PlaceDetails";
 import { placesUrl, usePlaceRequest, type PlaceSummary } from "./places";
 import "./explore.css";
 
-export default function ExplorePage({ placeId }: { placeId: string }) {
+export default function ExplorePage({ placeId, search, navigate, onPlanVisit }: {
+  placeId: string;
+  search: string;
+  navigate: (href: string) => void;
+  onPlanVisit: (stop: PlanStop) => void;
+}) {
   useEffect(() => {
     document.title = "Explore Lagos · Wakaday";
   }, []);
 
   return (
     <div className="explore-page">
-      {placeId ? <PlaceDetails placeId={placeId} /> : <PlaceSearch />}
+      {placeId ? <PlaceDetails onPlanVisit={onPlanVisit} placeId={placeId} /> : <PlaceSearch navigate={navigate} searchString={search} />}
     </div>
   );
 }
 
-function PlaceSearch() {
-  const params = new URLSearchParams(window.location.search);
+function PlaceSearch({ navigate, searchString }: { navigate: (href: string) => void; searchString: string }) {
+  const params = new URLSearchParams(searchString);
   const query = params.get("q")?.trim() ?? "";
   const selectedArea = params.get("area") ?? "";
   const selectedCategory = params.get("category") ?? "";
@@ -50,7 +56,8 @@ function PlaceSearch() {
 
   function submitSearch(event: FormEvent<HTMLFormElement>, nextArea: string, nextCategory: string) {
     event.preventDefault();
-    window.location.assign(exploreUrl({ q: text.trim(), area: nextArea, category: nextCategory }));
+    filterDialog.current?.close();
+    navigate(exploreUrl({ q: text.trim(), area: nextArea, category: nextCategory }));
   }
 
   return (

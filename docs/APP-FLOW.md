@@ -10,9 +10,10 @@ Wakaday helps people discover places and plan outings. The public website introd
 ### Guest web app
 
 - The website, Sign in, and Sign up all offer an entry into the guest app. Account forms still show the account preview.
-- The first app visit in a browser tab explains that guest plans and notes won’t be saved. The app records only the acknowledgment for that session.
+- The first app visit in a browser tab explains that guest plans and notes won’t be saved. The app records guest acknowledgment for that tab and remembers the planner tour preference in the browser.
 - Home shows categories and editorial Lagos picks. Explore lives at `/app/explore`, with optional area and category filters and results from Google Places. Place details live at `/app/explore/:id`. Older Explore links open the same app screen.
-- Plan and Journal are visible as disabled app tabs until those screens are implemented.
+- Plan at `/app/plan` holds one guest draft in memory. Start from Plan or add a stop from Explore. Guests can pick an occasion and task suggestions, add stops, and review their outing. Refreshing or leaving the app clears the draft.
+- The first Plan visit shows an inline walkthrough with Next, Back, and Skip. The help icon starts it again. Journal remains disabled.
 
 The supplied screenshot is the visual and structural reference for the landing page. It is not a complete product specification. Do not assume that every possible travel feature has already been defined.
 

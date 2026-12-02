@@ -24,7 +24,7 @@ export default function App() {
       </Suspense>
     );
   }
-  if (path === "/app" || path === "/app/explore" || path.startsWith("/app/explore/")) {
+  if (path === "/app" || path === "/app/plan" || path === "/app/explore" || path.startsWith("/app/explore/")) {
     return <Suspense fallback={null}><AppPage path={path} /></Suspense>;
   }
   if (path === "/explore" || path.startsWith("/explore/")) {

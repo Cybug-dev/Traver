@@ -1,0 +1,217 @@
+import { useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { editorialPicks } from "../explore/discovery";
+import AppIcon from "./AppIcon";
+import { addPlanStop, occasions, stopKey, type PlanDraft } from "./plan";
+import PlanTour, { type TourStep } from "./PlanTour";
+import "./plan.css";
+
+const tourKey = "wakaday.plannerTourSeen";
+const sectionIds = ["plan-details", "plan-stops", "plan-checklist", "plan-review"] as const;
+const generalTasks = ["Check opening hours", "Confirm transport"];
+const formatDate = new Intl.DateTimeFormat("en-NG", { dateStyle: "long", timeZone: "UTC" });
+
+function firstStep(): TourStep | null {
+  try {
+    return localStorage.getItem(tourKey) === "yes" ? null : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export default function PlanPage({ draft, setDraft }: {
+  draft: PlanDraft;
+  setDraft: Dispatch<SetStateAction<PlanDraft>>;
+}) {
+  const [tourStep, setTourStep] = useState(firstStep);
+  const [newStop, setNewStop] = useState("");
+  const [newTask, setNewTask] = useState("");
+
+  const tips = occasions.find(({ label }) => label === draft.occasion)?.tasks ?? [];
+  const taskOptions = [...tips, ...generalTasks];
+  const stopName = newStop.trim();
+  const taskName = newTask.trim();
+  const hasStop = (name: string) => draft.stops.some((stop) => stop.name.toLowerCase() === name.toLowerCase());
+  const hasTask = (text: string) => draft.checklist.some((item) => item.text.toLowerCase() === text.toLowerCase());
+  const completedTasks = draft.checklist.filter(({ done }) => done).length;
+  const day = new Date(`${draft.date}T00:00:00Z`);
+  const dateText = Number.isNaN(day.getTime()) ? draft.date : formatDate.format(day);
+
+  function update<K extends keyof PlanDraft>(field: K, value: PlanDraft[K]) {
+    setDraft((current) => ({ ...current, [field]: value }));
+  }
+
+  function closeTour() {
+    try {
+      localStorage.setItem(tourKey, "yes");
+    } catch {
+      // The walkthrough can still be dismissed if browser storage is unavailable.
+    }
+    if (tourStep !== null) document.getElementById(sectionIds[tourStep])?.focus({ preventScroll: true });
+    setTourStep(null);
+  }
+
+  function tourAt(step: TourStep) {
+    return tourStep === step ? <PlanTour onClose={closeTour} onStep={setTourStep} step={step} /> : null;
+  }
+
+  function addCustomStop(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!stopName || hasStop(stopName)) return;
+    setDraft((current) => addPlanStop(current, { name: stopName }));
+    setNewStop("");
+  }
+
+  function addTask(text: string) {
+    if (!text || hasTask(text)) return;
+    setDraft((current) => ({ ...current, checklist: [...current.checklist, { text, done: false }] }));
+  }
+
+  return (
+    <div className="plan-page">
+      <header className="app-intro plan-intro">
+        <div>
+          <h1 className="editorial-title">Plan an <em>outing.</em></h1>
+          <p className="plan-guest-note">Guest draft · clears when you refresh or leave the app.</p>
+        </div>
+        <button aria-label="Replay planner tour" className="plan-help" onClick={() => {
+          if (tourStep === 0) document.getElementById("plan-tour-title")?.focus();
+          else setTourStep(0);
+        }} type="button"><AppIcon name="help" /></button>
+      </header>
+      <div className="plan-layout">
+        <div className="plan-editor">
+          <section aria-labelledby="plan-details" className="plan-card">
+            <h2 className="app-section-title" id="plan-details" tabIndex={-1}>Outing details</h2>
+            {tourAt(0)}
+            <div className="plan-fields">
+              <label className="plan-field">
+                <span>Plan name</span>
+                <input maxLength={100} onChange={(event) => update("title", event.target.value)} placeholder="e.g. Sunday picnic" value={draft.title} />
+              </label>
+              <fieldset className="plan-options">
+                <legend>Occasion</legend>
+                {occasions.map(({ label }) => (
+                  <button aria-pressed={draft.occasion === label} className="plan-option" key={label} onClick={() => update("occasion", draft.occasion === label ? "" : label)} type="button">
+                    {label}
+                  </button>
+                ))}
+              </fieldset>
+              <div className="plan-schedule">
+                <label className="plan-field">
+                  <span>Date</span>
+                  <input onChange={(event) => update("date", event.target.value)} type="date" value={draft.date} />
+                </label>
+                <label className="plan-field">
+                  <span>Time</span>
+                  <input onChange={(event) => update("time", event.target.value)} type="time" value={draft.time} />
+                </label>
+              </div>
+              <div className="plan-group">
+                <span>People, including you</span>
+                <div className="plan-stepper">
+                  <button aria-label="Remove one person" disabled={draft.groupSize === 1} onClick={() => setDraft((current) => ({ ...current, groupSize: current.groupSize - 1 }))} type="button">−</button>
+                  <output aria-live="polite">{draft.groupSize}</output>
+                  <button aria-label="Add one person" onClick={() => setDraft((current) => ({ ...current, groupSize: current.groupSize + 1 }))} type="button">+</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section aria-labelledby="plan-stops" className="plan-card">
+            <div className="plan-section-header">
+              <h2 className="app-section-title" id="plan-stops" tabIndex={-1}>Places to go</h2>
+              <a className="plan-link" href="/app/explore">Explore Lagos <AppIcon name="arrow" /></a>
+            </div>
+            {tourAt(1)}
+            {draft.stops.length ? (
+              <ol className="plan-list">
+                {draft.stops.map((stop, index) => (
+                  <li key={stopKey(stop)}>
+                    <span className="plan-stop-number" aria-hidden="true">{index + 1}</span>
+                    <div className="plan-stop-copy"><strong>{stop.name}</strong>{stop.area ? <small>{stop.area}</small> : null}</div>
+                    <button aria-label={`Remove ${stop.name}`} className="plan-remove" onClick={() => setDraft((current) => ({
+                      ...current, stops: current.stops.filter((item) => stopKey(item) !== stopKey(stop)),
+                    }))} type="button"><AppIcon name="close" /></button>
+                  </li>
+                ))}
+              </ol>
+            ) : <p className="plan-muted">Pick a suggestion or add a place by name.</p>}
+            {draft.stops.some((stop) => stop.placeId) ? <img alt="Google Maps" className="explore-attribution" src="/google-maps-attribution.svg" /> : null}
+            <div aria-label="Suggested places" className="plan-options" role="group">
+              {editorialPicks.map(({ name, area }) => (
+                <button aria-label={`Add ${name}`} className="plan-option" disabled={hasStop(name)} key={name} onClick={() => setDraft((current) => addPlanStop(current, { name, area }))} type="button">
+                  <AppIcon name="pin" /> {name}
+                </button>
+              ))}
+            </div>
+            <form className="plan-add-row" onSubmit={addCustomStop}>
+              <label className="plan-field">
+                <span className="sr-only">Place name</span>
+                <input maxLength={120} onChange={(event) => setNewStop(event.target.value)} placeholder="Add a place by name" value={newStop} />
+              </label>
+              <button className="plan-option" disabled={!stopName || hasStop(stopName)} type="submit">Add place</button>
+            </form>
+          </section>
+
+          <section aria-labelledby="plan-checklist" className="plan-card">
+            <h2 className="app-section-title" id="plan-checklist" tabIndex={-1}>Checklist and notes</h2>
+            {tourAt(2)}
+            <div aria-label="Suggested tasks" className="plan-options" role="group">
+              {taskOptions.map((task) => (
+                <button aria-label={`Add task: ${task}`} className="plan-option" disabled={hasTask(task)} key={task} onClick={() => addTask(task)} type="button">
+                  <span aria-hidden="true">+</span> {task}
+                </button>
+              ))}
+            </div>
+            {draft.checklist.length ? (
+              <ul className="plan-list">
+                {draft.checklist.map((item) => (
+                  <li key={item.text}>
+                    <label className="plan-task">
+                      <input checked={item.done} onChange={(event) => update("checklist", draft.checklist.map((task) => task === item ? { ...task, done: event.target.checked } : task))} type="checkbox" />
+                      <span>{item.text}</span>
+                    </label>
+                    <button aria-label={`Remove task: ${item.text}`} className="plan-remove" onClick={() => update("checklist", draft.checklist.filter((task) => task !== item))} type="button"><AppIcon name="close" /></button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <form className="plan-add-row" onSubmit={(event) => {
+              event.preventDefault();
+              addTask(taskName);
+              setNewTask("");
+            }}>
+              <label className="plan-field">
+                <span className="sr-only">Custom task</span>
+                <input maxLength={140} onChange={(event) => setNewTask(event.target.value)} placeholder="Add your own task" value={newTask} />
+              </label>
+              <button className="plan-option" disabled={!taskName || hasTask(taskName)} type="submit">Add task</button>
+            </form>
+            <label className="plan-field">
+              <span>Notes</span>
+              <textarea maxLength={1000} onChange={(event) => update("notes", event.target.value)} placeholder="e.g. Meet at the main entrance." rows={3} value={draft.notes} />
+            </label>
+          </section>
+        </div>
+
+        <section aria-labelledby="plan-review" className="plan-card plan-review">
+          <h2 className="app-section-title" id="plan-review" tabIndex={-1}>Your outing</h2>
+          {tourAt(3)}
+          <h3>{draft.title.trim() || "Untitled outing"}</h3>
+          <dl>
+            <div><dt>Occasion</dt><dd>{draft.occasion || "Choose any occasion"}</dd></div>
+            <div><dt>When</dt><dd>{[dateText, draft.time].filter(Boolean).join(" · ") || "Pick a date or time"}</dd></div>
+            <div><dt>Group</dt><dd>{draft.groupSize} {draft.groupSize === 1 ? "person" : "people"}</dd></div>
+            <div>
+              <dt>Places</dt>
+              <dd>{draft.stops.length ? <ol>{draft.stops.map((stop) => <li key={stopKey(stop)}>{stop.name}</li>)}</ol> : "Add a place when you’re ready"}</dd>
+            </div>
+            <div><dt>Checklist</dt><dd>{completedTasks} of {draft.checklist.length} done</dd></div>
+          </dl>
+          {draft.notes.trim() ? <p className="plan-review-notes">{draft.notes}</p> : null}
+          <a className="plan-link" href="#plan-details">Back to details <AppIcon name="arrow" /></a>
+        </section>
+      </div>
+    </div>
+  );
+}

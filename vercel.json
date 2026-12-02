@@ -3,6 +3,7 @@
     { "source": "/login", "destination": "/index.html" },
     { "source": "/signup", "destination": "/index.html" },
     { "source": "/app", "destination": "/index.html" },
+    { "source": "/app/plan", "destination": "/index.html" },
     { "source": "/app/explore", "destination": "/index.html" },
     { "source": "/app/explore/:id", "destination": "/index.html" },
     { "source": "/explore", "destination": "/index.html" },
