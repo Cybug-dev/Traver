@@ -1,7 +1,8 @@
 import { useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { editorialPicks } from "../explore/discovery";
 import AppIcon from "./AppIcon";
-import { addPlanStop, formatPlanTime, occasions, stopKey, type PlanDraft } from "./plan";
+import { addPlanStop, formatBudgetRange, formatPlanTime, occasions, stopKey, summarizeBudget, type PlanDraft } from "./plan";
+import PlanBudget from "./PlanBudget";
 import PlanSchedule from "./PlanSchedule";
 import PlanTour, { type TourStep } from "./PlanTour";
 import "./plan.css";
@@ -38,6 +39,7 @@ export default function PlanPage({ draft, setDraft }: {
   const dateText = Number.isNaN(day.getTime()) ? draft.date : formatDate.format(day);
   const scheduleText = [dateText, formatPlanTime(draft.time)].filter(Boolean).join(" · ");
   const firstStop = editorialPicks.find(({ name }) => name.toLowerCase() === draft.stops[0]?.name.toLowerCase());
+  const budgetSummary = summarizeBudget(draft.budget.estimates);
 
   function update<K extends keyof PlanDraft>(field: K, value: PlanDraft[K]) {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -186,6 +188,7 @@ export default function PlanPage({ draft, setDraft }: {
               <textarea maxLength={1000} onChange={(event) => update("notes", event.target.value)} placeholder="e.g. Meet at the main entrance." rows={3} value={draft.notes} />
             </label>
           </section>
+          <PlanBudget budget={draft.budget} groupSize={draft.groupSize} onChange={(budget) => update("budget", budget)} summary={budgetSummary} />
         </div>
 
         <section aria-labelledby="plan-review" className="plan-card plan-review">
@@ -213,6 +216,14 @@ export default function PlanPage({ draft, setDraft }: {
               <dd>{draft.stops.length ? <ol>{draft.stops.map((stop) => <li key={stopKey(stop)}>{stop.name}</li>)}</ol> : "Add a place when you’re ready"}</dd>
             </div>
             <div><dt>Checklist</dt><dd>{completedTasks} of {draft.checklist.length} done</dd></div>
+            <div>
+              <dt>{budgetSummary.total && budgetSummary.status ? "Budget estimate so far" : "Budget estimate"}</dt>
+              <dd>{budgetSummary.total ? formatBudgetRange(budgetSummary.total) : "No estimate yet"}</dd>
+              {budgetSummary.status ? <dd className="plan-review-budget-note">{budgetSummary.status}</dd> : null}
+              {draft.groupSize > 1 && draft.budget.splitEvenly && budgetSummary.total ? (
+                <dd className="plan-review-budget-note">If split evenly · {formatBudgetRange(budgetSummary.total, draft.groupSize)} per person</dd>
+              ) : null}
+            </div>
           </dl>
           {draft.notes.trim() ? <p className="plan-review-notes">{draft.notes}</p> : null}
           <a className="plan-link" href="#plan-details">Back to details <AppIcon name="arrow" /></a>
