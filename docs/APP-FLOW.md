@@ -1,11 +1,18 @@
 ﻿# Traver — App Flow
 
 > Purpose: Give every AI agent the product and interaction context needed to build consistently without making the user re-explain the project.
-> Project type: Frontend-focused travel discovery website and Tailwind CSS learning project. Use mock data and simulated interactions for now.
+> Project type: A public travel website and a mobile-first outing app, with Google Places discovery and preview account forms.
 
 ## 1. Product overview
 
-Traver is a travel discovery website that helps people explore holiday destinations and move toward planning or booking a trip.
+Wakaday helps people discover places and plan outings. The public website introduces the product. The web app starts at `/app` and is where guests browse and search for places.
+
+### Guest web app
+
+- The website, Sign in, and Sign up all offer an entry into the guest app. Account forms still show the account preview.
+- The first app visit in a browser tab explains that guest plans and notes won’t be saved. The app records only the acknowledgment for that session.
+- Home shows categories and editorial Lagos picks. Explore lives at `/app/explore`, with optional area and category filters and results from Google Places. Place details live at `/app/explore/:id`. Older Explore links open the same app screen.
+- Plan and Journal are visible as disabled app tabs until those screens are implemented.
 
 The supplied screenshot is the visual and structural reference for the landing page. It is not a complete product specification. Do not assume that every possible travel feature has already been defined.
 
@@ -26,7 +33,7 @@ Implement only the component or section requested in the current task. Do not bu
 
 ### Project boundaries
 
-- Frontend only for now; use realistic local mock data where needed.
+- Use Google Places for live discovery. Keep unfinished features disabled or clearly identified as previews.
 - Use React state to simulate appropriate interactions.
 - No backend, database, real authentication, payments, flight inventory, or real booking integration unless the user explicitly requests it.
 - Never imply that a simulated booking, payment, account action, or search is a real transaction.
@@ -59,10 +66,10 @@ The two panels may be separate visual treatments. Do not force them into one com
 
 Do not implement until requested. Make the simulated nature clear.
 
-### D. Authentication simulation — future scope
-`Login / sign up → Simulated signed-in state`
+### D. Account preview
+`Login / sign up → Continue as guest → App home`
 
-Do not collect or transmit real credentials. Build only when requested.
+Preview forms validate in the browser. The guest app opens without an account.
 
 ### E. Navigation
 - Header remains visible at the top while scrolling. The mobile menu stays anchored below it and dismisses through its toggle, outside/backdrop click, Escape, real navigation, or a switch to desktop.

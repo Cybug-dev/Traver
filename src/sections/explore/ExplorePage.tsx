@@ -1,127 +1,166 @@
-import { useEffect, useState, type FormEvent } from "react";
-import Navbar from "../../components/navigation/Navbar";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import AppIcon from "../app/AppIcon";
+import { BrowseCategories, LagosPicks } from "./DiscoveryCards";
+import { areas, categories, exploreUrl } from "./discovery";
 import PlaceDetails from "./PlaceDetails";
 import { placesUrl, usePlaceRequest, type PlaceSummary } from "./places";
 import "./explore.css";
 
-const areas = ["Ikeja", "Lekki", "Victoria Island", "Ikoyi", "Yaba", "Surulere"];
-const categories = [
-  ["restaurant", "Restaurants"],
-  ["cafe", "Cafés"],
-  ["park", "Parks"],
-  ["art_gallery", "Art galleries"],
-  ["event_venue", "Event venues"],
-  ["hotel", "Hotels"],
-];
-
 export default function ExplorePage({ placeId }: { placeId: string }) {
-  const params = new URLSearchParams(window.location.search);
-  const backHref = params.size ? `/explore?${params}` : "/explore";
-
   useEffect(() => {
     document.title = "Explore Lagos · Wakaday";
   }, []);
 
   return (
-    <>
-      <a className="skip-link" href="#explore-content">Skip to content</a>
-      <Navbar onLanding={false} />
-      <main className="travel-page page-shell explore-page" id="explore-content" tabIndex={-1}>
-        <a className="travel-back" href={placeId ? backHref : "/#home"}>
-          <span aria-hidden="true">←</span> {placeId ? "Back to search" : "Back to Wakaday"}
-        </a>
-        {placeId ? <PlaceDetails placeId={placeId} /> : <PlaceSearch params={params} />}
-      </main>
-    </>
+    <div className="explore-page">
+      {placeId ? <PlaceDetails placeId={placeId} /> : <PlaceSearch />}
+    </div>
   );
 }
 
-function PlaceSearch({ params }: { params: URLSearchParams }) {
-  const [formError, setFormError] = useState(false);
+function PlaceSearch() {
+  const params = new URLSearchParams(window.location.search);
   const query = params.get("q")?.trim() ?? "";
   const selectedArea = params.get("area") ?? "";
   const selectedCategory = params.get("category") ?? "";
   const area = areas.includes(selectedArea) ? selectedArea : "";
-  const category = categories.some(([value]) => value === selectedCategory) ? selectedCategory : "";
+  const category = categories.some(({ id }) => id === selectedCategory) ? selectedCategory : "";
+  const activeCategory = categories.find(({ id }) => id === category)?.label;
   const search = new URLSearchParams({ q: query, area, category });
   const result = usePlaceRequest<{ places?: PlaceSummary[] }>(query || category ? placesUrl(search) : null);
   const places = result.data?.places ?? [];
 
-  function checkSearch(event: FormEvent<HTMLFormElement>) {
-    const fields = new FormData(event.currentTarget);
-    if (String(fields.get("q") ?? "").trim() || fields.get("category")) return;
+  const [text, setText] = useState(query);
+  const [draftArea, setDraftArea] = useState(area);
+  const [draftCategory, setDraftCategory] = useState(category);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const filterTrigger = useRef<HTMLButtonElement>(null);
+  const filterDialog = useRef<HTMLDialogElement>(null);
+  const filterClose = useRef<HTMLButtonElement>(null);
+
+  function openFilters() {
+    searchInput.current?.blur();
+    setDraftArea(area);
+    setDraftCategory(category);
+    filterDialog.current?.showModal();
+    filterClose.current?.focus();
+    setFiltersOpen(true);
+  }
+
+  function submitSearch(event: FormEvent<HTMLFormElement>, nextArea: string, nextCategory: string) {
     event.preventDefault();
-    setFormError(true);
+    window.location.assign(exploreUrl({ q: text.trim(), area: nextArea, category: nextCategory }));
   }
 
   return (
     <>
-      <header className="travel-page-intro">
+      <header className="app-intro">
         <h1 className="editorial-title">Explore <em>Lagos.</em></h1>
-        <p>Find a place for your next outing.</p>
+        <p>Find places by name or browse by what you’re in the mood for.</p>
       </header>
-      <form action="/explore" className="explore-search" method="get" onSubmit={checkSearch} onChange={() => setFormError(false)}>
-        <div className="explore-field">
-          <label htmlFor="place-query">Place name</label>
-          <input defaultValue={query} id="place-query" maxLength={120} name="q" placeholder="e.g. Above" type="search" />
+      <div className="explore-search-row">
+        <form className="app-search" onSubmit={(event) => submitSearch(event, area, category)}>
+          <label className="app-search-field" htmlFor="place-query">
+            <AppIcon name="search" />
+            <span className="sr-only">Place name</span>
+            <input id="place-query" maxLength={120} onChange={(event) => setText(event.target.value)} placeholder="Try Nike Art Gallery" ref={searchInput} type="search" value={text} />
+          </label>
+          <button aria-label="Search places" className="app-search-submit" type="submit"><AppIcon name="arrow" /></button>
+        </form>
+        <button aria-controls="place-filters" aria-expanded={filtersOpen} aria-haspopup="dialog" className="explore-filter-button" onClick={openFilters} ref={filterTrigger} type="button">
+          <AppIcon name="filter" /> <span>Filters</span>
+        </button>
+      </div>
+      {area || activeCategory ? (
+        <div aria-label="Active filters" className="explore-filter-summary">
+          {area ? <span>{area}</span> : null}
+          {activeCategory ? <span>{activeCategory}</span> : null}
+          <a href={exploreUrl({ q: query })}>Clear filters</a>
         </div>
-        <div className="explore-field">
-          <label htmlFor="place-area">Area</label>
-          <select defaultValue={area} id="place-area" name="area">
-            <option value="">All Lagos</option>
-            {areas.map((name) => <option key={name}>{name}</option>)}
-          </select>
-        </div>
-        <div className="explore-field">
-          <label htmlFor="place-category">Category</label>
-          <select defaultValue={category} id="place-category" name="category">
-            <option value="">All categories</option>
-            {categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </div>
-        <button className="pill-button dark-button" type="submit">Search places</button>
-        {formError ? <p className="explore-form-error" role="alert">Enter a place name or choose a category.</p> : null}
-      </form>
+      ) : null}
 
-      <section aria-label="Search results" aria-busy={result.loading} className="explore-results">
-        {result.loading ? <p role="status">Searching Lagos…</p> : null}
-        {result.error ? (
-          <div className="explore-search-error">
-            <p role="alert">{result.error}</p>
-            <button className="pill-button dark-button" onClick={result.retry} type="button">Try again</button>
+      <dialog
+        aria-labelledby="filter-title"
+        className="app-dialog explore-filter-dialog"
+        id="place-filters"
+        onClick={(event) => { if (event.target === event.currentTarget) filterDialog.current?.close(); }}
+        onClose={() => {
+          setFiltersOpen(false);
+          filterTrigger.current?.focus({ preventScroll: true });
+        }}
+        ref={filterDialog}
+      >
+        <form className="explore-filter-form" onSubmit={(event) => submitSearch(event, draftArea, draftCategory)}>
+          <div className="explore-filter-heading">
+            <h2 className="app-section-title" id="filter-title">Filter places</h2>
+            <button aria-label="Close filters" className="explore-filter-close" onClick={() => filterDialog.current?.close()} ref={filterClose} type="button"><AppIcon name="close" /></button>
           </div>
-        ) : null}
-        {result.data ? (
-          <>
-            <div className="explore-results-heading">
-              <h2 className="explore-subtitle">Places found</h2>
-              <img alt="Google Maps" className="explore-attribution" src="/google-maps-attribution.svg" />
+          <fieldset className="explore-filter-options">
+            <legend>Area</legend>
+            {["", ...areas].map((value) => (
+              <label key={value}>
+                <input checked={draftArea === value} className="sr-only" name="area" onChange={() => setDraftArea(value)} type="radio" value={value} />
+                <span>{value || "All Lagos"}</span>
+              </label>
+            ))}
+          </fieldset>
+          <fieldset className="explore-filter-options">
+            <legend>Category</legend>
+            {[{ id: "", label: "All categories" }, ...categories].map(({ id, label }) => (
+              <label key={id}>
+                <input checked={draftCategory === id} className="sr-only" name="category" onChange={() => setDraftCategory(id)} type="radio" value={id} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </fieldset>
+          <button className="pill-button dark-button" type="submit">Apply filters</button>
+        </form>
+      </dialog>
+
+      {query || category ? (
+        <section aria-label="Search results" aria-busy={result.loading} className="explore-results">
+          {result.loading ? <p role="status">Searching Lagos…</p> : null}
+          {result.error ? (
+            <div className="explore-search-error">
+              <p role="alert">{result.error}</p>
+              <button className="pill-button dark-button" onClick={result.retry} type="button">Try again</button>
             </div>
-            {places.length ? (
-              <ul className="travel-guide-grid">
-                {places.map((place) => (
-                  <li className="explore-result" key={place.id}>
-                    <a className="travel-guide-card explore-result-link" href={`/explore/${encodeURIComponent(place.id)}?${search}`}>
-                      <div>
-                        {place.primaryTypeDisplayName ? <p className="section-kicker">{place.primaryTypeDisplayName.text}</p> : null}
-                        <h3>{place.displayName?.text ?? "Unnamed place"} <span aria-hidden="true" className="diagonal-arrow" /></h3>
-                        {place.formattedAddress ? <p>{place.formattedAddress}</p> : null}
-                      </div>
-                    </a>
-                    {place.attributions?.length ? (
-                      <p className="explore-credit">
-                        {place.attributions.map(({ provider, providerUri }) => providerUri
-                          ? <a href={providerUri} key={providerUri}>{provider ?? "Data source"}</a>
-                          : <span key={provider}>{provider}</span>)}
-                      </p>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            ) : <p role="status">No places found. Try another name, area, or category.</p>}
-          </>
-        ) : null}
-      </section>
+          ) : null}
+          {result.data ? (
+            <>
+              <div className="explore-results-heading">
+                <h2 className="app-section-title">Places found</h2>
+                <img alt="Google Maps" className="explore-attribution" src="/google-maps-attribution.svg" />
+              </div>
+              {places.length ? (
+                <ul className="travel-guide-grid">
+                  {places.map((place) => (
+                    <li className="explore-result" key={place.id}>
+                      <a className="travel-guide-card explore-result-link" href={`/app/explore/${encodeURIComponent(place.id)}?${search}`}>
+                        <div>
+                          {place.primaryTypeDisplayName ? <p className="section-kicker">{place.primaryTypeDisplayName.text}</p> : null}
+                          <h3>{place.displayName?.text ?? "Unnamed place"} <AppIcon name="arrow" /></h3>
+                          {place.formattedAddress ? <p>{place.formattedAddress}</p> : null}
+                        </div>
+                      </a>
+                      {place.attributions?.length ? (
+                        <p className="explore-credit">
+                          {place.attributions.map(({ provider, providerUri }) => providerUri
+                            ? <a href={providerUri} key={providerUri}>{provider ?? "Data source"}</a>
+                            : <span key={provider}>{provider}</span>)}
+                        </p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p role="status">No places found. Try another name, area, or category.</p>}
+            </>
+          ) : null}
+        </section>
+      ) : null}
+      <BrowseCategories area={area} selected={category} />
+      <LagosPicks />
     </>
   );
 }

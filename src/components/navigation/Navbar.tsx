@@ -3,7 +3,7 @@ import BrandLink from "../branding/BrandLink";
 
 const links = [
   { label: "The journal", href: "#about" },
-  { label: "Explore Lagos", href: "/explore" },
+  { label: "Open Wakaday", href: "/app" },
   { label: "Field notes", href: "#field-notes" },
 ];
 

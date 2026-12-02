@@ -102,7 +102,7 @@ export default function HeroSection() {
             transition={{ duration: reduceMotion ? 0 : 1.38, delay: reduceMotion ? 0 : 0.52, ease: revealEase }}
           >
             <p>From dates to group hangouts, find an idea for where to go and start planning your day out.</p>
-            <a href="#trip-search" className="pill-button accent-button">Plan an outing <span aria-hidden="true" className="diagonal-arrow" /></a>
+            <a href="/app" className="pill-button accent-button">Open Wakaday <span aria-hidden="true" className="diagonal-arrow" /></a>
           </motion.div>
         </div>
 

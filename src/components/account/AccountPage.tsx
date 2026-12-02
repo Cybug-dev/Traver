@@ -174,6 +174,10 @@ export default function AccountPage({ mode }: { mode: AccountMode }) {
             {isSignup ? "Already have an account?" : "New to Wakaday?"}{" "}
             <a href={isSignup ? "/login" : "/signup"}>{isSignup ? "Log in" : "Sign up"}</a>
           </p>
+          <div className="account-guest">
+            <p>Accounts are coming soon. The app is open to guests.</p>
+            <a className="pill-button account-guest-link" href="/app">Continue as guest <span aria-hidden="true" className="diagonal-arrow" /></a>
+          </div>
         </div>
 
         <figure className="account-visual">
@@ -199,7 +203,7 @@ export default function AccountPage({ mode }: { mode: AccountMode }) {
           </div>
           <h2 className="editorial-title" id="account-preview-title">Accounts are <em>coming soon.</em></h2>
           <p>{isSignup ? "Sign-up is still in preview." : "Log-in is still in preview."} Your details weren’t sent or saved.</p>
-          <a className="pill-button dark-button" href="/">Back to the journal <span aria-hidden="true" className="diagonal-arrow" /></a>
+          <a className="pill-button dark-button" href="/app">Continue as guest <span aria-hidden="true" className="diagonal-arrow" /></a>
         </div>
       </dialog>
     </main>

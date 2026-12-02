@@ -2,6 +2,9 @@
   "rewrites": [
     { "source": "/login", "destination": "/index.html" },
     { "source": "/signup", "destination": "/index.html" },
+    { "source": "/app", "destination": "/index.html" },
+    { "source": "/app/explore", "destination": "/index.html" },
+    { "source": "/app/explore/:id", "destination": "/index.html" },
     { "source": "/explore", "destination": "/index.html" },
     { "source": "/explore/:id", "destination": "/index.html" },
     { "source": "/destinations", "destination": "/index.html" },
