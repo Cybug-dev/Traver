@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef } from "react";
+import AppIcon from "./AppIcon";
 
 const tips = [
-  { title: "Start with the basics", copy: "Pick an occasion for checklist ideas. Add a name, date, time, and the total number of people coming, including you." },
-  { title: "Choose your stops", copy: "Pick a Lagos suggestion, type a place you already know, or use Add to plan on a place in Explore." },
-  { title: "Sort out the little things", copy: "Tap a suggested task or add your own. Use notes for things like where to meet or what everyone should bring." },
-  { title: "Review your outing", copy: "See the details, stops, and tasks together. You can go back and edit while Wakaday is open in this tab." },
+  { icon: "calendar", title: "Start with the basics", copy: "Pick an occasion for checklist ideas. Add a name, date, time, and the total number of people coming, including you." },
+  { icon: "pin", title: "Choose your stops", copy: "Pick a Lagos suggestion, type a place you already know, or use Add to plan on a place in Explore." },
+  { icon: "journal", title: "Sort out the little things", copy: "Tap a suggested task or add your own. Use notes for things like where to meet or what everyone should bring." },
+  { icon: "compass", title: "Review your outing", copy: "See the details, stops, and tasks together. You can go back and edit while Wakaday is open in this tab." },
 ] as const;
 
 export type TourStep = 0 | 1 | 2 | 3;
@@ -29,7 +30,13 @@ export default function PlanTour({ step, onStep, onClose }: {
         <span>Planner tour</span>
         <span>Step {step + 1} of {tips.length}</span>
       </div>
-      <h3 id="plan-tour-title" ref={heading} tabIndex={-1}>{tip.title}</h3>
+      <div aria-hidden="true" className="plan-tour-track">
+        {tips.map(({ title }, index) => <span data-reached={index <= step} key={title} />)}
+      </div>
+      <div className="plan-tour-heading">
+        <span><AppIcon name={tip.icon} /></span>
+        <h3 id="plan-tour-title" ref={heading} tabIndex={-1}>{tip.title}</h3>
+      </div>
       <p>{tip.copy}</p>
       <div className="plan-tour-actions">
         <button className="plan-tour-text" onClick={onClose} type="button">{step === 3 ? "Close tour" : "Skip tour"}</button>

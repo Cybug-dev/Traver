@@ -33,6 +33,12 @@ export const occasions = [
   { label: "Family day", tasks: ["Pack snacks and water", "Check what’s available for kids"] },
 ] as const;
 
+export function formatPlanTime(time: string) {
+  if (!time) return "";
+  const hours = Number(time.slice(0, 2));
+  return `${hours % 12 || 12}:${time.slice(3)} ${hours < 12 ? "AM" : "PM"}`;
+}
+
 export function stopKey(stop: PlanStop) {
   return stop.placeId ? `google:${stop.placeId}` : stop.name.toLowerCase();
 }

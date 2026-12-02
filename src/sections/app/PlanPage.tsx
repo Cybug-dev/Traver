@@ -1,7 +1,8 @@
 import { useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { editorialPicks } from "../explore/discovery";
 import AppIcon from "./AppIcon";
-import { addPlanStop, occasions, stopKey, type PlanDraft } from "./plan";
+import { addPlanStop, formatPlanTime, occasions, stopKey, type PlanDraft } from "./plan";
+import PlanSchedule from "./PlanSchedule";
 import PlanTour, { type TourStep } from "./PlanTour";
 import "./plan.css";
 
@@ -35,6 +36,8 @@ export default function PlanPage({ draft, setDraft }: {
   const completedTasks = draft.checklist.filter(({ done }) => done).length;
   const day = new Date(`${draft.date}T00:00:00Z`);
   const dateText = Number.isNaN(day.getTime()) ? draft.date : formatDate.format(day);
+  const scheduleText = [dateText, formatPlanTime(draft.time)].filter(Boolean).join(" · ");
+  const firstStop = editorialPicks.find(({ name }) => name.toLowerCase() === draft.stops[0]?.name.toLowerCase());
 
   function update<K extends keyof PlanDraft>(field: K, value: PlanDraft[K]) {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -96,16 +99,7 @@ export default function PlanPage({ draft, setDraft }: {
                   </button>
                 ))}
               </fieldset>
-              <div className="plan-schedule">
-                <label className="plan-field">
-                  <span>Date</span>
-                  <input onChange={(event) => update("date", event.target.value)} type="date" value={draft.date} />
-                </label>
-                <label className="plan-field">
-                  <span>Time</span>
-                  <input onChange={(event) => update("time", event.target.value)} type="time" value={draft.time} />
-                </label>
-              </div>
+              <PlanSchedule date={draft.date} onChange={update} time={draft.time} />
               <div className="plan-group">
                 <span>People, including you</span>
                 <div className="plan-stepper">
@@ -195,12 +189,24 @@ export default function PlanPage({ draft, setDraft }: {
         </div>
 
         <section aria-labelledby="plan-review" className="plan-card plan-review">
-          <h2 className="app-section-title" id="plan-review" tabIndex={-1}>Your outing</h2>
+          <div className="plan-review-header">
+            <h2 className="app-section-title" id="plan-review" tabIndex={-1}>Your outing</h2>
+            <span><AppIcon name="calendar" /></span>
+          </div>
           {tourAt(3)}
+          {firstStop ? (
+            <figure className="plan-review-photo" key={firstStop.image}>
+              <img alt="" decoding="async" loading="lazy" src={firstStop.image} />
+              <figcaption>
+                <span>{firstStop.name}</span>
+                <a href={firstStop.credit}>Photo by {firstStop.author}</a>
+              </figcaption>
+            </figure>
+          ) : null}
           <h3>{draft.title.trim() || "Untitled outing"}</h3>
           <dl>
             <div><dt>Occasion</dt><dd>{draft.occasion || "Choose any occasion"}</dd></div>
-            <div><dt>When</dt><dd>{[dateText, draft.time].filter(Boolean).join(" · ") || "Pick a date or time"}</dd></div>
+            <div><dt>When</dt><dd className="plan-review-schedule" key={scheduleText}>{scheduleText || "Pick a date or time"}</dd></div>
             <div><dt>Group</dt><dd>{draft.groupSize} {draft.groupSize === 1 ? "person" : "people"}</dd></div>
             <div>
               <dt>Places</dt>

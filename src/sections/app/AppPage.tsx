@@ -176,7 +176,7 @@ export default function AppPage({ path }: { path: string }) {
         </div>
       </header>
       <nav aria-label="Wakaday app" className="app-navigation">
-        <div className="app-tabs">
+        <div className="app-tabs" data-active={isExplore ? "explore" : isPlan ? "plan" : "home"}>
           <a aria-current={!isExplore && !isPlan ? "page" : undefined} className="app-tab" href="/app"><AppIcon name="home" /> Home</a>
           <a aria-current={isExplore ? (placeId ? "location" : "page") : undefined} className="app-tab" href={searchHref}><AppIcon name="compass" /> Explore</a>
           <a aria-current={isPlan ? "page" : undefined} className="app-tab" href="/app/plan"><AppIcon name="calendar" /> Plan</a>
@@ -185,9 +185,11 @@ export default function AppPage({ path }: { path: string }) {
         <a className="app-site-link" href="/">Wakaday website <AppIcon name="arrow" /></a>
       </nav>
       <main className="app-content" id="app-content" ref={content} tabIndex={-1}>
-        {isExplore ? (
-          <ExplorePage key={route.path + route.search} navigate={navigate} onPlanVisit={planVisit} placeId={placeId} search={route.search} />
-        ) : isPlan ? <PlanPage draft={plan} setDraft={setPlan} /> : <AppHome navigate={navigate} />}
+        <div className="app-screen" key={route.path}>
+          {isExplore ? (
+            <ExplorePage key={route.search} navigate={navigate} onPlanVisit={planVisit} placeId={placeId} search={route.search} />
+          ) : isPlan ? <PlanPage draft={plan} setDraft={setPlan} /> : <AppHome navigate={navigate} />}
+        </div>
       </main>
     </div>
   );

@@ -19,7 +19,8 @@ function normalizeSearch(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 }
 
-export function TripPickerDialog({ title, onClose, children }: {
+export function TripPickerDialog({ id, title, onClose, children }: {
+  id?: string;
   title: string;
   onClose: () => void;
   children: (close: () => void) => ReactNode;
@@ -37,6 +38,7 @@ export function TripPickerDialog({ title, onClose, children }: {
     <dialog
       aria-labelledby="trip-picker-heading"
       className="trip-picker-dialog"
+      id={id}
       onClick={(event) => { if (event.target === event.currentTarget) close(); }}
       onClose={onClose}
       ref={dialog}
