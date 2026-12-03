@@ -1,8 +1,27 @@
-import { upcomingDecemberOutings } from "../data/decemberOutings";
+import { useEffect, useState } from "react";
+import { nextDecemberOutingUpdate, upcomingDecemberOutings } from "../data/decemberOutings";
 import { exploreUrl } from "./explore/discovery";
 
 export default function DecemberSection() {
-  const outings = upcomingDecemberOutings();
+  const [now, setNow] = useState(Date.now);
+  const outings = upcomingDecemberOutings(now);
+
+  useEffect(() => {
+    const nextUpdate = nextDecemberOutingUpdate(now);
+    if (nextUpdate === null) return;
+
+    const refresh = () => setNow(Date.now());
+    // Longer waits are checked daily so the browser's timer limit cannot wrap them.
+    const timer = window.setTimeout(refresh, Math.min(nextUpdate - Date.now() + 1, 86400000));
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, [now]);
+
   if (!outings.length) return null;
 
   return (
@@ -20,8 +39,12 @@ export default function DecemberSection() {
         </figure>
       </div>
       <div className="travel-ideas">
-        {outings.map(({ name, venue, search, dates, description, details }) => (
+        {outings.map(({ name, venue, search, dates, description, details, photo }) => (
           <article key={name}>
+            <figure className="mb-4">
+              <img alt={photo.alt} className="aspect-video w-full rounded-xl object-cover object-right" decoding="async" height={photo.height} loading="lazy" src={photo.src} width={photo.width} />
+              <figcaption className="mt-2 text-xs text-muted">{photo.caption}</figcaption>
+            </figure>
             <div className="section-kicker mb-3">{dates}</div>
             <h3 className="font-editorial text-3xl leading-none">{name}</h3>
             <p className="text-sm font-bold">{venue}</p>

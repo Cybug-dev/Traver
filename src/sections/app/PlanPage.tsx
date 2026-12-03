@@ -30,12 +30,12 @@ function DirectionsLink({ stop }: { stop: PlanStop }) {
   );
 }
 
-export default function PlanPage({ draft, setDraft, startAtDate }: {
+export default function PlanPage({ draft, setDraft, skipIntroTour }: {
   draft: PlanDraft;
   setDraft: Dispatch<SetStateAction<PlanDraft>>;
-  startAtDate: boolean;
+  skipIntroTour: boolean;
 }) {
-  const [tourStep, setTourStep] = useState(() => startAtDate ? null : firstStep());
+  const [tourStep, setTourStep] = useState(() => skipIntroTour ? null : firstStep());
   const [newStop, setNewStop] = useState("");
   const [newTask, setNewTask] = useState("");
 

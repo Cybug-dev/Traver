@@ -59,13 +59,13 @@ These journeys describe intended direction, not a request to implement every scr
 
 - The public cards are editorial picks with venue or food photography. Live name search and filters are in Explore at `/app/explore`.
 - Featured outings include a quick bite near Shasha and Egbeda, a park day in Ikeja, and an afternoon on Lagos Island. Label sample food photos as illustrations.
-- December event suggestions come from organiser listings and expire at the end of their Lagos calendar day. The section links to Explore for venue lookup and to organisers for booking and schedules.
+- December 2026 event suggestions show venue photos and links to organisers and Explore. Listings may expire earlier. The whole section expires at midnight on January 1, 2027, Lagos time, including on open pages.
 - The guides and stories offer ideas for visits. Visitors confirm current venue prices, hours, and bookings directly with the venue.
 
 ### B. Plan a day out
 `Homepage → Plan an outing → Guest planner`
 
-- The homepage’s place-and-date picker previews an outing idea. A selected editorial pick links to its guide.
+- After a guest picks a place and date on the homepage, Start planning carries both into `/app/plan` as the first stop and outing date. New guests complete or skip onboarding first. The link discards the handoff once the planner opens, and the draft remains in memory for the visit.
 - The guest planner at `/app/plan` is where people can add multiple stops, estimate a budget, and review the outing.
 
 ### C. Booking simulation — future scope

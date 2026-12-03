@@ -6,7 +6,7 @@ import AppIcon from "./AppIcon";
 import PlanPage from "./PlanPage";
 import PreferenceSetup from "./PreferenceSetup";
 import SavedPage from "./SavedPage";
-import { addPlanStop, initialPlan, type PlanStop } from "./plan";
+import { addPlanStop, initialPlan, readPlanHandoff, type PlanStop } from "./plan";
 import { defaultPreferences, formatArea, readPreferences, requestDeviceLocation, savePreferences, type Coordinates, type Preferences } from "./preferences";
 import { useSavedPlaces } from "./savedPlaces";
 import "./app.css";
@@ -19,6 +19,14 @@ function readGuestSession() {
     return sessionStorage.getItem(guestSessionKey) === "yes";
   } catch {
     return false;
+  }
+}
+
+function rememberGuestSession() {
+  try {
+    sessionStorage.setItem(guestSessionKey, "yes");
+  } catch {
+    // The current visit still works when browser storage is unavailable.
   }
 }
 
@@ -63,10 +71,15 @@ function GuestEntry({ onContinue }: { onContinue: () => void }) {
 }
 
 export default function AppPage({ path }: { path: string }) {
-  const [isGuest, setIsGuest] = useState(readGuestSession);
-  const [route, setRoute] = useState(() => ({ path, search: window.location.search, hash: window.location.hash }));
-  const [plan, setPlan] = useState(initialPlan);
   const [preferences, setPreferences] = useState(readPreferences);
+  const [handoff] = useState(() => {
+    const hash = window.location.hash;
+    const draft = path === "/app/plan" ? readPlanHandoff(hash) : null;
+    return draft ? { hash, draft } : null;
+  });
+  const [isGuest, setIsGuest] = useState(() => readGuestSession() || Boolean(handoff && preferences));
+  const [route, setRoute] = useState(() => ({ path, search: window.location.search, hash: handoff ? "" : window.location.hash }));
+  const [plan, setPlan] = useState(() => handoff?.draft ?? initialPlan);
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [editingPreferences, setEditingPreferences] = useState(false);
   const saved = useSavedPlaces();
@@ -78,6 +91,12 @@ export default function AppPage({ path }: { path: string }) {
   const placeId = isExplore ? route.path.slice("/app/explore/".length) : "";
   const searchHref = placeId ? `/app/explore${route.search}` : "/app/explore";
   const region = (preferences && formatArea(preferences)) || (coordinates ? "Near you" : "Nigeria");
+
+  useLayoutEffect(() => {
+    if (!isGuest || isOnboarding || !isPlan || !handoff || window.location.hash !== handoff.hash) return;
+    rememberGuestSession();
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  }, [isGuest, isOnboarding, isPlan, handoff]);
 
   useEffect(() => {
     if (isOnboarding) document.title = "Welcome · Wakaday";
@@ -115,7 +134,7 @@ export default function AppPage({ path }: { path: string }) {
       if (appPath.test(nextPath)) setRoute({ path: nextPath, search, hash });
     }
     function onPageShow(event: PageTransitionEvent) {
-      if (event.persisted) setPlan(initialPlan);
+      if (event.persisted) setPlan(handoff && handoff.hash === window.location.hash ? handoff.draft : initialPlan);
     }
     window.addEventListener("popstate", onPopState);
     window.addEventListener("pageshow", onPageShow);
@@ -123,7 +142,7 @@ export default function AppPage({ path }: { path: string }) {
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("pageshow", onPageShow);
     };
-  }, []);
+  }, [handoff]);
 
   function navigate(href: string) {
     const url = new URL(href, window.location.href);
@@ -157,11 +176,7 @@ export default function AppPage({ path }: { path: string }) {
   }
 
   function startGuestSession() {
-    try {
-      sessionStorage.setItem(guestSessionKey, "yes");
-    } catch {
-      // The current page can still open when browser storage is unavailable.
-    }
+    rememberGuestSession();
     setIsGuest(true);
   }
 
@@ -198,7 +213,7 @@ export default function AppPage({ path }: { path: string }) {
         <div className="app-screen" key={route.path}>
           {isExplore ? (
             <ExplorePage key={route.search} navigate={navigate} onPlanVisit={planVisit} placeId={placeId} saved={saved} search={route.search} />
-          ) : isPlan ? <PlanPage draft={plan} setDraft={setPlan} startAtDate={route.hash === "#plan-date"} />
+          ) : isPlan ? <PlanPage draft={plan} setDraft={setPlan} skipIntroTour={Boolean(handoff) || route.hash === "#plan-date"} />
             : isSaved ? <SavedPage saved={saved} search={route.search} />
             : <Dashboard coordinates={coordinates} navigate={navigate} onEditPreferences={() => setEditingPreferences(true)} preferences={preferences} saved={saved} />}
         </div>

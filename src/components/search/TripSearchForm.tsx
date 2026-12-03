@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { destinations } from "../../data/destinations";
+import { planHandoffHref } from "../../sections/app/plan";
 import { DestinationPicker, TravelDatePicker, travelDateFormat, TripPickerDialog } from "./TripPickers";
 
 type TripSearchFormProps = {
@@ -10,19 +10,15 @@ type TripSearchFormProps = {
 export default function TripSearchForm({ location, onLocationChange }: TripSearchFormProps) {
   const [date, setDate] = useState("");
   const [picker, setPicker] = useState<"destination" | "date" | null>(null);
-  const [draft, setDraft] = useState<{ location: string; date: string }>();
 
   const formattedDate = date ? travelDateFormat.format(new Date(`${date}T00:00:00Z`)) : "";
-  const visibleDraft = draft?.location === location && draft.date === date ? draft : undefined;
-  const match = visibleDraft
-    ? destinations.find((place) => place.name.toLowerCase() === visibleDraft.location.toLowerCase())
-    : undefined;
+  const submitLabel = !location ? "Find a place" : !date ? "Pick a date" : "Start planning";
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!location) setPicker("destination");
     else if (!date) setPicker("date");
-    else setDraft({ location, date });
+    else window.location.assign(planHandoffHref(location, date));
   }
 
   return (
@@ -59,28 +55,18 @@ export default function TripSearchForm({ location, onLocationChange }: TripSearc
           <span aria-hidden="true" className="planner-field-icon date-icon" />
         </button>
         <button className="pill-button dark-button planner-button" type="submit">
-          Preview outing <span aria-hidden="true" className="diagonal-arrow" />
+          {submitLabel} <span aria-hidden="true" className="diagonal-arrow" />
         </button>
       </form>
       {picker && (
         <TripPickerDialog title={picker === "destination" ? "Find a spot" : "Choose an outing date"} onClose={() => setPicker(null)}>
           {(close) => picker === "destination" ? (
-            <DestinationPicker onSelect={(name) => { onLocationChange(name); setDraft(undefined); close(); }} />
+            <DestinationPicker onSelect={(name) => { onLocationChange(name); close(); }} />
           ) : (
-            <TravelDatePicker value={date} onSelect={(value) => { setDate(value); setDraft(undefined); close(); }} />
+            <TravelDatePicker value={date} onSelect={(value) => { setDate(value); close(); }} />
           )}
         </TripPickerDialog>
       )}
-      <div aria-live="polite" className="planner-result" role="status">
-        {visibleDraft && (
-          <div>
-            <p><strong>Your outing idea:</strong> {visibleDraft.location} on {formattedDate}.</p>
-            {match && (
-              <a href={`/destinations/${match.id}`}>Read our {match.name} guide <span aria-hidden="true" className="diagonal-arrow" /></a>
-            )}
-          </div>
-        )}
-      </div>
     </section>
   );
 }

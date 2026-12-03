@@ -518,16 +518,6 @@
   background: currentColor;
 }
 .planner-button { align-self: stretch; width: 100%; }
-.planner-result:not(:empty) {
-  margin-top: .75rem;
-  border-radius: .9rem;
-  padding: .9rem 1.1rem;
-  background: #eee8dc;
-  color: var(--ink);
-  font-size: .875rem;
-  line-height: 1.6;
-}
-.planner-result a { display: inline-block; margin-top: .3rem; color: var(--accent-strong); font-weight: 800; text-decoration: underline; }
 
 /* Destination and calendar dialogs */
 .trip-picker-dialog {

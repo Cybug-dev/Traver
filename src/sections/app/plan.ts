@@ -45,6 +45,22 @@ export const initialPlan: PlanDraft = {
   budget: { estimates: {}, splitEvenly: false },
 };
 
+export function planHandoffHref(location: string, date: string) {
+  return `/app/plan#${new URLSearchParams({ place: location.trim(), date })}`;
+}
+
+export function readPlanHandoff(hash: string): PlanDraft | null {
+  const params = new URLSearchParams(hash.slice(1));
+  const place = params.get("place")?.trim() ?? "";
+  const date = params.get("date") ?? "";
+  if (!place || place.length > 80 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+
+  const day = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== date) return null;
+
+  return { ...initialPlan, date, stops: [{ name: place }] };
+}
+
 export const occasions = [
   { label: "Picnic", tasks: ["Pack snacks and water", "Bring a picnic mat"] },
   { label: "Date", tasks: ["Check if we need a reservation", "Share the meetup time"] },
