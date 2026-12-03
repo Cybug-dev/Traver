@@ -14,7 +14,7 @@ const categories = {
   hotel: ["hotel"],
 };
 const occasions = {
-  date: { types: ["restaurant", "cafe", "art_gallery"], query: "restaurants, cafés and art galleries for a date" },
+  date: { types: ["restaurant", "cafe", "bar"], query: "date night restaurants and places for dinner or drinks" },
   picnic: { types: ["park", "national_park"], query: "parks and picnic spots" },
   family: { types: ["park", "national_park", "museum", "zoo", "amusement_park"], query: "parks, museums and family attractions" },
   hangout: { types: ["cafe", "restaurant", "event_venue", "park"], query: "cafés, restaurants and hangout spots" },

@@ -1,15 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { exploreCollections, findMockPlaces } from "../../data/mockPlaces";
+import { exploreCollections, findMockPlaces, guideOccasionNote } from "../../data/mockPlaces";
 import AppIcon from "../app/AppIcon";
 import type { Coordinates } from "../app/preferences";
 import type { PlanStop } from "../app/plan";
 import type { SavedPlaces } from "../app/savedPlaces";
 import { BrowseCategories, PlaceAttribution, PlaceCard } from "./DiscoveryCards";
-import { categories, exploreAreaLabel, exploreUrl, readExploreFilters } from "./discovery";
+import { categories, exploreAreaLabel, exploreUrl, readExploreFilters, type DiscoveryOccasion } from "./discovery";
 import { OccasionChoices, OutingFilters } from "./OutingFinder";
 import PlaceDetails from "./PlaceDetails";
 import { placesUrl, usePlaceRequest, type PlaceResults } from "./places";
 import "./explore.css";
+
+const outingTitles: Partial<Record<DiscoveryOccasion, string>> = {
+  date: "Date night ideas",
+  picnic: "Picnic spots",
+  family: "Family day ideas",
+};
 
 type ExploreSearchProps = {
   coordinates: Coordinates | null;
@@ -68,7 +74,8 @@ function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: Explore
   const places = result.data?.places ?? [];
   const samples = findMockPlaces(filters);
   const showSamples = filtered && !result.loading && samples.length > 0 && !places.length;
-  const title = q ? "Search results" : "Ideas for your outing";
+  const outingTitle = (occasion && outingTitles[occasion]) || "Ideas for your outing";
+  const title = q ? "Search results" : outingTitle;
   const emptyDescription = needsLocation ? "Choose an area or use your location in Filters."
     : result.code === "not_configured" ? "Live suggestions are unavailable here. Browse the Lagos guides, or try a different occasion or area."
     : "Try a different occasion, area or category.";
@@ -81,32 +88,30 @@ function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: Explore
       <div className="explore-search-deck">
         <header className="app-intro">
           <h1 className="editorial-title">Explore <em>Nigeria.</em></h1>
-          <p>Find places for the kind of day out you have in mind.</p>
         </header>
         <OccasionChoices includeAny onChange={(next) => navigate(exploreUrl({ ...filters, q: "", occasion: next }))} value={q ? "" : occasion} />
-        <div className="outing-explore-tools">
-          <button aria-expanded={filtersOpen} aria-haspopup="dialog" className="explore-filter-button" onClick={() => setFiltersOpen(true)} ref={filterTrigger} type="button">
-            <AppIcon name="filter" /> Filters <span aria-hidden="true">·</span> {exploreAreaLabel(filters)}
-          </button>
-          {activeCategory ? <span className="outing-active-category">{activeCategory}</span> : null}
-          {hasArea || activeCategory ? <a className="text-link" href={exploreUrl({ q, occasion })}>Clear filters</a> : null}
-        </div>
-        <details className="outing-name-search" open={Boolean(q)}>
-          <summary>Search by name</summary>
-          <form className="app-search" onSubmit={(event) => {
+        <div className="outing-explore-controls">
+          <div className="outing-explore-tools">
+            <button aria-expanded={filtersOpen} aria-haspopup="dialog" className="explore-filter-button" onClick={() => setFiltersOpen(true)} ref={filterTrigger} type="button">
+              <AppIcon name="filter" /> Filters <span aria-hidden="true">·</span> {exploreAreaLabel(filters)}
+            </button>
+            {activeCategory ? <span className="outing-active-category">{activeCategory}</span> : null}
+            {hasArea || activeCategory ? <a className="text-link" href={exploreUrl({ q, occasion })}>Clear filters</a> : null}
+          </div>
+          <form aria-label="Search by name" className="app-search outing-name-search" onSubmit={(event) => {
             event.preventDefault();
             const name = String(new FormData(event.currentTarget).get("q") ?? "").trim();
-            navigate(exploreUrl(name ? { q: name, state, area } : { ...filters, q: "" }));
-          }}>
+            navigate(exploreUrl(name ? { q: name, state, area, near } : { ...filters, q: "" }));
+          }} role="search">
             <label className="app-search-field">
               <AppIcon name="search" />
               <span className="sr-only">Place name</span>
-              <input autoComplete="off" defaultValue={q} maxLength={120} name="q" placeholder="e.g. Freedom Park" type="search" />
+              <input autoComplete="off" defaultValue={q} maxLength={120} name="q" placeholder="Search by name" type="search" />
             </label>
             <button aria-label="Search places" className="app-search-submit" type="submit"><AppIcon name="arrow" /></button>
           </form>
-          {q ? <a className="text-link" href={exploreUrl({ ...filters, q: "" })}>Clear name search</a> : near ? <p>Search by name across Nigeria.</p> : null}
-        </details>
+        </div>
+        {q ? <a className="text-link" href={exploreUrl({ ...filters, q: "" })}>Clear name search</a> : null}
       </div>
       <BrowseCategories filters={filters} />
 
@@ -149,12 +154,12 @@ function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: Explore
         <section aria-labelledby="explore-guides-title" className="app-block">
           <div className="explore-results-heading">
             <div>
-              <h2 className="app-section-title" id="explore-guides-title">Matching guide places</h2>
+              <h2 className="app-section-title" id="explore-guides-title">{occasion ? title : "Matching guide places"}</h2>
               <p className="text-sm">From Wakaday’s Lagos guides.</p>
             </div>
           </div>
           <ul aria-label="Matching guide places" className="app-feed explore-carousel explore-result-cards" tabIndex={0}>
-            {samples.map((place) => <PlaceCard key={place.id} place={place} saved={saved} search={search} />)}
+            {samples.map((place) => <PlaceCard key={place.id} occasionNote={guideOccasionNote(place.id, occasion)} place={place} saved={saved} search={search} />)}
           </ul>
         </section>
       ) : !filtered ? exploreCollections.map(({ id, title, description, places: guidePlaces }) => (

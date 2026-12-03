@@ -67,21 +67,23 @@ export function FavoriteButton({ place, saved }: { place: Pick<PlaceSummary, "id
   );
 }
 
-export function PlaceCard({ place, saved, search = "", removable = false }: {
+export function PlaceCard({ place, saved, search = "", removable = false, occasionNote = "" }: {
   place: MockPlace | PlaceSummary;
   saved: SavedPlaces;
   search?: string;
   removable?: boolean;
+  occasionNote?: string;
 }) {
   const sample = "gallery" in place ? place : null;
   const image = sample?.gallery[0];
   const photo = "photos" in place ? place.photos?.[0] : undefined;
   const credits = "attributions" in place ? place.attributions : undefined;
   const placeHref = `/app/explore/${encodeURIComponent(place.id)}${search}`;
+  const noteId = occasionNote ? `place-note-${place.id}` : undefined;
 
   return (
     <li className="app-pick">
-      <a aria-label={place.name} className="app-pick-link" href={placeHref}>
+      <a aria-describedby={noteId} aria-label={place.name} className="app-pick-link" href={placeHref}>
         <div className="app-pick-image">
           {image ? <img alt={image.imageAlt} decoding="async" loading="lazy" src={image.image} style={{ objectPosition: image.position }} />
             : photo ? <PlacePicture key={photo.ref} name={place.name} photo={photo} />
@@ -92,6 +94,7 @@ export function PlaceCard({ place, saved, search = "", removable = false }: {
           <div>
             <h3>{place.name}</h3>
             {place.address ? <p><AppIcon name="pin" />{place.address}</p> : null}
+            {occasionNote ? <p className="explore-occasion-note" id={noteId}>{occasionNote}</p> : null}
           </div>
           <span aria-hidden="true" className="app-pick-arrow"><AppIcon name="arrow" /></span>
         </div>

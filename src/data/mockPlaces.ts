@@ -45,7 +45,7 @@ const culture: MockPlace = {
   name: randleCentre.name,
   address: randleCentre.region,
   category: "Museum & culture",
-  categoryId: "event_venue",
+  categoryId: "art_gallery",
   description: "The J. Randle Centre in Onikan is dedicated to Yorùbá culture and history.",
   gallery: [{ image: randleCentre.image, imageAlt: "The J. Randle Centre for Yorùbá Culture and History in Onikan", position: randleCentre.position }],
 };
@@ -88,18 +88,30 @@ export const exploreCollections = [
   { id: "island-stops", title: "On the island", description: "Go for an exhibition or meet up for dinner.", places: [culture, restaurant] },
 ] as const;
 
-const occasionGuides: Record<DiscoveryOccasion, readonly MockPlace[]> = {
-  date: [restaurant, gallery, resort],
-  picnic: [ikeja, conservation],
-  family: [ikeja, conservation, culture, resort],
-  hangout: [freedom, chicken, restaurant, ikeja],
-  birthday: [restaurant, resort],
-  solo: [gallery, conservation, culture, freedom],
+const occasionGuides: Record<DiscoveryOccasion, readonly { place: MockPlace; note?: string }[]> = {
+  date: [{ place: restaurant, note: "Dinner and drinks in Victoria Island." }],
+  picnic: [
+    { place: ikeja, note: "Outdoor meetup with a food court. Check the rules if you’re bringing food." },
+    { place: resort, note: "The resort offers beach picnics through its day pass. Ask what’s included." },
+  ],
+  family: [
+    { place: ikeja, note: "A children’s playground and food court in the same park." },
+    { place: conservation, note: "Nature trails and space to take a break in the Family Park." },
+    { place: culture, note: "Interactive Yorùbá exhibitions for a museum visit together." },
+    { place: resort, note: "Beach time and games with a day pass." },
+  ],
+  hangout: [{ place: freedom }, { place: chicken }, { place: restaurant }, { place: ikeja }],
+  birthday: [{ place: restaurant }, { place: resort }],
+  solo: [{ place: gallery }, { place: conservation }, { place: culture }, { place: freedom }],
 };
+
+export function guideOccasionNote(id: string, occasion: DiscoveryOccasion | "") {
+  return occasion ? occasionGuides[occasion].find(({ place }) => place.id === id)?.note ?? "" : "";
+}
 
 export function findMockPlaces({ q, state, area, category, occasion = "", near = false }: Pick<ExploreFilters, "q" | "state" | "area" | "category"> & Partial<Pick<ExploreFilters, "occasion" | "near">>) {
   if (near || (state && state !== "Lagos")) return [];
-  return (occasion ? occasionGuides[occasion] : mockPlaces).filter((place) => {
+  return (occasion ? occasionGuides[occasion].map(({ place }) => place) : mockPlaces).filter((place) => {
     const text = [place.name, place.aliases, place.address, place.category].join(" ").toLowerCase();
     return (!area || place.address.toLowerCase().includes(area.toLowerCase()))
       && (!category || place.categoryId === category)

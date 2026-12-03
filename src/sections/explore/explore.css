@@ -83,7 +83,8 @@
   background: var(--forest);
   color: var(--canvas);
 }
-.explore-search-deck .app-intro > p { color: var(--canvas); }
+.explore-search-deck .app-intro { margin-bottom: .85rem; }
+.explore-search-deck .app-intro .editorial-title { font-size: clamp(2.9rem, 7vw, 5.25rem); }
 .explore-search-deck .editorial-title em { color: var(--accent); }
 .explore-search-deck :is(.app-search, .explore-filter-button) { color: var(--ink); }
 .explore-search-deck .text-link { margin-top: 0; color: var(--accent); }
@@ -130,26 +131,19 @@
 .outing-area-button:is(:active, :focus-visible, [aria-expanded="true"]) { background: var(--focus-surface); }
 :is(.outing-finder-actions, .outing-location-row) svg { width: 1rem; height: 1rem; flex: none; }
 .outing-finder-actions .pill-button { min-height: 2.75rem; gap: .4rem; padding-inline: .85rem; }
-.outing-explore-tools { margin-block: .8rem .25rem; }
+.outing-explore-controls { display: grid; align-items: center; gap: .55rem 1rem; margin-top: .75rem; }
 .outing-active-category { border-radius: 999px; padding: .3rem .6rem; background: var(--focus-surface); color: var(--ink); font-size: .72rem; font-weight: 800; }
-.outing-name-search summary {
-  display: list-item;
-  width: fit-content;
-  min-height: 2.75rem;
-  align-content: center;
-  border-radius: .45rem;
-  padding-inline: .35rem;
-  color: var(--accent);
-  font-size: .8rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-.outing-name-search summary:focus-visible { color: var(--ink); }
-.outing-name-search p, .outing-location-row p { font-size: .78rem; }
-.outing-name-search p { margin-top: .4rem; }
-.outing-location-row p { color: var(--muted); }
+.outing-location-row p { color: var(--muted); font-size: .78rem; }
 .outing-location-row .pill-button { gap: .4rem; }
 .explore-filter-form fieldset:disabled, .explore-filter-form .pill-button:disabled { opacity: .65; }
+.explore-page .app-pick-copy .explore-occasion-note { margin-top: .55rem; color: var(--ink); }
+
+@media (min-width: 48rem) {
+  .outing-explore-controls { grid-template-columns: minmax(0, 1fr) minmax(14rem, 22rem); }
+}
+@media (max-width: 47.999rem) {
+  .app-shell:has(.outing-name-search:focus-within) .app-navigation { display: none; }
+}
 
 @media (max-width: 30rem) {
   .outing-finder .outing-occasions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
