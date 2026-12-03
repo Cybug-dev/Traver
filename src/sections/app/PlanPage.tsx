@@ -1,9 +1,10 @@
-import { useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { editorialPicks } from "../explore/discovery";
-import { PlaceAttribution } from "../explore/DiscoveryCards";
+import { PhotoCredits, PlaceAttribution } from "../explore/DiscoveryCards";
 import AppIcon from "./AppIcon";
-import { addPlanStop, formatBudgetRange, formatPlanTime, occasions, stopDirectionsUrl, stopKey, summarizeBudget, type PlanDraft, type PlanStop } from "./plan";
+import { addPlanStop, formatBudgetRange, formatPlanTime, occasions, planStopGuide, stopDirectionsUrl, stopKey, summarizeBudget, type PlanDraft, type PlanStop } from "./plan";
 import PlanBudget from "./PlanBudget";
+import PlanPlaceSearch, { PlanPlacePhoto } from "./PlanPlaceSearch";
 import PlanSchedule from "./PlanSchedule";
 import PlanTour, { type TourStep } from "./PlanTour";
 import "./plan.css";
@@ -36,20 +37,19 @@ export default function PlanPage({ draft, setDraft, skipIntroTour }: {
   skipIntroTour: boolean;
 }) {
   const [tourStep, setTourStep] = useState(() => skipIntroTour ? null : firstStep());
-  const [newStop, setNewStop] = useState("");
   const [newTask, setNewTask] = useState("");
 
   const tips = occasions.find(({ label }) => label === draft.occasion)?.tasks ?? [];
   const taskOptions = [...tips, ...generalTasks];
-  const stopName = newStop.trim();
   const taskName = newTask.trim();
-  const hasStop = (name: string) => draft.stops.some((stop) => stop.name.toLowerCase() === name.toLowerCase());
+  const hasStop = (candidate: PlanStop) => draft.stops.some((stop) => stopKey(stop) === stopKey(candidate)
+    || (!candidate.placeId && stop.name.toLowerCase() === candidate.name.toLowerCase()));
   const hasTask = (text: string) => draft.checklist.some((item) => item.text.toLowerCase() === text.toLowerCase());
   const completedTasks = draft.checklist.filter(({ done }) => done).length;
   const day = new Date(`${draft.date}T00:00:00Z`);
   const dateText = Number.isNaN(day.getTime()) ? draft.date : formatDate.format(day);
   const scheduleText = [dateText, formatPlanTime(draft.time)].filter(Boolean).join(" · ");
-  const firstStop = editorialPicks.find(({ name }) => name.toLowerCase() === draft.stops[0]?.name.toLowerCase());
+  const firstStop = draft.stops[0];
   const budgetSummary = summarizeBudget(draft.budget.estimates);
 
   function update<K extends keyof PlanDraft>(field: K, value: PlanDraft[K]) {
@@ -70,11 +70,9 @@ export default function PlanPage({ draft, setDraft, skipIntroTour }: {
     return tourStep === step ? <PlanTour onClose={closeTour} onStep={setTourStep} step={step} /> : null;
   }
 
-  function addCustomStop(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!stopName || hasStop(stopName)) return;
-    setDraft((current) => addPlanStop(current, { name: stopName }));
-    setNewStop("");
+  function addStop(stop: PlanStop) {
+    if (hasStop(stop)) return;
+    setDraft((current) => addPlanStop(current, stop));
   }
 
   function addTask(text: string) {
@@ -130,39 +128,39 @@ export default function PlanPage({ draft, setDraft, skipIntroTour }: {
               <a className="plan-link" href="/app/explore">Explore Nigeria <AppIcon name="arrow" /></a>
             </div>
             {tourAt(1)}
+            <PlanPlaceSearch hasStop={hasStop} onSelect={addStop} />
             {draft.stops.length ? (
               <ol className="plan-list">
-                {draft.stops.map((stop, index) => (
-                  <li key={stopKey(stop)}>
-                    <span className="plan-stop-number" aria-hidden="true">{index + 1}</span>
+                {draft.stops.map((stop, index) => {
+                  const caption = planStopGuide(stop)?.gallery[0]?.photoCaption;
+                  return <li key={stopKey(stop)}>
+                    <div className="plan-stop-preview">
+                      <PlanPlacePhoto stop={stop} />
+                      <span className="plan-stop-number" aria-hidden="true">{index + 1}</span>
+                    </div>
                     <div className="plan-stop-copy">
                       <strong>{stop.name}</strong>
                       {stop.area ? <small>{stop.area}</small> : null}
+                      {caption ? <small>{caption}</small> : null}
                       <DirectionsLink stop={stop} />
+                      <PhotoCredits {...(stop.photo ? { photo: stop.photo } : {})} {...(stop.attributions ? { sources: stop.attributions } : {})} />
                     </div>
                     <button aria-label={`Remove ${stop.name}`} className="plan-remove" onClick={() => setDraft((current) => ({
                       ...current, stops: current.stops.filter((item) => stopKey(item) !== stopKey(stop)),
                     }))} type="button"><AppIcon name="close" /></button>
-                  </li>
-                ))}
+                  </li>;
+                })}
               </ol>
             ) : <p className="plan-muted">Pick a suggestion or add a place to get directions.</p>}
             {draft.stops.some((stop) => stop.source === "geoapify") ? <PlaceAttribution /> : null}
             {draft.stops.some((stop) => stop.placeId && stop.source !== "geoapify") ? <img alt="Google Maps" className="explore-attribution" src="/google-maps-attribution.svg" /> : null}
             <div aria-label="Suggested places" className="plan-options" role="group">
               {editorialPicks.map(({ name, area }) => (
-                <button aria-label={`Add ${name}`} className="plan-option" disabled={hasStop(name)} key={name} onClick={() => setDraft((current) => addPlanStop(current, { name, area }))} type="button">
-                  <AppIcon name="pin" /> {name}
+                <button aria-label={`Add ${name}`} className="plan-option plan-quick-place" disabled={hasStop({ name })} key={name} onClick={() => addStop({ name, area })} type="button">
+                  <PlanPlacePhoto stop={{ name }} /> {name}
                 </button>
               ))}
             </div>
-            <form className="plan-add-row" onSubmit={addCustomStop}>
-              <label className="plan-field">
-                <span className="sr-only">Place name</span>
-                <input maxLength={120} onChange={(event) => setNewStop(event.target.value)} placeholder="Add a place or address" value={newStop} />
-              </label>
-              <button className="plan-option" disabled={!stopName || hasStop(stopName)} type="submit">Add place</button>
-            </form>
           </section>
 
           <section aria-labelledby="plan-checklist" className="plan-card">
@@ -213,11 +211,12 @@ export default function PlanPage({ draft, setDraft, skipIntroTour }: {
             <span><AppIcon name="calendar" /></span>
           </div>
           {tourAt(3)}
-          {firstStop ? (
-            <figure className="plan-review-photo" key={firstStop.image}>
-              <img alt="" decoding="async" loading="lazy" src={firstStop.image} />
-              <figcaption>{firstStop.name}</figcaption>
-            </figure>
+          {firstStop ? <PlanPlacePhoto cover key={stopKey(firstStop)} stop={firstStop} /> : null}
+          {firstStop?.photo ? (
+            <>
+              <PlaceAttribution source="google" />
+              <PhotoCredits photo={firstStop.photo} {...(firstStop.attributions ? { sources: firstStop.attributions } : {})} />
+            </>
           ) : null}
           <h3>{draft.title.trim() || "Untitled outing"}</h3>
           <dl>

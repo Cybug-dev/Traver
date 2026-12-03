@@ -1,9 +1,34 @@
+import { mockPlaces, type MockPlace } from "../../data/mockPlaces";
+import type { PlaceCredit, PlacePhoto, PlaceSummary } from "../explore/places";
+
 export type PlanStop = {
   name: string;
   area?: string;
   placeId?: string;
   source?: "geoapify";
+  photo?: PlacePhoto;
+  attributions?: PlaceCredit[];
 };
+
+export function planStopFromPlace(place: MockPlace | PlaceSummary): PlanStop {
+  const stop: PlanStop = { name: place.name, ...(place.address ? { area: place.address } : {}) };
+  if (!("source" in place)) return stop;
+
+  const photo = place.photos?.[0];
+  return {
+    ...stop,
+    placeId: place.id,
+    ...(place.source === "geoapify" ? { source: place.source } : {}),
+    ...(photo ? { photo } : {}),
+    ...(place.attributions ? { attributions: place.attributions } : {}),
+  };
+}
+
+export function planStopGuide(stop: PlanStop) {
+  if (stop.placeId) return undefined;
+  const name = stop.name.toLowerCase();
+  return mockPlaces.find((place) => name === place.name.toLowerCase() || name === place.aliases?.toLowerCase());
+}
 
 const budgetCategories = [
   { id: "transport", label: "Transport" },
@@ -75,7 +100,7 @@ export function formatPlanTime(time: string) {
 }
 
 export function stopKey(stop: PlanStop) {
-  return stop.placeId ? `${stop.source ?? "google"}:${stop.placeId}` : stop.name.toLowerCase();
+  return stop.placeId ? `${stop.source ?? "google"}:${stop.placeId}` : planStopGuide(stop)?.id ?? stop.name.toLowerCase();
 }
 
 export function stopDirectionsUrl(stop: PlanStop) {

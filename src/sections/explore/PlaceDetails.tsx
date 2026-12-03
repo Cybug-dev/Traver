@@ -1,7 +1,7 @@
 import { useEffect, type KeyboardEvent } from "react";
 import { mockPlaces, type MockPlace } from "../../data/mockPlaces";
 import AppIcon from "../app/AppIcon";
-import type { PlanStop } from "../app/plan";
+import { planStopFromPlace, type PlanStop } from "../app/plan";
 import type { SavedPlaces } from "../app/savedPlaces";
 import { FavoriteButton, PhotoCredits, PlaceAttribution, PlacePicture } from "./DiscoveryCards";
 import { placesUrl, usePlaceRequest, type PlaceDetailsData } from "./places";
@@ -123,9 +123,7 @@ export default function PlaceDetails({ placeId, onPlanVisit, saved, search }: Pl
             <div><dt>Opening hours</dt><dd className="whitespace-pre-line">{live?.openingHours ?? "Check with the venue before you go."}</dd></div>
             {live?.website ? <div><dt>Website</dt><dd><a href={live.website} rel="noopener noreferrer" target="_blank">Visit venue website</a></dd></div> : null}
           </dl>
-          <button className="pill-button dark-button" onClick={() => onPlanVisit({
-            name, ...(live ? { placeId } : {}), ...(live?.source === "geoapify" ? { source: "geoapify" } : {}), ...(place.address ? { area: place.address } : {}),
-          })} type="button"><AppIcon name="calendar" /> Add to plan</button>
+          <button className="pill-button dark-button" onClick={() => onPlanVisit(planStopFromPlace(place))} type="button"><AppIcon name="calendar" /> Add to plan</button>
           <button aria-pressed={isSaved} className="place-wishlist-control" onClick={() => saved.toggleSaved(placeId)} type="button">
             <AppIcon name="bookmark" /> {isSaved ? "Saved to wishlist" : "Add to wishlist"}
           </button>
