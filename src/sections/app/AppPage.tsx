@@ -6,7 +6,7 @@ import AppIcon from "./AppIcon";
 import PlanPage from "./PlanPage";
 import PreferenceSetup from "./PreferenceSetup";
 import SavedPage from "./SavedPage";
-import { addPlanStop, initialPlan, readPlanHandoff, type PlanStop } from "./plan";
+import { addPlanStop, initialPlan, readPlanHandoff, stopKey, type PlanStop } from "./plan";
 import { defaultPreferences, formatArea, readPreferences, requestDeviceLocation, savePreferences, type Coordinates, type Preferences } from "./preferences";
 import { useSavedPlaces } from "./savedPlaces";
 import "./app.css";
@@ -89,6 +89,7 @@ export default function AppPage({ path }: { path: string }) {
   const [isGuest, setIsGuest] = useState(() => readGuestSession() || Boolean(handoff && preferences));
   const [route, setRoute] = useState(() => ({ path, search: window.location.search, hash: handoff ? "" : window.location.hash }));
   const [plan, setPlan] = useState(() => handoff?.draft ?? initialPlan);
+  const [selectedPlanStop, setSelectedPlanStop] = useState<string | null>(null);
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [editingPreferences, setEditingPreferences] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarPreference);
@@ -143,7 +144,10 @@ export default function AppPage({ path }: { path: string }) {
     function onPopState() {
       const { pathname, search, hash } = window.location;
       const nextPath = pathname.replace(/\/+$/, "").replace(/^\/explore(?=\/|$)/, "/app/explore");
-      if (appPath.test(nextPath)) setRoute({ path: nextPath, search, hash });
+      if (appPath.test(nextPath)) {
+        setSelectedPlanStop(null);
+        setRoute({ path: nextPath, search, hash });
+      }
     }
     function onPageShow(event: PageTransitionEvent) {
       if (event.persisted) setPlan(handoff && handoff.hash === window.location.hash ? handoff.draft : initialPlan);
@@ -162,6 +166,7 @@ export default function AppPage({ path }: { path: string }) {
     window.history.pushState(null, "", url);
     content.current?.scrollTo({ top: 0, behavior: "instant" });
     window.scrollTo({ top: 0, behavior: "instant" });
+    setSelectedPlanStop(null);
     setRoute({ path: url.pathname, search: url.search, hash: url.hash });
   }
 
@@ -179,6 +184,7 @@ export default function AppPage({ path }: { path: string }) {
   function planVisit(stop: PlanStop) {
     setPlan((current) => addPlanStop(current, stop));
     navigate("/app/plan");
+    setSelectedPlanStop(stopKey(stop));
   }
 
   function updatePreferences(next: Preferences, location: Coordinates | null) {
@@ -243,7 +249,7 @@ export default function AppPage({ path }: { path: string }) {
         <div className="app-screen" key={route.path}>
           {isExplore ? (
             <ExplorePage key={route.search} navigate={navigate} onPlanVisit={planVisit} placeId={placeId} saved={saved} search={route.search} />
-          ) : isPlan ? <PlanPage draft={plan} setDraft={setPlan} skipIntroTour={Boolean(handoff) || route.hash === "#plan-date"} />
+          ) : isPlan ? <PlanPage draft={plan} selectedStopKey={selectedPlanStop} setDraft={setPlan} skipIntroTour={Boolean(handoff || selectedPlanStop) || route.hash === "#plan-date"} />
             : isSaved ? <SavedPage saved={saved} search={route.search} />
             : <Dashboard coordinates={coordinates} navigate={navigate} onEditPreferences={() => setEditingPreferences(true)} preferences={preferences} saved={saved} />}
         </div>

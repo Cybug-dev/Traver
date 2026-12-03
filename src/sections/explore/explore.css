@@ -156,6 +156,12 @@
 .explore-collection-heading p { margin-top: .35rem; color: var(--muted); font-size: .86rem; }
 .explore-carousel { grid-auto-columns: min(82%, 21rem); }
 .explore-carousel .app-pick-image { aspect-ratio: 1.55; }
+@media (max-width: 47.999rem) {
+  .explore-collection-heading { margin-bottom: .85rem; }
+  .explore-collection-heading p { line-height: 1.5; }
+  .explore-carousel { grid-auto-columns: min(84%, 21rem); }
+  .explore-carousel .app-pick-image { aspect-ratio: 1.65; }
+}
 .explore-result-cards .app-pick { animation: explore-card-enter 520ms var(--ease) both; }
 .explore-result-cards .app-pick:nth-child(2) { animation-delay: 60ms; }
 .explore-result-cards .app-pick:nth-child(n+3) { animation-delay: 120ms; }

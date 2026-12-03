@@ -25,7 +25,8 @@ export function PlanPlacePhoto({ stop, cover = false }: { stop: PlanStop; cover?
   ) : <span aria-hidden="true" className="plan-place-thumbnail">{picture}</span>;
 }
 
-export default function PlanPlaceSearch({ hasStop, onSelect }: {
+export default function PlanPlaceSearch({ continuing = false, hasStop, onSelect }: {
+  continuing?: boolean;
   hasStop: (stop: PlanStop) => boolean;
   onSelect: (stop: PlanStop) => void;
 }) {
@@ -45,9 +46,9 @@ export default function PlanPlaceSearch({ hasStop, onSelect }: {
 
   return (
     <>
-      <button aria-expanded={open} aria-haspopup="dialog" className="plan-schedule-button" onClick={() => setOpen(true)} ref={trigger} type="button">
-        <AppIcon name="search" />
-        <span><strong>Search or add a place</strong><span>Find a venue or enter an address</span></span>
+      <button aria-expanded={open} aria-haspopup="dialog" className={continuing ? "pill-button dark-button plan-stop-action" : "plan-schedule-button"} onClick={() => setOpen(true)} ref={trigger} type="button">
+        <AppIcon name={continuing ? "pin" : "search"} />
+        {continuing ? "Add another stop" : <span><strong>Search or add a place</strong><span>Find a venue or enter an address</span></span>}
       </button>
       {open ? (
         <TripPickerDialog title="Add a place" onClose={() => {

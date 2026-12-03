@@ -66,6 +66,30 @@ function PlanTimePicker({ value, onSelect }: { value: string; onSelect: (time: s
   );
 }
 
+export function PlanSchedulePicker({ field, value, onSelect, onClose }: {
+  field: ScheduleField;
+  value: string;
+  onSelect: (value: string) => void;
+  onClose: () => void;
+}) {
+  return (
+    <TripPickerDialog id="plan-schedule-picker" onClose={onClose} title={field === "date" ? "Choose a date" : "Choose a time"}>
+      {(close) => {
+        function select(next: string) {
+          onSelect(next);
+          close();
+        }
+        return field === "date" ? (
+          <>
+            <TravelDatePicker onSelect={select} value={value} />
+            {value ? <button className="calendar-today plan-clear-date" onClick={() => select("")} type="button">Clear date</button> : null}
+          </>
+        ) : <PlanTimePicker onSelect={select} value={value} />;
+      }}
+    </TripPickerDialog>
+  );
+}
+
 export default function PlanSchedule({ date, time, onChange }: Pick<PlanDraft, ScheduleField> & {
   onChange: (field: ScheduleField, value: string) => void;
 }) {
@@ -83,23 +107,15 @@ export default function PlanSchedule({ date, time, onChange }: Pick<PlanDraft, S
         <AppIcon name="clock" /><span><strong>Time</strong><span>{formatPlanTime(time) || "Choose a time"}</span></span>
       </button>
       {picker ? (
-        <TripPickerDialog id="plan-schedule-picker" onClose={() => {
-          setPicker(null);
-          (picker === "date" ? dateButton : timeButton).current?.focus({ preventScroll: true });
-        }} title={picker === "date" ? "Choose a date" : "Choose a time"}>
-          {(close) => {
-            function select(value: string) {
-              onChange(picker!, value);
-              close();
-            }
-            return picker === "date" ? (
-              <>
-                <TravelDatePicker onSelect={select} value={date} />
-                {date ? <button className="calendar-today plan-clear-date" onClick={() => select("")} type="button">Clear date</button> : null}
-              </>
-            ) : <PlanTimePicker onSelect={select} value={time} />;
+        <PlanSchedulePicker
+          field={picker}
+          onClose={() => {
+            setPicker(null);
+            (picker === "date" ? dateButton : timeButton).current?.focus({ preventScroll: true });
           }}
-        </TripPickerDialog>
+          onSelect={(value) => onChange(picker, value)}
+          value={picker === "date" ? date : time}
+        />
       ) : null}
     </div>
   );
