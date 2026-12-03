@@ -1,33 +1,25 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, useInView, useReducedMotion, useScroll, useTransform } from "motion/react";
 import * as motion from "motion/react-m";
+import { nikeArtGallery, randleCentre } from "../../data/destinations";
 import { revealEase } from "../../lib/sectionMotion";
 
 const lagosScenes = [
+  {
+    id: nikeArtGallery.id,
+    name: nikeArtGallery.name,
+    image: nikeArtGallery.image,
+    position: nikeArtGallery.position,
+    description: "Art and sculpture in Lekki",
+  },
   {
     id: "la-campagne",
     name: "La Campagne Tropicana",
     image: "/images/editorial/la-campagne-tropicana-beach.webp",
     position: "59% 54%",
-    author: "Isaacayodele32",
-    source: "https://commons.wikimedia.org/wiki/File:La_Campagne_Tropicana_Beach_Resort_002.jpg",
+    description: "A beach day in Ibeju-Lekki",
   },
-  {
-    id: "terra-kulture",
-    name: "Terra Kulture",
-    image: "/images/editorial/terra-kulture-live.webp",
-    position: "67% 30%",
-    author: "Cameron Edy",
-    source: "https://commons.wikimedia.org/wiki/File:230128-N-DK722-2016_-_NAVEUR-NAVAF_Band_performs_at_Terra_Kulture_Hall_in_Lagos.jpg",
-  },
-  {
-    id: "jjt-park",
-    name: "JJT Park, Ikeja",
-    image: "/images/editorial/jjt-park-ikeja.webp",
-    position: "47% 50%",
-    author: "ReoMartins",
-    source: "https://commons.wikimedia.org/wiki/File:Johnson_Jakande_Tinubu_Park_34.jpg",
-  },
+  { ...randleCentre, description: "Yoruba culture in Onikan" },
 ] as const;
 
 const sceneEntry = {
@@ -101,7 +93,7 @@ export default function HeroSection() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0 : 1.38, delay: reduceMotion ? 0 : 0.52, ease: revealEase }}
           >
-            <p>From dates to group hangouts, find an idea for where to go and start planning your day out.</p>
+            <p>Looking for somewhere to go in Lagos? Find a spot for a date, a family day out, or a hangout with friends, then sort out the details.</p>
             <a href="/app" className="pill-button accent-button">Open Wakaday <span aria-hidden="true" className="diagonal-arrow" /></a>
           </motion.div>
         </div>
@@ -111,7 +103,7 @@ export default function HeroSection() {
             <span className="scene-dot" aria-hidden="true" />
             <span>
               <strong>{scene.name}</strong>
-              <a className="scene-region underline underline-offset-2" href={scene.source}>Photo by {scene.author}</a>
+              <span className="scene-region">{scene.description}</span>
             </span>
           </div>
           <div className="scene-navigation">

@@ -29,7 +29,7 @@ export default function TripSearchForm({ location, onLocationChange }: TripSearc
     <section aria-labelledby="planner-heading" className="planner-wrap page-shell" id="trip-search">
       <form className="planner" onSubmit={handleSubmit}>
         <div className="planner-heading">
-          <span className="section-kicker">The trip planner</span>
+          <span className="section-kicker">Ideas for a day out</span>
           <h2 id="planner-heading">Where to?</h2>
         </div>
         <button
@@ -39,9 +39,9 @@ export default function TripSearchForm({ location, onLocationChange }: TripSearc
           onClick={() => setPicker("destination")}
           type="button"
         >
-          <span className="planner-field-label">Destination</span>
+          <span className="planner-field-label">Place</span>
           <span className={location ? "planner-field-value" : "planner-field-value planner-placeholder"}>
-            {location || "Search places"}
+            {location || "Find a spot"}
           </span>
           <span aria-hidden="true" className="planner-field-icon search-icon" />
         </button>
@@ -52,18 +52,18 @@ export default function TripSearchForm({ location, onLocationChange }: TripSearc
           onClick={() => setPicker("date")}
           type="button"
         >
-          <span className="planner-field-label">Travel date</span>
+          <span className="planner-field-label">Outing date</span>
           <span className={date ? "planner-field-value" : "planner-field-value planner-placeholder"}>
             {formattedDate || "Choose a date"}
           </span>
           <span aria-hidden="true" className="planner-field-icon date-icon" />
         </button>
         <button className="pill-button dark-button planner-button" type="submit">
-          Plan my trip <span aria-hidden="true" className="diagonal-arrow" />
+          Preview outing <span aria-hidden="true" className="diagonal-arrow" />
         </button>
       </form>
       {picker && (
-        <TripPickerDialog title={picker === "destination" ? "Find your destination" : "Choose a travel date"} onClose={() => setPicker(null)}>
+        <TripPickerDialog title={picker === "destination" ? "Find a spot" : "Choose an outing date"} onClose={() => setPicker(null)}>
           {(close) => picker === "destination" ? (
             <DestinationPicker onSelect={(name) => { onLocationChange(name); setDraft(undefined); close(); }} />
           ) : (
@@ -74,7 +74,7 @@ export default function TripSearchForm({ location, onLocationChange }: TripSearc
       <div aria-live="polite" className="planner-result" role="status">
         {visibleDraft && (
           <div>
-            <p><strong>Trip idea:</strong> {visibleDraft.location} on {formattedDate}. This is a draft itinerary, with no booking.</p>
+            <p><strong>Your outing idea:</strong> {visibleDraft.location} on {formattedDate}.</p>
             {match && (
               <a href={`/destinations/${match.id}`}>Read our {match.name} guide <span aria-hidden="true" className="diagonal-arrow" /></a>
             )}

@@ -207,16 +207,6 @@ html:has(.app-shell) {
 .app-feature h2 { max-width: 12ch; font: 400 clamp(2.95rem, 6vw, 5.45rem)/.9 var(--font-editorial); }
 .app-feature-content > p:not(.section-kicker) { font-size: .82rem; font-weight: 600; }
 .app-feature-content .pill-button { min-height: 2.55rem; margin-top: .3rem; padding: .5rem .85rem; font-size: .72rem; }
-.app-feature-credit {
-  position: absolute;
-  inset: .65rem .65rem auto auto;
-  border-radius: 999px;
-  padding: .25rem .55rem;
-  background: rgb(14 29 25 / 80%);
-  font-size: .64rem;
-  text-decoration: underline;
-  text-underline-offset: .15em;
-}
 
 .app-picks {
   display: grid;
@@ -239,19 +229,11 @@ html:has(.app-shell) {
   font-size: .68rem;
   font-weight: 800;
 }
-.app-pick-copy { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .75rem .8rem .35rem; }
+.app-pick-copy { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .75rem .8rem; }
 .app-pick-copy h3 { font: 400 1.75rem/.98 var(--font-editorial); }
 .app-pick-copy p { display: flex; align-items: center; gap: .2rem; margin-top: .35rem; color: var(--muted); font-size: .74rem; }
 .app-pick-copy svg { width: .95rem; height: .95rem; }
 .app-pick-arrow { display: grid; width: 2rem; height: 2rem; flex: none; place-items: center; border-radius: 50%; background: var(--focus-surface); }
-.app-photo-credit {
-  width: fit-content;
-  padding: .15rem .8rem .68rem;
-  color: var(--muted);
-  font-size: .64rem;
-  text-decoration: underline;
-  text-underline-offset: .15em;
-}
 
 .app-entry { display: grid; min-height: 80svh; place-content: center; justify-items: center; gap: 1.35rem; padding: 1.25rem; text-align: center; }
 .app-entry h1 { max-width: 13ch; }

@@ -1,3 +1,5 @@
+import { randleCentre } from "../../data/destinations";
+
 export const areas = ["Ikeja", "Lekki", "Victoria Island", "Ikoyi", "Yaba", "Surulere"];
 
 export const categories = [
@@ -15,24 +17,18 @@ export const editorialPicks = [
     area: "Ibeju-Lekki",
     kind: "Beach resort",
     image: "/images/editorial/la-campagne-tropicana-grounds.webp",
-    author: "Isaacayodele32",
-    credit: "https://commons.wikimedia.org/wiki/File:La_Campagne_Tropicana_Beach_Resort_003.jpg",
   },
   {
-    name: "Terra Kulture",
-    area: "Victoria Island",
+    name: randleCentre.name,
+    area: randleCentre.region,
     kind: "Arts & culture",
-    image: "/images/editorial/terra-kulture-live.webp",
-    author: "Cameron Edy",
-    credit: "https://commons.wikimedia.org/wiki/File:230128-N-DK722-2016_-_NAVEUR-NAVAF_Band_performs_at_Terra_Kulture_Hall_in_Lagos.jpg",
+    image: randleCentre.image,
   },
   {
     name: "Johnson Jakande Tinubu Park",
     area: "Ikeja",
     kind: "Outdoor hangout",
     image: "/images/editorial/jjt-park-ikeja.webp",
-    author: "ReoMartins",
-    credit: "https://commons.wikimedia.org/wiki/File:Johnson_Jakande_Tinubu_Park_34.jpg",
   },
 ] as const;
 

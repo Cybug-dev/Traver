@@ -39,7 +39,6 @@ export function LagosPicks() {
                 <span className="app-pick-arrow"><AppIcon name="arrow" /></span>
               </div>
             </a>
-            <a className="app-photo-credit" href={place.credit}>Photo by {place.author}</a>
           </li>
         ))}
       </ul>

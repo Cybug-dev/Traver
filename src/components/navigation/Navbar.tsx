@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import BrandLink from "../branding/BrandLink";
 
 const links = [
-  { label: "The journal", href: "#about" },
+  { label: "About", href: "#about" },
   { label: "Open Wakaday", href: "/app" },
   { label: "Field notes", href: "#field-notes" },
 ];
@@ -58,8 +58,8 @@ export default function Navbar({ onLanding = true }: { onLanding?: boolean }) {
           {links.map(({ label, href }) => <a key={href} href={href.startsWith("#") ? `${homePath}${href}` : href}>{label}</a>)}
         </nav>
         <div className="header-actions flex items-center">
-          <a href={`${homePath}#trip-search`} className="header-plan hidden items-center gap-2 lg:inline-flex">
-            Plan a trip <span aria-hidden="true" className="diagonal-arrow" />
+          <a href="/app/plan" className="header-plan hidden items-center gap-2 lg:inline-flex">
+            Plan an outing <span aria-hidden="true" className="diagonal-arrow" />
           </a>
           <a href="/signup" className="header-account"><span>Sign up</span></a>
           <button
@@ -90,8 +90,8 @@ export default function Navbar({ onLanding = true }: { onLanding?: boolean }) {
               <span aria-hidden="true" className="mobile-nav-arrow"><span className="diagonal-arrow" /></span>
             </a>
           ))}
-          <a className="mobile-nav-plan pill-button accent-button" href={`${homePath}#trip-search`} onClick={() => setMenuOpen(false)}>
-            Plan a trip <span aria-hidden="true" className="diagonal-arrow" />
+          <a className="mobile-nav-plan pill-button accent-button" href="/app/plan" onClick={() => setMenuOpen(false)}>
+            Plan an outing <span aria-hidden="true" className="diagonal-arrow" />
           </a>
         </div>
       </nav>

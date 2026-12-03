@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { nikeArtGallery, tamberma } from "../../data/destinations";
 import BrandLink from "../branding/BrandLink";
 import "./account.css";
 
@@ -11,7 +12,7 @@ const demoAccount = {
   password: "WakadayDemo2026",
 };
 const fields: readonly { name: FieldName; label: string; placeholder: string }[] = [
-  { name: "name", label: "Full name", placeholder: "e.g. Alex Morgan" },
+  { name: "name", label: "Full name", placeholder: "e.g. Tolu Adeyemi" },
   { name: "email", label: "Email address", placeholder: "you@example.com" },
   { name: "password", label: "Password", placeholder: "Enter a password" },
   { name: "confirmPassword", label: "Confirm password", placeholder: "Enter it again" },
@@ -56,7 +57,7 @@ export default function AccountPage({ mode }: { mode: AccountMode }) {
   const submitButton = useRef<HTMLButtonElement>(null);
   const modalClose = useRef<HTMLButtonElement>(null);
   const accountError = useRef<HTMLParagraphElement>(null);
-  const title = isSignup ? "Create an account" : "Welcome back";
+  const title = isSignup ? "Sign up" : "Log in";
 
   useEffect(() => {
     document.title = isSignup ? "Sign up · Wakaday" : "Log in · Wakaday";
@@ -111,7 +112,7 @@ export default function AccountPage({ mode }: { mode: AccountMode }) {
     <main className="account-page">
       <header className="account-header">
         <BrandLink href="/" />
-        <a className="account-back" href="/">Back to journal <span aria-hidden="true" className="diagonal-arrow" /></a>
+        <a className="account-back" href="/">Back to Wakaday <span aria-hidden="true" className="diagonal-arrow" /></a>
       </header>
 
       <div className="account-layout">
@@ -119,7 +120,7 @@ export default function AccountPage({ mode }: { mode: AccountMode }) {
           <p className="section-kicker"><span aria-hidden="true" className="signal-dot" /> Account preview</p>
           <h1 className="editorial-title">{title}<em>.</em></h1>
           <p className="account-intro">
-            {isSignup ? "Try the sign-up form with sample details." : "Try the demo account to preview the log-in flow."}
+            {isSignup ? "Try signing up with sample details." : "Use the demo details below to try logging in."}
           </p>
 
           <form className="account-form" noValidate onSubmit={handleSubmit} ref={formRef}>
@@ -171,18 +172,21 @@ export default function AccountPage({ mode }: { mode: AccountMode }) {
             {!isSignup && <button className="account-text-button" onClick={fillDemoDetails} type="button">Use demo details</button>}
           </form>
           <p className="account-switch">
-            {isSignup ? "Already have an account?" : "New to Wakaday?"}{" "}
+            {isSignup ? "Want to try logging in?" : "Want to try signing up?"}{" "}
             <a href={isSignup ? "/login" : "/signup"}>{isSignup ? "Log in" : "Sign up"}</a>
           </p>
           <div className="account-guest">
-            <p>Accounts are coming soon. The app is open to guests.</p>
+            <p>You can explore Lagos and plan a day out as a guest.</p>
             <a className="pill-button account-guest-link" href="/app">Continue as guest <span aria-hidden="true" className="diagonal-arrow" /></a>
           </div>
         </div>
 
         <figure className="account-visual">
-          <img alt="A wooden walk toward overwater bungalows in the Maldives" src="/images/hero/overwater-boardwalk.webp" width="900" height="1125" />
-          <figcaption><span aria-hidden="true" className="signal-dot" /> Maldives, Indian Ocean</figcaption>
+          <img alt={tamberma.imageAlt} src={tamberma.image} width="720" height="1091" />
+          <figcaption>
+            <span aria-hidden="true" className="signal-dot" />
+            Tamberma, Victoria Island
+          </figcaption>
         </figure>
       </div>
 
@@ -197,7 +201,7 @@ export default function AccountPage({ mode }: { mode: AccountMode }) {
           <div aria-hidden="true" className="account-postcard">
             <div className="account-postcard-orbit" />
             <div className="account-postcard-frame">
-              <img alt="" src="/images/editorial/patagonia.webp" width="1600" height="828" />
+              <img alt="" src={nikeArtGallery.image} width="1600" height="1200" />
             </div>
             <img alt="" className="account-postcard-mark" height="144" src="/wakaday-mark.png" width="144" />
           </div>

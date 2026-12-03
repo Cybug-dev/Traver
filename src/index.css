@@ -928,8 +928,6 @@ body:has(.trip-picker-dialog[open]) { overflow: hidden; }
 .field-note[data-open="true"] .field-note-content { opacity: 1; translate: 0; }
 .field-note-content p { margin: 0; padding: 0 .85rem .85rem; }
 
-[data-ambient-paused="true"] :is(.hero-compass i, .field-notes-photo img),
-[data-ambient-paused="true"] .hero-compass i::after,
 [data-ambient-visible="false"] .hero-compass i,
 [data-ambient-visible="false"] .hero-compass i::after,
 .field-notes-photo[data-ambient-visible="false"] img {
@@ -1096,31 +1094,42 @@ body:has(.trip-picker-dialog[open]) { overflow: hidden; }
   mask-image: linear-gradient(110deg, transparent 30%, #000 95%);
 }
 .site-footer { background: var(--deep-forest); color: var(--canvas); }
-.footer-layout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem; padding-block: 1.8rem; }
-.footer-layout nav { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
-.footer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; }
-.ambient-toggle {
-  min-height: 2.75rem;
-  padding-inline: .65rem;
+.footer-layout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding-block: 1.8rem; }
+.footer-layout nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; padding-inline-end: 3.5rem; }
+.footer-layout nav a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .8125rem; font-weight: 700; }
+.footer-layout nav a:is(:hover, :focus-visible) { color: var(--accent); }
+
+.back-to-top {
+  position: fixed;
+  z-index: 15;
+  right: max(var(--gutter), env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  display: grid;
+  width: 2.85rem;
+  height: 2.85rem;
+  place-items: center;
   border-radius: 999px;
-  font-size: .8125rem;
-  font-weight: 700;
+  background: var(--forest);
+  box-shadow: 0 .25rem 1rem rgb(14 29 25 / 24%);
+  color: var(--accent);
+  font-size: 1.3rem;
+  line-height: 1;
+  animation: back-to-top-in 280ms var(--ease) both;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), scale var(--fast) var(--ease);
 }
-.ambient-toggle:hover { color: var(--accent); }
-.ambient-toggle[aria-pressed="true"] { background: rgb(246 242 232 / 16%); }
-.ambient-toggle[aria-pressed="true"]:focus-visible { background: var(--focus-surface); }
-.footer-layout nav a,
-.footer-top { font-size: .8125rem; font-weight: 700; }
-.footer-layout nav a:hover,
-.footer-top:hover { text-decoration: underline; text-underline-offset: .25em; }
+@keyframes back-to-top-in { from { opacity: 0; translate: 0 .45rem; } }
+.back-to-top:active { scale: .94; }
+@media (hover: hover) {
+  .back-to-top:hover { background: var(--accent); color: var(--ink); }
+}
 
 /* Keep filled focus for controls with a button surface and the skip link. */
-:is(.header-plan, .menu-toggle, .pill-button, .round-control, .ambient-toggle, .destination-choice, .skip-link):focus-visible {
+:is(.header-plan, .menu-toggle, .pill-button, .round-control, .back-to-top, .destination-choice, .skip-link):focus-visible {
   border-radius: .45rem;
   background: var(--focus-surface);
   color: var(--ink);
 }
-:is(.pill-button, .round-control, .ambient-toggle, .header-plan, .menu-toggle):focus-visible { border-radius: 999px; }
+:is(.pill-button, .round-control, .back-to-top, .header-plan, .menu-toggle):focus-visible { border-radius: 999px; }
 .destination-choice[aria-pressed="true"]:focus-visible { background: var(--focus-surface); color: var(--ink); }
 
 @media (forced-colors: active) {
@@ -1212,7 +1221,6 @@ body:has(.trip-picker-dialog[open]) { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ambient-toggle { display: none; }
   *,
   *::before,
   *::after {

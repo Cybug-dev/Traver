@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useReducedMotion, useScroll, useTransform } from "motion/react";
 import * as motion from "motion/react-m";
+import { tamberma } from "../../data/destinations";
 import { photoReveal, revealEase, revealViewport } from "../../lib/sectionMotion";
 
 const journalReveal = photoReveal("left");
@@ -21,20 +22,12 @@ export default function AboutSection() {
       >
         <div aria-hidden="true" className="journal-orbit" />
         <motion.figure className="journal-plate" variants={journalReveal.frame}>
-          <motion.img alt="Tamberma Restaurant & Bar entrance in Victoria Island" loading="lazy" src="/images/editorial/tamberma-restaurant.webp" width="720" height="1091" variants={journalReveal.photo} />
-          <figcaption>
-            <a className="underline underline-offset-2" href="https://commons.wikimedia.org/wiki/File:Tamberma_Restaurant_and_Bar_V.I.jpg" title="Photo by Bigcee007, CC BY 4.0">
-              Tamberma Restaurant &amp; Bar
-            </a>
-          </figcaption>
+          <motion.img alt={tamberma.imageAlt} loading="lazy" src={tamberma.image} width="720" height="1091" variants={journalReveal.photo} />
+          <figcaption>Tamberma Restaurant &amp; Bar</figcaption>
         </motion.figure>
         <motion.figure className="journal-print" style={reduceMotion ? {} : { y: printY }}>
           <img alt="Palm trees and beach huts at La Campagne Tropicana" loading="lazy" src="/images/editorial/la-campagne-tropicana-grounds.webp" width="1000" height="562" />
-          <figcaption>
-            <a className="underline underline-offset-2" href="https://commons.wikimedia.org/wiki/File:La_Campagne_Tropicana_Beach_Resort_003.jpg" title="Photo by Isaacayodele32, CC BY-SA 4.0">
-              La Campagne Tropicana
-            </a>
-          </figcaption>
+          <figcaption>La Campagne Tropicana</figcaption>
         </motion.figure>
       </motion.div>
 
@@ -45,9 +38,9 @@ export default function AboutSection() {
         viewport={revealViewport}
         transition={{ duration: reduceMotion ? 0 : 1.42, ease: revealEase }}
       >
-        <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> Outings with Wakaday</p>
-        <h2 className="editorial-title" id="about-heading">Outings for <em>real life.</em></h2>
-        <p>Choosing where to go is easier when you know who’s coming, what you can spend, and how you’ll get there. Start with an occasion in Lagos, whether it’s a date, a family day out, or time with friends.</p>
+        <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> About Wakaday</p>
+        <h2 className="editorial-title" id="about-heading">From “where?” <em>to “let’s go.”</em></h2>
+        <p>Everyone wants to go out. Picking a place and figuring out what it’ll cost can take all week. Wakaday gives you ideas for real places in Lagos and somewhere to put the plan together.</p>
         <a className="text-link" href="#features">See how Wakaday works <span aria-hidden="true" className="diagonal-arrow" /></a>
       </motion.div>
     </section>

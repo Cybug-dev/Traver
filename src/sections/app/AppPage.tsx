@@ -86,7 +86,6 @@ function AppHome({ navigate }: { navigate: (href: string) => void }) {
           <p>La Campagne Tropicana Beach Resort</p>
           <a className="pill-button accent-button" href={exploreUrl({ q: "La Campagne Tropicana" })}>Find this place <AppIcon name="arrow" /></a>
         </div>
-        <a className="app-feature-credit" href="https://commons.wikimedia.org/wiki/File:La_Campagne_Tropicana_Beach_Resort_002.jpg">Photo by Isaacayodele32</a>
       </section>
       <LagosPicks />
     </>

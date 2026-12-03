@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { domAnimation, LazyMotion } from "motion/react";
+import { domAnimation, LazyMotion, useReducedMotion } from "motion/react";
 import Navbar from "./components/navigation/Navbar";
 import BrandLink from "./components/branding/BrandLink";
 import TripSearchForm from "./components/search/TripSearchForm";
 import AboutSection from "./sections/about/AboutSection";
+import DecemberSection from "./sections/DecemberSection";
 import DestinationsSection from "./sections/destinations/DestinationsSection";
 import HeroSection from "./sections/hero/HeroSection";
-import { FeaturesSection, FieldNotesSection } from "./sections/TravelSections";
+import { FAQSection, FeaturesSection, FieldNotesSection } from "./sections/TravelSections";
 import TravelerStoriesSection from "./sections/TravelerStoriesSection";
 
 import { destinations } from "./data/destinations";
@@ -37,13 +38,39 @@ export default function App() {
   return <LandingPage />;
 }
 
+function BackToTop() {
+  const [visible, setVisible] = useState(false);
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const hero = document.getElementById("home");
+    if (!hero) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry) setVisible(!entry.isIntersecting);
+    });
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <button aria-label="Back to top" className="back-to-top" onClick={() => {
+      document.getElementById("main-content")?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" });
+    }} type="button">
+      <span aria-hidden="true">↑</span>
+    </button>
+  );
+}
+
 function LandingPage() {
   const [location, setLocation] = useState(() => {
     const place = new URLSearchParams(window.location.search).get("destination");
     return destinations.find(({ id }) => id === place)?.name ?? "";
   });
   const [activeDestination, setActiveDestination] = useState(0);
-  const [ambientPaused, setAmbientPaused] = useState(false);
 
   useEffect(() => {
     const target = window.location.hash.slice(1);
@@ -54,19 +81,21 @@ function LandingPage() {
     <LazyMotion features={domAnimation} strict>
       <a className="skip-link" href="#main-content">Skip to content</a>
       <Navbar />
-      <main data-ambient-paused={ambientPaused} id="main-content" tabIndex={-1}>
+      <main id="main-content" tabIndex={-1}>
         <HeroSection />
         <TripSearchForm location={location} onLocationChange={setLocation} />
         <AboutSection />
         <FeaturesSection />
         <DestinationsSection activeIndex={activeDestination} onPlan={setLocation} onSelect={setActiveDestination} />
+        <DecemberSection />
         <FieldNotesSection />
         <TravelerStoriesSection />
+        <FAQSection />
         <section aria-labelledby="closing-heading" className="closing-section">
           <div aria-hidden="true" className="closing-sun" />
           <div className="page-shell closing-content">
-            <h2 className="editorial-title" id="closing-heading">Your next story <em>starts outside.</em></h2>
-            <a href="#trip-search" className="pill-button dark-button">Start planning <span aria-hidden="true" className="diagonal-arrow" /></a>
+            <h2 className="editorial-title" id="closing-heading">So, where are <em>we going?</em></h2>
+            <a href="/app/plan" className="pill-button dark-button">Plan a day out <span aria-hidden="true" className="diagonal-arrow" /></a>
           </div>
         </section>
       </main>
@@ -74,27 +103,15 @@ function LandingPage() {
         <div className="page-shell footer-layout">
           <BrandLink href="#home" />
           <nav aria-label="Footer">
-            <a href="#about">The journal</a>
-            <a href="#destinations">Destinations</a>
-            <a href="#field-notes">Field notes</a>
-            <a href="/stories">Traveler stories</a>
-            <a href="#trip-search">Plan a trip</a>
-            <a href="/login">Sign in</a>
-            <a href="/signup">Sign up</a>
+            <a href="#about">About</a>
+            <a href="#destinations">Lagos picks</a>
+            <a href="/stories">Lagos stories</a>
+            <a href="#faq">FAQs</a>
+            <a href="/photo-credits.html">Credits</a>
           </nav>
-          <div className="footer-actions">
-            <button
-              aria-pressed={ambientPaused}
-              className="ambient-toggle"
-              onClick={() => setAmbientPaused((paused) => !paused)}
-              type="button"
-            >
-              Pause motion
-            </button>
-            <a className="footer-top" href="#home">Back to top <span aria-hidden="true">↑</span></a>
-          </div>
         </div>
       </footer>
+      <BackToTop />
     </LazyMotion>
   );
 }

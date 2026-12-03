@@ -10,15 +10,17 @@
 
 ### Photo credits
 
-- Hero, La Campagne Tropicana Beach Resort: [Isaacayodele32, aerial beach view](https://commons.wikimedia.org/wiki/File:La_Campagne_Tropicana_Beach_Resort_002.jpg), November 2024. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-- Hero, Terra Kulture Hall: [Cameron Edy, U.S. Navy, audience dancing at a live performance](https://commons.wikimedia.org/wiki/File:230128-N-DK722-2016_-_NAVEUR-NAVAF_Band_performs_at_Terra_Kulture_Hall_in_Lagos.jpg), January 2023. U.S. public domain.
-- Hero, Johnson Jakande Tinubu Park: [ReoMartins, park paths and play area](https://commons.wikimedia.org/wiki/File:Johnson_Jakande_Tinubu_Park_34.jpg), January 2022. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-- About, Tamberma Restaurant & Bar: [Bigcee007, Victoria Island entrance](https://commons.wikimedia.org/wiki/File:Tamberma_Restaurant_and_Bar_V.I.jpg), November 2025. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- About, La Campagne Tropicana Beach Resort: [Isaacayodele32, grounds and palm trees](https://commons.wikimedia.org/wiki/File:La_Campagne_Tropicana_Beach_Resort_003.jpg), November 2024. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-- The Hero and About files are optimized as WebP and cropped to fit their frames. The derivative image files retain their respective licenses.
-- Field Notes and destination imagery: [Aminu Fahd, Lagos cityscape at sunset](https://www.pexels.com/photo/38784175/) for Field Notes, and [Marek Piwnicki, Torres del Paine at sunset](https://www.pexels.com/photo/27852901/) for the Patagonia guide.
-- Earlier homepage images: [Ben Iwara, Lagos coast](https://www.pexels.com/photo/27857468/) and [Ben Iwara, Lagos shoreline](https://www.pexels.com/photo/30493378/).
-- Pexels assets follow the [Pexels license](https://www.pexels.com/license/).
+- Active editorial image sources and licenses are listed on the [Credits page](../public/photo-credits.html), linked from the website footer. Captions describe the place or the photo.
+- Hero scenes cover Nike Art Gallery, La Campagne Tropicana, and the J. Randle Centre. How it works shows friends at a Lagos beach. The Alimosho food photos are illustrations.
+- The venue photos are optimized as WebP and cropped to fit their frames on the site. The derivative image files retain their respective licenses.
+- Earlier imagery: [Aminu Fahd, Lagos cityscape](https://www.pexels.com/photo/38784175/), [Marek Piwnicki, Torres del Paine](https://www.pexels.com/photo/27852901/), and [Ben Iwara, Lagos coast](https://www.pexels.com/photo/27857468/) and [shoreline](https://www.pexels.com/photo/30493378/). [Pexels license](https://www.pexels.com/license/).
+
+### Venue references
+
+- [J. Randle Centre for Yorùbá Culture & History](https://www.jrandlecentre.com/).
+- [Chicken Republic, Akowonjo](https://chowdeck.com/store/alimosho-1/restaurants/chicken-republic-akowonjo) and [Shawarma Republic & Grills, Shasha Road](https://bukafinder.com/vendors/shawarma-republic-and-grills).
+- [Domino’s Pizza, Egbeda](https://busybuddiesng.com/business/domino-s-pizza-lagos-egbeda) and [Kilimanjaro, Egbeda](https://chowdeck.com/store/alimosho-2/restaurants/kilimanjaro-magodoalimosho87qdw7).
+- [Johnson Jakande Tinubu Park, Lagos State Parks & Gardens Agency](https://lasparkportal.lagosstate.gov.ng/parks/johnson-jakande-tinubu-park/).
 
 ## Original reference notes
 

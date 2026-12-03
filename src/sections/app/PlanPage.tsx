@@ -213,10 +213,7 @@ export default function PlanPage({ draft, setDraft }: {
           {firstStop ? (
             <figure className="plan-review-photo" key={firstStop.image}>
               <img alt="" decoding="async" loading="lazy" src={firstStop.image} />
-              <figcaption>
-                <span>{firstStop.name}</span>
-                <a href={firstStop.credit}>Photo by {firstStop.author}</a>
-              </figcaption>
+              <figcaption>{firstStop.name}</figcaption>
             </figure>
           ) : null}
           <h3>{draft.title.trim() || "Untitled outing"}</h3>

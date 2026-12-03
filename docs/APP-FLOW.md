@@ -5,7 +5,7 @@
 
 ## 1. Product overview
 
-Wakaday helps people discover places and plan outings. The public website introduces the product. The web app starts at `/app` and is where guests browse and search for places.
+Wakaday helps people find real places in Lagos and plan days out. The public website introduces the product with venue guides, sample outings, practical tips, and FAQs. The web app starts at `/app` and is where guests explore and plan.
 
 ### Guest web app
 
@@ -23,16 +23,16 @@ The supplied screenshot is the visual and structural reference for the landing p
 
 ## 2. Current scope
 
-Build the reference landing page incrementally, in this order:
+The public website uses the existing reference layout and plain, conversational copy:
 
 1. Header / navigation
-2. Hero introduction and destination-search panel
-3. About / recommendation section
-4. Features / benefits
-5. Destination discovery and cards
-6. Customer testimonial
-7. Promotional call-to-action
-8. Footer
+2. Hero and place-and-date preview
+3. About and how Wakaday works
+4. Lagos picks and place guides
+5. Seasonal Lagos outings, with organiser details and links to venues in Explore
+6. Field Notes and Lagos stories
+7. Frequently asked questions about guest access, planning, and venue bookings
+8. Planner call to action and a footer with the main website links. A floating Back to top button appears after the hero leaves view.
 
 Implement only the component or section requested in the current task. Do not build the whole page at once.
 
@@ -49,22 +49,19 @@ Implement only the component or section requested in the current task. Do not bu
 
 These journeys describe intended direction, not a request to implement every screen immediately.
 
-### A. Discover destinations
-`Homepage → Destination cards/search → Destination details (future screen)`
+### A. Find a place
+`Homepage → Lagos picks → Place guide`
 
-- Users browse featured destinations.
-- Search/filter controls may initially use local mock data.
-- Selecting a destination can open a detail view when that screen is requested.
-- Do not invent extensive destination data or booking rules.
+- The public cards are editorial picks with venue or food photography. Live name search and filters are in Explore at `/app/explore`.
+- Featured outings include a quick bite near Shasha and Egbeda, a park day in Ikeja, and an afternoon on Lagos Island. Label sample food photos as illustrations.
+- December event suggestions come from organiser listings and expire at the end of their Lagos calendar day. The section links to Explore for venue lookup and to organisers for booking and schedules.
+- The guides and stories offer ideas for visits. Visitors confirm current venue prices, hours, and bookings directly with the venue.
 
-### B. Plan a trip
-`Homepage search panel → Enter preferences → Search results (future screen)`
+### B. Plan a day out
+`Homepage → Plan an outing → Guest planner`
 
-The reference suggests:
-- Hero search: location and travel date.
-- Destination search panel: location, person/guest count, check-in and check-out dates.
-
-The two panels may be separate visual treatments. Do not force them into one complicated booking engine. For the landing-page task, reproduce the visible controls and provide only the requested simple interaction. Ask if field meaning or behaviour is genuinely unclear.
+- The homepage’s place-and-date picker previews an outing idea. A selected editorial pick links to its guide.
+- The guest planner at `/app/plan` is where people can add multiple stops, estimate a budget, and review the outing.
 
 ### C. Booking simulation — future scope
 `Destination details → Choose trip options → Review → Confirmation`

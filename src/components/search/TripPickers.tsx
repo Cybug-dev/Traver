@@ -1,18 +1,11 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { destinations } from "../../data/destinations";
 
-const countries = new Intl.DisplayNames(["en"], { type: "region" });
 const placeSuggestions = [
-  { name: "Lagos", region: "Lagos State, Nigeria" },
-  { name: "Abuja", region: "Federal Capital Territory, Nigeria" },
-  { name: "Calabar", region: "Cross River State, Nigeria" },
-  { name: "Kano", region: "Kano State, Nigeria" },
-  { name: "Accra", region: "Ghana" },
-  { name: "Nairobi", region: "Kenya" },
   ...destinations.map(({ name, region }) => ({ name, region })),
-  ...["NG", "GH", "KE", "ZA", "CL", "BR", "US", "CA", "GB", "FR", "IT", "PT", "JP", "TH", "NZ", "TR", "MV"].map(
-    (code) => ({ name: countries.of(code) ?? code, region: "Country" }),
-  ),
+  { name: "Ikeja", region: "Lagos" },
+  { name: "Lekki", region: "Lagos" },
+  { name: "Victoria Island", region: "Lagos" },
 ];
 
 function normalizeSearch(value: string) {
@@ -66,7 +59,7 @@ export function DestinationPicker({ onSelect }: { onSelect: (name: string) => vo
   return (
     <>
       <input
-        aria-label="Search cities or countries"
+        aria-label="Search for a place"
         autoComplete="off"
         className="picker-search"
         data-picker-focus
@@ -80,11 +73,11 @@ export function DestinationPicker({ onSelect }: { onSelect: (name: string) => vo
           else if (matches.length === 1 && matches[0]) onSelect(matches[0].name);
           else if (customPlace) onSelect(customPlace);
         }}
-        placeholder="Search cities or countries"
+        placeholder="Try Nike Art Gallery"
         type="search"
         value={query}
       />
-      <p className="picker-list-label">{search ? "Search results" : "Suggested destinations"}</p>
+      <p className="picker-list-label">{search ? "Search results" : "Lagos suggestions"}</p>
       <ul className="picker-destinations">
         {matches.map(({ name, region }) => (
           <li key={name}>
@@ -97,7 +90,7 @@ export function DestinationPicker({ onSelect }: { onSelect: (name: string) => vo
         {canUseCustom && (
           <li>
             <button className="picker-destination" onClick={() => onSelect(customPlace)} type="button">
-              <span><strong>Use “{customPlace}”</strong><small>Custom destination</small></span>
+              <span><strong>Use “{customPlace}”</strong><small>Add your own place</small></span>
               <span aria-hidden="true" className="diagonal-arrow" />
             </button>
           </li>

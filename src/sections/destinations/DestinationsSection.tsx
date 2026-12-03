@@ -1,6 +1,6 @@
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as motion from "motion/react-m";
-import { destinations } from "../../data/destinations";
+import { featuredDestinations, type LagosDestination } from "../../data/destinations";
 import { photoReveal, revealEase, revealViewport } from "../../lib/sectionMotion";
 
 type DestinationsSectionProps = {
@@ -12,7 +12,7 @@ type DestinationsSectionProps = {
 const destinationReveal = photoReveal("left");
 
 export default function DestinationsSection({ activeIndex, onSelect, onPlan }: DestinationsSectionProps) {
-  const place = destinations[activeIndex] ?? destinations[0];
+  const place: LagosDestination = featuredDestinations[activeIndex] ?? featuredDestinations[0];
   const reduceMotion = useReducedMotion();
 
   return (
@@ -26,15 +26,15 @@ export default function DestinationsSection({ activeIndex, onSelect, onPlan }: D
           transition={{ duration: reduceMotion ? 0 : 1.38, ease: revealEase }}
         >
           <div>
-            <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> Destination guide</p>
-            <h2 className="editorial-title" id="destinations-heading">Pick a <em>horizon.</em></h2>
+            <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> Lagos picks</p>
+            <h2 className="editorial-title" id="destinations-heading">Places <em>to go.</em></h2>
           </div>
-          <p>Three places to start looking. Pick one to see what a day there could feel like.</p>
+          <p>Grab a quick bite in Alimosho, take a walk in Ikeja, or see what’s on at Freedom Park.</p>
         </motion.div>
 
         <div className="destination-layout">
-          <div aria-label="Choose a destination" className="destination-list" role="group">
-            {destinations.map((destination, index) => (
+          <div aria-label="Choose a Lagos spot" className="destination-list" role="group">
+            {featuredDestinations.map((destination, index) => (
               <button
                 aria-pressed={index === activeIndex}
                 className="destination-choice"
@@ -57,7 +57,7 @@ export default function DestinationsSection({ activeIndex, onSelect, onPlan }: D
             <motion.div className="destination-image" variants={destinationReveal.frame}>
               <AnimatePresence initial={false}>
                 <motion.img
-                  alt=""
+                  alt={place.imageAlt}
                   className="destination-photo"
                   initial={reduceMotion ? false : { clipPath: "inset(0 0 0 100%)", opacity: 0.72, x: "5%", scale: 1.12 }}
                   animate={{ clipPath: "inset(0 0 0 0%)", opacity: 1, x: "0%", scale: 1 }}
@@ -75,13 +75,16 @@ export default function DestinationsSection({ activeIndex, onSelect, onPlan }: D
                 <p className="section-kicker">{place.region}</p>
                 <h3>{place.name}</h3>
                 <p>{place.description}</p>
+                {place.photoCaption ? (
+                  <small className="text-xs">{place.photoCaption}</small>
+                ) : null}
               </div>
               <div className="destination-actions">
                 <a className="destination-guide-link" href={`/destinations/${place.id}`}>
                   Read the guide <span aria-hidden="true" className="diagonal-arrow" />
                 </a>
                 <a className="pill-button accent-button" href="#trip-search" onClick={() => onPlan(place.name)}>
-                  Plan this trip <span aria-hidden="true" className="diagonal-arrow" />
+                  Pick this place <span aria-hidden="true" className="diagonal-arrow" />
                 </a>
               </div>
             </div>

@@ -1,57 +1,79 @@
-import type { destinations } from "./destinations";
+import { chickenRepublic, freedomPark, jjtPark, nikeArtGallery, tamberma, type EditorialPhoto, type LagosDestination } from "./destinations";
 
 type TravelerStory = {
   id: string;
-  destinationId: (typeof destinations)[number]["id"];
-  region: string;
+  place: LagosDestination;
   title: string;
   summary: string;
-  image: string;
-  imageAlt: string;
   paragraphs: readonly string[];
+  photo?: EditorialPhoto;
 };
 
-export const travelerStories: readonly [TravelerStory, ...TravelerStory[]] = [
+const alimoshoFoodRun: TravelerStory = {
+  id: "a-food-run-in-alimosho",
+  place: chickenRepublic,
+  title: "A food run in Alimosho",
+  summary: "Chicken and rice, shawarma, or pizza to share. Pick a spot around Shasha and Egbeda and keep it easy.",
+  paragraphs: [
+    "For a quick catch-up or a low-key food date, try Chicken Republic on Akowonjo Road or Shawarma Republic & Grills just off Shasha Road. Share the pin so everybody goes to the same branch.",
+    "If the group wants pizza, look up Domino’s Pizza in Egbeda. Kilimanjaro Egbeda is another easy option for a meal. Check the current menu and prices, then pick whatever works for everyone.",
+  ],
+  photo: {
+    image: "/images/editorial/pizza-night.webp",
+    imageAlt: "A sliced pizza on a wooden table",
+    position: "50% 55%",
+    photoCaption: "Sample pizza",
+  },
+};
+
+const ikejaParkDay: TravelerStory = {
+  id: "a-park-day-in-ikeja",
+  place: jjtPark,
+  title: "A park day in Ikeja",
+  summary: "Meet at JJT Park, get some air, and find a bite nearby if you feel like staying out.",
+  paragraphs: [
+    "If everyone wants to catch up somewhere outdoors, meet at Johnson Jakande Tinubu Park in Ikeja. Leave room for traffic and start with a walk when everyone arrives.",
+    "Check the park rules before bringing food or making big group plans. You can always make a nearby spot your second stop for snacks or lunch.",
+  ],
+  photo: {
+    image: "/images/editorial/jjt-park-flags.webp",
+    imageAlt: "Flags around a plaza at Johnson Jakande Tinubu Park",
+    position: "50% 48%",
+  },
+};
+
+export const featuredStories = [alimoshoFoodRun, ikejaParkDay] as const;
+
+export const travelerStories: readonly TravelerStory[] = [
+  ...featuredStories,
   {
-    id: "before-the-balloons-rise",
-    destinationId: "cappadocia",
-    region: "Cappadocia, Türkiye",
-    title: "Before the balloons rise",
-    summary: "An early morning among the valleys, with time to watch the landscape change.",
-    image: "/images/hero/balloon-landscape.webp",
-    imageAlt: "A hot-air balloon lifting above the rocky landscape of Cappadocia",
+    id: "an-art-afternoon-in-lekki",
+    place: nikeArtGallery,
+    title: "An art afternoon in Lekki",
+    summary: "Start at Nike Art Gallery, then find lunch nearby if you feel like staying out.",
     paragraphs: [
-      "The first reason to go out early is the light. In Cappadocia, a valley that looked like one solid shape in the dark starts to show its layers as the sun comes over the ridge. If the balloons are flying, you can watch them lift one at a time until the sky looks much bigger than it did a minute ago.",
-      "Pick an overlook you can reach comfortably in the dark and bring something warm to wear. There is no need to chase the balloons to make the morning count. Staying in one spot gives you time to see the shadows shorten and the footpaths come into view.",
-      "Later, take those same valleys at walking pace. A trail that looked short from above can fill a morning with stops. Leave enough time to get back for lunch without having to hurry the last stretch.",
+      "If everyone’s throwing ideas into the group chat, try picking just one main stop. Nike Art Gallery is a good place to start. Give yourselves time to look around, then compare which pieces you’d put in your living room.",
+      "Once you’ve had your fill of art, find a spot to eat nearby. Pick somewhere that works for everyone’s budget and leave the rest of the afternoon open.",
     ],
   },
   {
-    id: "where-the-wind-goes",
-    destinationId: "patagonia",
-    region: "Patagonia, Chile",
-    title: "Where the wind goes",
-    summary: "A lakeside walk in Patagonia with the day left open to the weather.",
-    image: "/images/editorial/patagonia.webp",
-    imageAlt: "The peaks of Torres del Paine above a blue lake at sunset",
+    id: "an-afternoon-at-freedom-park",
+    place: freedomPark,
+    title: "An afternoon at Freedom Park",
+    summary: "A Lagos Island walk, with room for a show if there’s one on.",
     paragraphs: [
-      "A lakeshore in Patagonia can set the pace for a whole day. When the clouds drop, the nearest grass and stones become the view. When the clouds lift again, the ridgeline can suddenly make the same path feel much smaller.",
-      "Pick a walk with a comfortable turnaround point and pack a layer you can reach without unpacking your bag. Check conditions with park staff before taking a longer trail. If the wind changes your plans, an extra hour near the water is still time well spent.",
-      "Give yourself a little time at the end to look back at the route. What looked like a short bend in the shore may be the part you remember most clearly.",
+      "Set a time to meet at Freedom Park and give yourself room for the drive. Once you’re in, take a walk through the gardens and see what catches your eye.",
+      "If you’re going for a show, check the event time and ticket details first. On a quieter day, a walk and a bite nearby can be the whole plan.",
     ],
   },
   {
-    id: "a-day-without-a-clock",
-    destinationId: "maldives",
-    region: "Maldives",
-    title: "A day without a clock",
-    summary: "A quieter island itinerary, starting with the simple pleasure of getting to the water.",
-    image: "/images/hero/overwater-boardwalk.webp",
-    imageAlt: "A boardwalk stretching between overwater bungalows in the Maldives",
+    id: "dinner-on-victoria-island",
+    place: tamberma,
+    title: "Dinner on Victoria Island",
+    summary: "A simple plan for a catch-up dinner where everyone knows what to expect.",
     paragraphs: [
-      "Start by finding a good place to get to the water. Ask locally about safe swimming and snorkeling conditions, then give yourself a stretch of time with no onward plans. A short walk to the jetty and a long lunch can be enough to anchor the day.",
-      "Leave a different kind of room in the schedule on arrival day. Boats and flights can make an island transfer longer than it looks on a map. Confirm the route with your accommodation and save the things you most want to do for a day when you are already there.",
-      "When the light changes, take one more walk along the same shore. The view you passed in a hurry in the morning may be just where you want to end the day.",
+      "Start with the headcount. Once you know who’s coming, share the menu and agree on roughly what everyone’s comfortable spending. Leave room for drinks, rides, and anything you might order for the table.",
+      "Check with Tamberma about a table, drop the map pin in the group chat, and settle on a time that gives everyone a chance to get there.",
     ],
   },
 ];

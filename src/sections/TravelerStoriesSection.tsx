@@ -1,10 +1,11 @@
 import { useReducedMotion } from "motion/react";
 import * as motion from "motion/react-m";
-import { travelerStories } from "../data/travelerStories";
+import { featuredStories } from "../data/travelerStories";
 import { photoReveal, revealEase, revealViewport } from "../lib/sectionMotion";
 
 const storyReveal = photoReveal("left");
-const [featured, ...moreStories] = travelerStories;
+const [featured, ...moreStories] = featuredStories;
+const featuredPhoto = featured.photo ?? featured.place;
 
 export default function TravelerStoriesSection() {
   const reduceMotion = useReducedMotion();
@@ -20,8 +21,8 @@ export default function TravelerStoriesSection() {
           whileInView={{ opacity: 1, y: 0 }}
         >
           <div>
-            <p className="section-kicker"><span aria-hidden="true" className="signal-dot" /> Traveler stories</p>
-            <h2 className="editorial-title" id="stories-heading">The days <em>you keep.</em></h2>
+            <p className="section-kicker"><span aria-hidden="true" className="signal-dot" /> Lagos stories</p>
+            <h2 className="editorial-title" id="stories-heading">Plans you <em>can borrow.</em></h2>
           </div>
           <a className="stories-index-link" href="/stories">All stories <span aria-hidden="true" className="diagonal-arrow" /></a>
         </motion.div>
@@ -30,13 +31,16 @@ export default function TravelerStoriesSection() {
           <article className="story-feature">
             <motion.div initial={reduceMotion ? false : "hidden"} viewport={revealViewport} whileInView="visible">
               <motion.div className="story-feature-image" variants={storyReveal.frame}>
-                <motion.img alt={featured.imageAlt} loading="lazy" src={featured.image} variants={storyReveal.photo} />
+                <motion.img alt={featuredPhoto.imageAlt} loading="lazy" src={featuredPhoto.image} variants={storyReveal.photo} />
               </motion.div>
             </motion.div>
             <div className="story-feature-copy">
-              <p className="section-kicker">{featured.region}</p>
+              <p className="section-kicker">{featured.place.region}</p>
               <h3>{featured.title}</h3>
               <p>{featured.summary}</p>
+              {featuredPhoto.photoCaption ? (
+                <small className="mb-3 block text-xs">{featuredPhoto.photoCaption}</small>
+              ) : null}
               <a className="pill-button accent-button" href={`/stories/${featured.id}`}>
                 Read the story <span aria-hidden="true" className="diagonal-arrow" />
               </a>
@@ -54,9 +58,9 @@ export default function TravelerStoriesSection() {
                 whileInView={{ opacity: 1, y: 0 }}
               >
                 <a href={`/stories/${story.id}`}>
-                  <img alt="" loading="lazy" src={story.image} />
+                  <img alt="" loading="lazy" src={story.photo?.image ?? story.place.image} />
                   <div>
-                    <p className="section-kicker">{story.region}</p>
+                    <p className="section-kicker">{story.place.region}</p>
                     <h3>{story.title}</h3>
                   </div>
                   <span aria-hidden="true" className="diagonal-arrow" />
