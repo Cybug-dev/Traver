@@ -193,8 +193,8 @@ export default function AppPage({ path }: { path: string }) {
   }
 
   function planVisit(stop: PlanStop) {
-    const { occasion } = readExploreFilters(route.search);
-    const planOccasion = discoveryOccasions.find(({ id }) => id === occasion)?.planLabel;
+    const { occasion, customOccasion } = readExploreFilters(route.search);
+    const planOccasion = occasion === "custom" ? customOccasion : discoveryOccasions.find(({ id }) => id === occasion)?.planLabel;
     setPlan((current) => addPlanStop(!current.occasion && planOccasion ? { ...current, occasion: planOccasion } : current, stop));
     navigate("/app/plan");
     setSelectedPlanStop(stopKey(stop));

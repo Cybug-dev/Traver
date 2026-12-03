@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { homeCollections, homePicks } from "../../data/mockPlaces";
 import { BrowseCategories, PlaceAttribution, PlaceCard, PlanShortcuts } from "../explore/DiscoveryCards";
-import { discoveryOccasions, exploreAreaLabel, exploreResultsId, exploreUrl, readExploreFilters, type DiscoveryOccasion, type ExploreArea } from "../explore/discovery";
-import { OccasionChoices, OutingFilters } from "../explore/OutingFinder";
+import { discoveryOccasions, exploreAreaLabel, exploreResultsId, exploreUrl, readExploreFilters, type ExploreArea, type OccasionChoice } from "../explore/discovery";
+import { CustomOccasionInput, OccasionChoices, OutingFilters } from "../explore/OutingFinder";
 import { placesUrl, usePlaceRequest, type PlaceResults } from "../explore/places";
 import AppIcon from "./AppIcon";
 import { formatArea, nearbyFilters, type Coordinates, type Preferences } from "./preferences";
@@ -29,12 +29,14 @@ export default function Dashboard({ navigate, preferences, coordinates, onEditPr
     const savedSearch = window.history.state?.outingSearch;
     return typeof savedSearch === "string" ? readExploreFilters(savedSearch) : null;
   });
-  const [chosenOccasion, setOccasion] = useState<DiscoveryOccasion | "" | null>(restoredFilters?.occasion ?? null);
+  const [chosenOccasion, setOccasion] = useState<OccasionChoice | null>(restoredFilters?.occasion ?? null);
   const occasion = chosenOccasion ?? discoveryOccasions.find(({ id }) => id === preferences.occasion)?.id ?? "";
+  const [customOccasion, setCustomOccasion] = useState(restoredFilters?.customOccasion ?? "");
   const [chosenArea, setChosenArea] = useState<ExploreArea | null>(restoredFilters);
   const [areaPickerOpen, setAreaPickerOpen] = useState(false);
   const areaTrigger = useRef<HTMLButtonElement>(null);
   const outingArea = chosenArea ?? { state, area: city, near: preferences.location === "device" && coordinates !== null };
+  const outingFilters = { ...outingArea, occasion, customOccasion };
 
   return (
     <div className="app-home">
@@ -44,12 +46,14 @@ export default function Dashboard({ navigate, preferences, coordinates, onEditPr
       </header>
       <form className="outing-finder" onSubmit={(event) => {
         event.preventDefault();
-        const href = exploreUrl({ ...outingArea, occasion });
+        if (occasion === "custom" && !customOccasion.trim()) return;
+        const href = exploreUrl(outingFilters);
         const outingSearch = new URL(href, window.location.href).search;
         window.history.replaceState({ ...window.history.state, outingSearch }, "");
         navigate(`${href}#${exploreResultsId}`);
       }}>
         <OccasionChoices onChange={setOccasion} value={occasion} />
+        {occasion === "custom" ? <CustomOccasionInput onChange={setCustomOccasion} value={customOccasion} /> : null}
         <div className="outing-finder-actions">
           <button aria-expanded={areaPickerOpen} aria-haspopup="dialog" className="outing-area-button" onClick={() => setAreaPickerOpen(true)} ref={areaTrigger} type="button">
             <AppIcon name="pin" /><span><strong>Choose an area</strong><span>{exploreAreaLabel(outingArea)}</span></span>
@@ -96,7 +100,7 @@ export default function Dashboard({ navigate, preferences, coordinates, onEditPr
         )}
       </section>
       <PlanShortcuts exploreHref={exploreUrl({ state, area: city })} onChooseArea={onEditPreferences} />
-      <BrowseCategories filters={outingArea} />
+      <BrowseCategories filters={outingFilters} />
       {homeCollections.map(({ id, title, description, places }) => (
         <section aria-labelledby={`collection-${id}`} className="app-block home-collection" data-collection={id} key={id}>
           <div>

@@ -109,7 +109,7 @@ export function guideOccasionNote(id: string, occasion: DiscoveryOccasion | "") 
   return occasion ? occasionGuides[occasion].find(({ place }) => place.id === id)?.note ?? "" : "";
 }
 
-export function findMockPlaces({ q, state, area, category, occasion = "", near = false }: Pick<ExploreFilters, "q" | "state" | "area" | "category"> & Partial<Pick<ExploreFilters, "occasion" | "near">>) {
+export function findMockPlaces({ q, state, area, category, occasion = "", near = false }: Pick<ExploreFilters, "q" | "state" | "area" | "category"> & { occasion?: DiscoveryOccasion | ""; near?: boolean }) {
   if (near || (state && state !== "Lagos")) return [];
   return (occasion ? occasionGuides[occasion].map(({ place }) => place) : mockPlaces).filter((place) => {
     const text = [place.name, place.aliases, place.address, place.category].join(" ").toLowerCase();

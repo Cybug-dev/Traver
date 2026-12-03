@@ -1,22 +1,52 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { StatePicker } from "../../components/search/TripPickers";
 import AppIcon from "../app/AppIcon";
-import { categories, discoveryOccasions, exploreAreaLabel, type DiscoveryOccasion, type ExploreArea } from "./discovery";
+import { categories, customOccasionLimit, discoveryOccasions, exploreAreaLabel, type ExploreArea, type OccasionChoice } from "./discovery";
+
+const occasionOptions = [...discoveryOccasions, { id: "custom", label: "+ Something else" }] as const;
+
+function revealOccasion(track: HTMLDivElement, chip: HTMLLabelElement) {
+  const visible = track.getBoundingClientRect();
+  const bounds = chip.getBoundingClientRect();
+  if (bounds.left < visible.left) track.scrollLeft += bounds.left - visible.left;
+  else if (bounds.right > visible.right) track.scrollLeft += bounds.right - visible.right;
+}
 
 export function OccasionChoices({ value, onChange }: {
-  value: DiscoveryOccasion | "";
-  onChange: (occasion: DiscoveryOccasion | "") => void;
+  value: OccasionChoice;
+  onChange: (occasion: OccasionChoice) => void;
 }) {
+  const track = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const selected = track.current?.querySelector("input:checked")?.closest("label");
+    if (track.current && selected) revealOccasion(track.current, selected);
+  }, [value]);
+
   return (
     <fieldset className="outing-occasions">
-      <legend>What are you planning?</legend>
-      {discoveryOccasions.map(({ id, label }) => (
-        <label key={id}>
-          <input checked={value === id} className="sr-only" name="occasion" onChange={() => onChange(id)} type="radio" value={id} />
-          <span>{label}</span>
-        </label>
-      ))}
+      <legend>{value === "custom" ? "Occasion" : "What are you planning?"}</legend>
+      <div className="outing-occasion-track" onFocus={(event) => {
+        const chip = event.target.closest("label");
+        if (chip) revealOccasion(event.currentTarget, chip);
+      }} ref={track}>
+        {occasionOptions.map(({ id, label }) => (
+          <label key={id}>
+            <input checked={value === id} className="sr-only" name="occasion" onChange={() => onChange(id)} type="radio" value={id} />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
     </fieldset>
+  );
+}
+
+export function CustomOccasionInput({ value, onChange }: { value: string; onChange: (description: string) => void }) {
+  return (
+    <label className="outing-custom-input">
+      <span>What are you planning?</span>
+      <input maxLength={customOccasionLimit} onChange={(event) => onChange(event.target.value)} pattern={".*\\S.*"} placeholder="e.g. Graduation dinner" required value={value} />
+    </label>
   );
 }
 
