@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "r
 import BrandLink from "../../components/branding/BrandLink";
 import Dashboard from "./Dashboard";
 import ExplorePage from "../explore/ExplorePage";
-import { discoveryOccasions, readExploreFilters } from "../explore/discovery";
+import { discoveryOccasions, exploreResultsId, readExploreFilters } from "../explore/discovery";
 import AppIcon from "./AppIcon";
 import PlanPage from "./PlanPage";
 import PreferenceSetup from "./PreferenceSetup";
@@ -97,6 +97,8 @@ export default function AppPage({ path }: { path: string }) {
   const [tooltipDismissed, setTooltipDismissed] = useState(false);
   const saved = useSavedPlaces();
   const content = useRef<HTMLElement>(null);
+  const scrollToResultsOnArrival = useRef(false);
+  const lastFocusedRoute = useRef<typeof route | null>(null);
   const isOnboarding = preferences === null;
   const isExplore = route.path === "/app/explore" || route.path.startsWith("/app/explore/");
   const isPlan = route.path === "/app/plan";
@@ -134,12 +136,17 @@ export default function AppPage({ path }: { path: string }) {
     if (!isGuest || !content.current) return;
     const target = route.hash ? document.getElementById(route.hash.slice(1)) : null;
     if (target && content.current.contains(target)) {
-      target.scrollIntoView({ block: "center", behavior: "instant" });
+      if (lastFocusedRoute.current === route) return;
+      lastFocusedRoute.current = route;
+      const isResults = target.id === exploreResultsId;
+      const animate = isResults && scrollToResultsOnArrival.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: isResults ? "start" : "center", behavior: animate ? "smooth" : "instant" });
     } else if (!content.current.contains(document.activeElement)) {
       content.current.focus({ preventScroll: true });
     }
-  }, [isGuest, isOnboarding, route.path, route.search, route.hash]);
+    scrollToResultsOnArrival.current = false;
+  }, [isGuest, isOnboarding, route]);
 
   useEffect(() => {
     function onPopState() {
@@ -164,9 +171,12 @@ export default function AppPage({ path }: { path: string }) {
   function navigate(href: string) {
     const url = new URL(href, window.location.href);
     if (url.href === window.location.href) return;
+    scrollToResultsOnArrival.current = url.pathname === "/app/explore" && url.hash === `#${exploreResultsId}`;
     window.history.pushState(null, "", url);
-    content.current?.scrollTo({ top: 0, behavior: "instant" });
-    window.scrollTo({ top: 0, behavior: "instant" });
+    if (route.path !== "/app/explore" || url.pathname !== route.path) {
+      content.current?.scrollTo({ top: 0, behavior: "instant" });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
     setSelectedPlanStop(null);
     setRoute({ path: url.pathname, search: url.search, hash: url.hash });
   }
@@ -255,7 +265,7 @@ export default function AppPage({ path }: { path: string }) {
       <main className="app-content" id="app-content" ref={content} tabIndex={-1}>
         <div className="app-screen" key={route.path}>
           {isExplore ? (
-            <ExplorePage coordinates={coordinates} key={route.search} navigate={navigate} onLocate={locateForDiscovery} onPlanVisit={planVisit} placeId={placeId} saved={saved} search={route.search} />
+            <ExplorePage coordinates={coordinates} navigate={navigate} onLocate={locateForDiscovery} onPlanVisit={planVisit} placeId={placeId} saved={saved} search={route.search} />
           ) : isPlan ? <PlanPage draft={plan} selectedStopKey={selectedPlanStop} setDraft={setPlan} skipIntroTour={Boolean(handoff || selectedPlanStop) || route.hash === "#plan-date"} />
             : isSaved ? <SavedPage saved={saved} search={route.search} />
             : <Dashboard coordinates={coordinates} navigate={navigate} onEditPreferences={() => setEditingPreferences(true)} onLocate={locateForDiscovery} preferences={preferences} saved={saved} />}

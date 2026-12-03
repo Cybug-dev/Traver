@@ -3,15 +3,14 @@ import { StatePicker } from "../../components/search/TripPickers";
 import AppIcon from "../app/AppIcon";
 import { categories, discoveryOccasions, exploreAreaLabel, type DiscoveryOccasion, type ExploreArea } from "./discovery";
 
-export function OccasionChoices({ value, onChange, includeAny = false }: {
+export function OccasionChoices({ value, onChange }: {
   value: DiscoveryOccasion | "";
   onChange: (occasion: DiscoveryOccasion | "") => void;
-  includeAny?: boolean;
 }) {
   return (
     <fieldset className="outing-occasions">
       <legend>What are you planning?</legend>
-      {(includeAny ? [{ id: "", label: "Any occasion" } as const, ...discoveryOccasions] : discoveryOccasions).map(({ id, label }) => (
+      {discoveryOccasions.map(({ id, label }) => (
         <label key={id}>
           <input checked={value === id} className="sr-only" name="occasion" onChange={() => onChange(id)} type="radio" value={id} />
           <span>{label}</span>

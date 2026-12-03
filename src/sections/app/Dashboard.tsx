@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { homeCollections, homePicks } from "../../data/mockPlaces";
 import { BrowseCategories, PlaceAttribution, PlaceCard, PlanShortcuts } from "../explore/DiscoveryCards";
-import { discoveryOccasions, exploreAreaLabel, exploreUrl, type DiscoveryOccasion, type ExploreArea } from "../explore/discovery";
+import { discoveryOccasions, exploreAreaLabel, exploreResultsId, exploreUrl, readExploreFilters, type DiscoveryOccasion, type ExploreArea } from "../explore/discovery";
 import { OccasionChoices, OutingFilters } from "../explore/OutingFinder";
 import { placesUrl, usePlaceRequest, type PlaceResults } from "../explore/places";
 import AppIcon from "./AppIcon";
@@ -25,9 +25,13 @@ export default function Dashboard({ navigate, preferences, coordinates, onEditPr
   const area = formatArea(preferences) || (coordinates ? "Device location" : "");
   const livePlaces = result.data?.places ?? [];
   const showingLive = livePlaces.length > 0;
-  const [chosenOccasion, setOccasion] = useState<DiscoveryOccasion | "" | null>(null);
+  const [restoredFilters] = useState(() => {
+    const savedSearch = window.history.state?.outingSearch;
+    return typeof savedSearch === "string" ? readExploreFilters(savedSearch) : null;
+  });
+  const [chosenOccasion, setOccasion] = useState<DiscoveryOccasion | "" | null>(restoredFilters?.occasion ?? null);
   const occasion = chosenOccasion ?? discoveryOccasions.find(({ id }) => id === preferences.occasion)?.id ?? "";
-  const [chosenArea, setChosenArea] = useState<ExploreArea | null>(null);
+  const [chosenArea, setChosenArea] = useState<ExploreArea | null>(restoredFilters);
   const [areaPickerOpen, setAreaPickerOpen] = useState(false);
   const areaTrigger = useRef<HTMLButtonElement>(null);
   const outingArea = chosenArea ?? { state, area: city, near: preferences.location === "device" && coordinates !== null };
@@ -40,7 +44,10 @@ export default function Dashboard({ navigate, preferences, coordinates, onEditPr
       </header>
       <form className="outing-finder" onSubmit={(event) => {
         event.preventDefault();
-        navigate(exploreUrl({ ...outingArea, occasion }));
+        const href = exploreUrl({ ...outingArea, occasion });
+        const outingSearch = new URL(href, window.location.href).search;
+        window.history.replaceState({ ...window.history.state, outingSearch }, "");
+        navigate(`${href}#${exploreResultsId}`);
       }}>
         <OccasionChoices onChange={setOccasion} value={occasion} />
         <div className="outing-finder-actions">

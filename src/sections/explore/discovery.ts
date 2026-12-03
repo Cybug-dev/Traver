@@ -1,6 +1,8 @@
 import { randleCentre } from "../../data/destinations";
 import { isNigeriaState, type NigeriaState } from "../../data/nigeria";
 
+export const exploreResultsId = "explore-results-title";
+
 export const categories = [
   { id: "restaurant", label: "Restaurants" },
   { id: "cafe", label: "Cafés" },
@@ -14,7 +16,7 @@ export const discoveryOccasions = [
   { id: "date", label: "Date night", planLabel: "Date" },
   { id: "picnic", label: "Picnic", planLabel: "Picnic" },
   { id: "family", label: "Family day", planLabel: "Family day" },
-  { id: "hangout", label: "Hangout with friends", planLabel: "Hangout" },
+  { id: "hangout", label: "Hangout", planLabel: "Hangout" },
   { id: "birthday", label: "Birthday", planLabel: "Birthday" },
   { id: "solo", label: "Solo day", planLabel: "Solo day" },
 ] as const;
