@@ -1,5 +1,6 @@
 import { useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { editorialPicks } from "../explore/discovery";
+import { PlaceAttribution } from "../explore/DiscoveryCards";
 import AppIcon from "./AppIcon";
 import { addPlanStop, formatBudgetRange, formatPlanTime, occasions, stopDirectionsUrl, stopKey, summarizeBudget, type PlanDraft, type PlanStop } from "./plan";
 import PlanBudget from "./PlanBudget";
@@ -29,11 +30,12 @@ function DirectionsLink({ stop }: { stop: PlanStop }) {
   );
 }
 
-export default function PlanPage({ draft, setDraft }: {
+export default function PlanPage({ draft, setDraft, startAtDate }: {
   draft: PlanDraft;
   setDraft: Dispatch<SetStateAction<PlanDraft>>;
+  startAtDate: boolean;
 }) {
-  const [tourStep, setTourStep] = useState(firstStep);
+  const [tourStep, setTourStep] = useState(() => startAtDate ? null : firstStep());
   const [newStop, setNewStop] = useState("");
   const [newTask, setNewTask] = useState("");
 
@@ -125,7 +127,7 @@ export default function PlanPage({ draft, setDraft }: {
           <section aria-labelledby="plan-stops" className="plan-card">
             <div className="plan-section-header">
               <h2 className="app-section-title" id="plan-stops" tabIndex={-1}>Places to go</h2>
-              <a className="plan-link" href="/app/explore">Explore Lagos <AppIcon name="arrow" /></a>
+              <a className="plan-link" href="/app/explore">Explore Nigeria <AppIcon name="arrow" /></a>
             </div>
             {tourAt(1)}
             {draft.stops.length ? (
@@ -145,7 +147,8 @@ export default function PlanPage({ draft, setDraft }: {
                 ))}
               </ol>
             ) : <p className="plan-muted">Pick a suggestion or add a place to get directions.</p>}
-            {draft.stops.some((stop) => stop.placeId) ? <img alt="Google Maps" className="explore-attribution" src="/google-maps-attribution.svg" /> : null}
+            {draft.stops.some((stop) => stop.source === "geoapify") ? <PlaceAttribution /> : null}
+            {draft.stops.some((stop) => stop.placeId && stop.source !== "geoapify") ? <img alt="Google Maps" className="explore-attribution" src="/google-maps-attribution.svg" /> : null}
             <div aria-label="Suggested places" className="plan-options" role="group">
               {editorialPicks.map(({ name, area }) => (
                 <button aria-label={`Add ${name}`} className="plan-option" disabled={hasStop(name)} key={name} onClick={() => setDraft((current) => addPlanStop(current, { name, area }))} type="button">

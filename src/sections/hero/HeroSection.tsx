@@ -73,7 +73,7 @@ export default function HeroSection() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0 : 1.04, ease: revealEase }}
           >
-            <span className="signal-dot" aria-hidden="true" /> Outings in Lagos
+            <span className="signal-dot" aria-hidden="true" /> Outings across Nigeria
           </motion.p>
           <h1 className="hero-headline" id="hero-heading">
             <span className="headline-mask">
@@ -93,7 +93,7 @@ export default function HeroSection() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0 : 1.38, delay: reduceMotion ? 0 : 0.52, ease: revealEase }}
           >
-            <p>Looking for somewhere to go in Lagos? Find a spot for a date, a family day out, or a hangout with friends, then sort out the details.</p>
+            <p>Looking for somewhere to go in Nigeria? Find a spot for a date, a family day out, or a hangout with friends, then sort out the details.</p>
             <a href="/app" className="pill-button accent-button">Open Wakaday <span aria-hidden="true" className="diagonal-arrow" /></a>
           </motion.div>
         </div>

@@ -14,7 +14,7 @@ export const fieldNotesPhoto: EditorialPhoto = {
   photoCaption: "Lekki Conservation Centre",
 };
 const features = [
-  { title: "Find somewhere to go", copy: "Know the name? Search for it. Still deciding? Browse by area or see what’s around for food, art, and time outdoors.", href: "/app/explore", link: "Explore Lagos" },
+  { title: "Find somewhere to go", copy: "Know the name? Search for it. Still deciding? Browse by area or see what’s around for food, art, and time outdoors.", href: "/app/explore", link: "Explore Nigeria" },
   { title: "Put the day together", copy: "Pick your stops, add a date and time, and jot down what you need to sort out. Planning for a group? Add a headcount.", href: "/app/plan", link: "Open the planner" },
   { title: "Work out a rough budget", copy: "Put down a range for food, transport, and entry. Keep a bit of room for whatever comes up on the day.", href: "/field-notes", link: "Get a few tips" },
 ];
@@ -26,12 +26,12 @@ export const fieldNotes = [
 ];
 
 const faqs = [
-  { title: "Do I need an account?", copy: "You can open Wakaday and continue as a guest. You can explore Lagos and put together an outing right away." },
+  { title: "Do I need an account?", copy: "You can open Wakaday and continue as a guest. You can explore Nigeria and put together an outing right away." },
   { title: "Will my plan be there when I come back?", copy: "Guest plans are temporary. Refreshing or leaving the app clears your plan, so copy anything you want to keep before you go." },
   { title: "Can I book a table or buy tickets here?", copy: "Book tables and buy tickets directly from the venue. Wakaday helps you find a spot and organise the day." },
   { title: "Is the budget what I’ll actually spend?", copy: "It’s a rough estimate based on the amounts you enter. Check with the venue for current prices and leave a little room for extras." },
   { title: "How do I get directions?", copy: "Add a place in the planner, then tap Get directions next to it or in your outing summary. It opens Google Maps." },
-  { title: "What places can I browse?", copy: "Explore is focused on Lagos. You can search for places by name or browse for things like restaurants, parks, and art galleries." },
+  { title: "What places can I browse?", copy: "Search across Nigeria by name, state, or city. Browse for restaurants, parks, galleries, and more wherever places are listed." },
 ];
 
 function NoteAccordion({ items }: { items: readonly { title: string; copy: string }[] }) {

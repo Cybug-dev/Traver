@@ -567,8 +567,12 @@
   color: var(--ink);
   font-size: 1.2rem;
 }
-.picker-icon-button:hover,
-.calendar-today:hover { background: #f3e3d4; }
+.picker-icon-button:active,
+.calendar-today:active { background: #f3e3d4; }
+@media (hover: hover) and (pointer: fine) {
+  .picker-icon-button:hover,
+  .calendar-today:hover { background: #f3e3d4; }
+}
 .picker-icon-button:focus-visible,
 .calendar-today:focus-visible { background: var(--focus-surface); }
 .picker-search {
@@ -607,8 +611,12 @@
 .picker-destination small { display: block; overflow-wrap: anywhere; }
 .picker-destination strong { font-size: .875rem; }
 .picker-destination small { color: var(--muted); font-size: .75rem; }
-.picker-destination:hover,
-.calendar-day:hover { background: #f3e3d4; }
+.picker-destination:active,
+.calendar-day:active { background: #f3e3d4; }
+@media (hover: hover) and (pointer: fine) {
+  .picker-destination:hover,
+  .calendar-day:hover { background: #f3e3d4; }
+}
 .picker-destination:focus-visible,
 .calendar-day:focus-visible { background: var(--focus-surface); }
 .calendar-toolbar strong { font-size: .9375rem; text-align: center; }

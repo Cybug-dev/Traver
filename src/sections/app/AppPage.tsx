@@ -1,15 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import BrandLink from "../../components/branding/BrandLink";
-import { BrowseCategories, LagosPicks } from "../explore/DiscoveryCards";
-import { exploreUrl } from "../explore/discovery";
+import Dashboard from "./Dashboard";
 import ExplorePage from "../explore/ExplorePage";
 import AppIcon from "./AppIcon";
 import PlanPage from "./PlanPage";
+import PreferenceSetup from "./PreferenceSetup";
+import SavedPage from "./SavedPage";
 import { addPlanStop, initialPlan, type PlanStop } from "./plan";
+import { defaultPreferences, formatArea, readPreferences, requestDeviceLocation, savePreferences, type Coordinates, type Preferences } from "./preferences";
+import { useSavedPlaces } from "./savedPlaces";
 import "./app.css";
 
 const guestSessionKey = "wakaday.guestAcknowledged";
-const appPath = /^\/app(?:\/plan|\/explore(?:\/[^/]+)?)?$/;
+const appPath = /^\/app(?:\/plan|\/saved|\/explore(?:\/[^/]+)?)?$/;
 
 function readGuestSession() {
   try {
@@ -59,65 +62,57 @@ function GuestEntry({ onContinue }: { onContinue: () => void }) {
   );
 }
 
-function AppHome({ navigate }: { navigate: (href: string) => void }) {
-  return (
-    <>
-      <header className="app-intro">
-        <h1 className="editorial-title">Where to <em>today?</em></h1>
-        <p>Find a good place for your next day out in Lagos.</p>
-      </header>
-      <form action="/app/explore" className="app-search" method="get" onSubmit={(event) => {
-        event.preventDefault();
-        navigate(exploreUrl({ q: String(new FormData(event.currentTarget).get("q") ?? "").trim() }));
-      }}>
-        <label className="app-search-field">
-          <AppIcon name="search" />
-          <span className="sr-only">Find a place in Lagos</span>
-          <input maxLength={120} name="q" placeholder="Try Nike Art Gallery" type="search" />
-        </label>
-        <button aria-label="Search places" className="app-search-submit" type="submit"><AppIcon name="arrow" /></button>
-      </form>
-      <BrowseCategories />
-      <section aria-labelledby="coast-title" className="app-feature">
-        <img alt="" decoding="async" src="/images/editorial/la-campagne-tropicana-beach.webp" />
-        <div className="app-feature-content">
-          <p className="section-kicker"><AppIcon name="pin" /> Ibeju-Lekki</p>
-          <h2 id="coast-title">A day by the water.</h2>
-          <p>La Campagne Tropicana Beach Resort</p>
-          <a className="pill-button accent-button" href={exploreUrl({ q: "La Campagne Tropicana" })}>Find this place <AppIcon name="arrow" /></a>
-        </div>
-      </section>
-      <LagosPicks />
-    </>
-  );
-}
-
 export default function AppPage({ path }: { path: string }) {
   const [isGuest, setIsGuest] = useState(readGuestSession);
-  const [route, setRoute] = useState(() => ({ path, search: window.location.search }));
+  const [route, setRoute] = useState(() => ({ path, search: window.location.search, hash: window.location.hash }));
   const [plan, setPlan] = useState(initialPlan);
+  const [preferences, setPreferences] = useState(readPreferences);
+  const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
+  const [editingPreferences, setEditingPreferences] = useState(false);
+  const saved = useSavedPlaces();
   const content = useRef<HTMLElement>(null);
+  const isOnboarding = preferences === null;
   const isExplore = route.path === "/app/explore" || route.path.startsWith("/app/explore/");
   const isPlan = route.path === "/app/plan";
+  const isSaved = route.path === "/app/saved";
   const placeId = isExplore ? route.path.slice("/app/explore/".length) : "";
   const searchHref = placeId ? `/app/explore${route.search}` : "/app/explore";
+  const region = (preferences && formatArea(preferences)) || (coordinates ? "Near you" : "Nigeria");
 
   useEffect(() => {
-    if (!isGuest) document.title = "Enter Wakaday";
-    else if (!isExplore) document.title = isPlan ? "Plan an outing · Wakaday" : "Home · Wakaday";
-  }, [isGuest, isExplore, isPlan]);
+    if (isOnboarding) document.title = "Welcome · Wakaday";
+    else if (!isGuest) document.title = "Enter Wakaday";
+    else if (!isExplore) document.title = isSaved ? "Saved places · Wakaday" : isPlan ? "Plan an outing · Wakaday" : "Home · Wakaday";
+  }, [isGuest, isOnboarding, isExplore, isPlan, isSaved]);
+
+  const locationPreference = preferences?.location;
+  useEffect(() => {
+    if (!isGuest || locationPreference !== "device" || coordinates || !navigator.permissions?.query) return;
+    let active = true;
+    navigator.permissions.query({ name: "geolocation" }).then(async ({ state }) => {
+      if (!active || state !== "granted") return;
+      const position = await requestDeviceLocation();
+      if (active) setCoordinates(position);
+    }).catch(() => { /* Location can be refreshed from Preferences. */ });
+    return () => { active = false; };
+  }, [isGuest, locationPreference, coordinates]);
 
   useLayoutEffect(() => {
-    if (isGuest && content.current && !content.current.contains(document.activeElement)) {
+    if (!isGuest || !content.current) return;
+    const target = route.hash ? document.getElementById(route.hash.slice(1)) : null;
+    if (target && content.current.contains(target)) {
+      target.scrollIntoView({ block: "center", behavior: "instant" });
+      target.focus({ preventScroll: true });
+    } else if (!content.current.contains(document.activeElement)) {
       content.current.focus({ preventScroll: true });
     }
-  }, [isGuest, route.path, route.search]);
+  }, [isGuest, isOnboarding, route.path, route.search, route.hash]);
 
   useEffect(() => {
     function onPopState() {
-      const { pathname, search } = window.location;
+      const { pathname, search, hash } = window.location;
       const nextPath = pathname.replace(/\/+$/, "").replace(/^\/explore(?=\/|$)/, "/app/explore");
-      if (appPath.test(nextPath)) setRoute({ path: nextPath, search });
+      if (appPath.test(nextPath)) setRoute({ path: nextPath, search, hash });
     }
     function onPageShow(event: PageTransitionEvent) {
       if (event.persisted) setPlan(initialPlan);
@@ -132,11 +127,11 @@ export default function AppPage({ path }: { path: string }) {
 
   function navigate(href: string) {
     const url = new URL(href, window.location.href);
-    if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+    if (url.href === window.location.href) return;
     window.history.pushState(null, "", url);
     content.current?.scrollTo({ top: 0, behavior: "instant" });
     window.scrollTo({ top: 0, behavior: "instant" });
-    setRoute({ path: url.pathname, search: url.search });
+    setRoute({ path: url.pathname, search: url.search, hash: url.hash });
   }
 
   function handleAppLink(event: MouseEvent<HTMLDivElement>) {
@@ -144,7 +139,8 @@ export default function AppPage({ path }: { path: string }) {
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
     if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
     const url = new URL(link.href);
-    if (url.origin !== window.location.origin || url.hash || !appPath.test(url.pathname)) return;
+    if (url.origin !== window.location.origin || !appPath.test(url.pathname)) return;
+    if (url.hash && url.pathname === window.location.pathname && url.search === window.location.search) return;
     event.preventDefault();
     navigate(url.href);
   }
@@ -152,6 +148,12 @@ export default function AppPage({ path }: { path: string }) {
   function planVisit(stop: PlanStop) {
     setPlan((current) => addPlanStop(current, stop));
     navigate("/app/plan");
+  }
+
+  function updatePreferences(next: Preferences, location: Coordinates | null) {
+    savePreferences(next);
+    setPreferences(next);
+    setCoordinates(location);
   }
 
   function startGuestSession() {
@@ -163,6 +165,14 @@ export default function AppPage({ path }: { path: string }) {
     setIsGuest(true);
   }
 
+  if (isOnboarding) return (
+    <PreferenceSetup initial={defaultPreferences} initialCoordinates={null} onSave={(next, location) => {
+      updatePreferences(next, location);
+      window.scrollTo({ top: 0, behavior: "instant" });
+      startGuestSession();
+    }} />
+  );
+
   if (!isGuest) return <GuestEntry onContinue={startGuestSession} />;
 
   return (
@@ -171,26 +181,32 @@ export default function AppPage({ path }: { path: string }) {
       <header className="app-topbar">
         <BrandLink href="/app" />
         <div className="app-topbar-meta">
-          <span className="app-city"><AppIcon name="pin" /> Lagos, NG</span>
-          <span className="app-guest-label">Guest mode</span>
+          <span className="app-city" title={region}><AppIcon name="pin" /> <span>{region}</span></span>
+          <button aria-haspopup="dialog" aria-label="Profile and preferences" className="app-profile" onClick={() => setEditingPreferences(true)} type="button"><AppIcon name="profile" /></button>
         </div>
       </header>
       <nav aria-label="Wakaday app" className="app-navigation">
-        <div className="app-tabs" data-active={isExplore ? "explore" : isPlan ? "plan" : "home"}>
-          <a aria-current={!isExplore && !isPlan ? "page" : undefined} className="app-tab" href="/app"><AppIcon name="home" /> Home</a>
+        <div className="app-tabs" data-active={isExplore ? "explore" : isPlan ? "plan" : isSaved ? "saved" : "home"}>
+          <a aria-current={route.path === "/app" ? "page" : undefined} className="app-tab" href="/app"><AppIcon name="home" /> Home</a>
           <a aria-current={isExplore ? (placeId ? "location" : "page") : undefined} className="app-tab" href={searchHref}><AppIcon name="compass" /> Explore</a>
           <a aria-current={isPlan ? "page" : undefined} className="app-tab" href="/app/plan"><AppIcon name="calendar" /> Plan</a>
-          <button aria-label="Journal, coming soon" className="app-tab" disabled type="button"><AppIcon name="journal" /> Journal</button>
+          <a aria-current={isSaved ? "page" : undefined} className="app-tab" href="/app/saved"><AppIcon name="bookmark" /> Saved</a>
         </div>
         <a className="app-site-link" href="/">Wakaday website <AppIcon name="arrow" /></a>
       </nav>
       <main className="app-content" id="app-content" ref={content} tabIndex={-1}>
         <div className="app-screen" key={route.path}>
           {isExplore ? (
-            <ExplorePage key={route.search} navigate={navigate} onPlanVisit={planVisit} placeId={placeId} search={route.search} />
-          ) : isPlan ? <PlanPage draft={plan} setDraft={setPlan} /> : <AppHome navigate={navigate} />}
+            <ExplorePage key={route.search} navigate={navigate} onPlanVisit={planVisit} placeId={placeId} saved={saved} search={route.search} />
+          ) : isPlan ? <PlanPage draft={plan} setDraft={setPlan} startAtDate={route.hash === "#plan-date"} />
+            : isSaved ? <SavedPage saved={saved} search={route.search} />
+            : <Dashboard coordinates={coordinates} navigate={navigate} onEditPreferences={() => setEditingPreferences(true)} preferences={preferences} saved={saved} />}
         </div>
       </main>
+      <div aria-atomic="true" className="app-toast-slot" role="status">
+        {saved.notice ? <p className="app-toast"><AppIcon name="bookmark" /> {saved.notice.text}</p> : null}
+      </div>
+      {editingPreferences ? <PreferenceSetup editing initial={preferences} initialCoordinates={coordinates} onClose={() => setEditingPreferences(false)} onSave={updatePreferences} /> : null}
     </div>
   );
 }

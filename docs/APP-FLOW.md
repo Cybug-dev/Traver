@@ -1,23 +1,28 @@
 ﻿# Traver — App Flow
 
 > Purpose: Give every AI agent the product and interaction context needed to build consistently without making the user re-explain the project.
-> Project type: A public travel website and a mobile-first outing app, with Google Places discovery and preview account forms.
+> Project type: A public travel website and a mobile-first outing app, with nationwide place discovery and preview account forms.
 
 ## 1. Product overview
 
-Wakaday helps people find real places in Lagos and plan days out. The public website introduces the product with venue guides, sample outings, practical tips, and FAQs. The web app starts at `/app` and is where guests explore and plan.
+Wakaday helps people find real places across Nigeria and plan days out. The public website introduces the product with venue guides, sample outings, practical tips, and FAQs. The web app starts at `/app` and is where guests explore and plan.
 
 ### Guest web app
 
 - The website, Sign in, and Sign up all offer an entry into the guest app. Account forms still show the account preview.
-- The first app visit in a browser tab explains that guest plans and notes won’t be saved. The app records guest acknowledgment for that tab and remembers the planner tour preference in the browser.
-- Home shows categories and editorial Lagos picks. Explore lives at `/app/explore`, with optional area and category filters and results from Google Places. Place details live at `/app/explore/:id`. Older Explore links open the same app screen.
+- First-time guests see a dedicated photo welcome before the app. It explains that guest plans and notes won’t be saved and leads to three separate, skippable screens for location, interests, and occasion. The app remembers guest acknowledgment for the tab and opens the requested app page after setup.
+- Guests can choose a state and town in a searchable picker or use browser location. Edit preferences shows the detected area and offers a refresh.
+- Wakaday looks up city and state from an approximate device position with the browser-based BigDataCloud service. Only the names go into preferences storage. Coordinates remain in memory and are rounded before nearby requests. Guests can pick a state manually if location access or lookup is unavailable.
+- Home uses the chosen location, categories, and occasion for photo-led Google Places suggestions. While those suggestions are unavailable, the same carousel shows labelled sample outings from Wakaday’s Lagos guides.
+- Home has three photo collections below Browse by category, covering outdoor outings, art and culture, and food. Its planning shortcuts open the date picker’s section, place search, and area settings while keeping the guest draft in memory.
+- Explore at `/app/explore` has three swipeable Lagos guide collections and supports search by state, city, category, or name. Google Places supplies live search when configured. Matching guide cards offer sample photos and visit tips otherwise. Place details at `/app/explore/:id` have a swipeable photo gallery, address, directions, and Add to plan.
+- Saved at `/app/saved` has Wishlist and Favorites views. A heart adds the place to the wishlist and marks it as a favorite. Turning the heart off keeps the place on the wishlist. Save and remove actions show a brief confirmation. Saved IDs and favorite status stay in this browser.
 - Plan at `/app/plan` holds one guest draft in memory. Start from Plan or add a stop from Explore. Guests can pick an occasion and task suggestions, add stops, and review their outing. Refreshing or leaving the app clears the draft.
 - Each planned stop has a Get directions link in the stop list and the outing summary. Both open Google Maps in a separate tab. Use Notes for a specific meeting point.
 - On mobile, the main app content scrolls between the header and the bottom tabs. The tabs make room while a text input has focus. On desktop, the app has a fixed header and a sticky sidebar.
 - Plan shares the public site’s calendar, with a matching time sheet that accepts any minute. The time control and summary show the same 12-hour time with AM or PM.
 - Add optional NGN estimates or ranges for the whole group. Blank amounts stay unpriced, and zero marks a cost as free or unnecessary. Totals flag incomplete estimates. Groups can turn on an even split to see the estimated amount per person.
-- The first Plan visit shows an inline walkthrough with Next, Back, and Skip. The help icon starts it again. Journal remains disabled.
+- The first Plan visit shows an inline walkthrough with Next, Back, and Skip. The help icon starts it again.
 
 The supplied screenshot is the visual and structural reference for the landing page. It is not a complete product specification. Do not assume that every possible travel feature has already been defined.
 
@@ -38,7 +43,7 @@ Implement only the component or section requested in the current task. Do not bu
 
 ### Project boundaries
 
-- Use Google Places for live discovery. Keep unfinished features disabled or clearly identified as previews.
+- Use server-side Google Places for photo-led discovery, with Geoapify as a text search fallback when Google is unconfigured. Opening directions uses a Google Maps link. Keep provider keys on the server.
 - Use React state to simulate appropriate interactions.
 - No backend, database, real authentication, payments, flight inventory, or real booking integration unless the user explicitly requests it.
 - Never imply that a simulated booking, payment, account action, or search is a real transaction.

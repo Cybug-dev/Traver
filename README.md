@@ -15,11 +15,13 @@ Use `npm run build` for a production build and `npm run lint` for lint checks.
 
 ## Live place discovery
 
-Open `/explore` and try searching by name or by category and area. Search and place details use Google Places API (New). The Vite dev server and the Vercel Function share the request handler.
+Open `/app` to choose your location, interests, and occasion. Explore supports name search and state, city, and category filters across Nigeria. The homepage's existing Lagos photography, guides, and stories remain featured editorial content.
 
-Enable Places API (New) on a Google Cloud project with billing and use a key restricted to that API. Set `GOOGLE_PLACES_API_KEY` in the ignored `.env.local` for local development or as a server-side secret in the relevant Vercel environments. Restart the local server after adding the key. Usage is billed by Google. Search fetches summary fields, then details and individual photos load on demand.
-
-The app requests Google data at runtime and displays the source credits. Before a public rollout, publish Wakaday’s terms and privacy policy as required by [Google Places API policies](https://developers.google.com/maps/documentation/places/web-service/policies).
+- Set `GOOGLE_PLACES_API_KEY` in the ignored `.env.local` or as a Sensitive server-side Vercel variable. Enable [Places API (New)](https://console.cloud.google.com/apis/library/places.googleapis.com) and billing in the same Google Cloud project. Restart Vite or redeploy Vercel after adding the key.
+- The Google key enables photo-led nearby suggestions, Explore photos, and reviews on place details. Wakaday requests one photo per search card, with the rest on the place page. Searching a manually chosen area may also use a Text Search request to resolve its centre.
+- Explore searches Google Places when configured and uses the included Lagos guides while live search is unavailable. `GEOAPIFY_API_KEY` is optional and only resolves places already saved from the previous integration.
+- Device location uses browser geolocation. On request, BigDataCloud resolves an approximate position to a city and state in the browser. Wakaday stores those names in preferences and keeps coordinates in memory.
+- Guest preferences are stored in this browser. Device coordinates remain in memory and are rounded for the nearby request. The app prompts for location when the user chooses **Use my location**.
 
 ## Find your way around
 
@@ -29,7 +31,8 @@ The app requests Google data at runtime and displays the source credits. Before 
 | `src/components/` | Shared branding, navigation, account forms, and trip planner |
 | `src/sections/` | Home-page sections and full reading pages |
 | `src/sections/explore/` | Place search, detail page, and photo gallery |
-| `api/places.js` | Server-side Google Places requests |
+| `api/places.js` | Places API entry point and legacy saved-place lookups |
+| `server/googlePlaces.js` | Google search, nearby suggestions, details, and photos |
 | `src/data/` | Destination and story content |
 | `src/lib/sectionMotion.ts` | Shared reveal timing |
 | `src/index.css` | Design tokens and shared styles |

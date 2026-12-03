@@ -1,39 +1,34 @@
 import { useEffect, useState } from "react";
 
-type LocalizedText = { text: string };
-type Attribution = { provider?: string; providerUri?: string };
-type Author = { displayName?: string; uri?: string; photoUri?: string };
-type Money = { currencyCode: string; units?: string; nanos?: number };
+export type PlaceSource = "geoapify" | "google";
+export type PlacePhoto = {
+  ref: string;
+  authors?: { name: string; url?: string }[];
+};
+export type PlaceCredit = { provider?: string; providerUri?: string };
 
 export type PlaceSummary = {
+  source: PlaceSource;
   id: string;
-  displayName?: LocalizedText;
-  formattedAddress?: string;
-  primaryTypeDisplayName?: LocalizedText;
-  attributions?: Attribution[];
-};
-
-export type PlacePhoto = {
   name: string;
-  googleMapsUri?: string;
-  authorAttributions?: Author[];
+  address?: string;
+  category?: string;
+  photos?: PlacePhoto[];
+  attributions?: PlaceCredit[];
 };
 
 export type PlaceDetailsData = PlaceSummary & {
+  openingHours?: string;
+  website?: string;
   googleMapsUri?: string;
-  regularOpeningHours?: { weekdayDescriptions?: string[] };
-  priceRange?: { startPrice?: Money; endPrice?: Money };
   rating?: number;
-  userRatingCount?: number;
-  photos?: PlacePhoto[];
-  reviews?: Array<{
-    name: string;
-    authorAttribution?: Author;
-    googleMapsUri?: string;
-    relativePublishTimeDescription?: string;
-    rating?: number;
-    text?: LocalizedText;
-  }>;
+  reviews?: { id: string; name?: string; authorUrl?: string; url?: string; text?: string; rating?: number; published?: string }[];
+};
+
+export type PlaceResults = {
+  source?: PlaceSource;
+  places: PlaceSummary[];
+  areaUnmatched?: boolean;
 };
 
 export function placesUrl(params: Record<string, string> | URLSearchParams) {
@@ -47,6 +42,7 @@ export function usePlaceRequest<T>(url: string | null) {
     attempt: number;
     data?: T;
     error?: string;
+    code?: string;
   }>();
 
   useEffect(() => {
@@ -60,7 +56,7 @@ export function usePlaceRequest<T>(url: string | null) {
         const payload = await response.json();
         if (controller.signal.aborted) return;
         if (response.ok) setResult({ url: requestUrl, attempt, data: payload as T });
-        else setResult({ url: requestUrl, attempt, error: payload.error || genericError });
+        else setResult({ url: requestUrl, attempt, error: payload.error || genericError, ...(payload.code ? { code: payload.code } : {}) });
       } catch {
         if (!controller.signal.aborted) setResult({ url: requestUrl, attempt, error: genericError });
       }

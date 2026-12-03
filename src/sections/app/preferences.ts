@@ -1,0 +1,133 @@
+import { isNigeriaState, nigeriaStates, type NigeriaState } from "../../data/nigeria";
+import { categories } from "../explore/discovery";
+
+export const outingOccasions = [
+  { id: "browsing", label: "Just browsing" },
+  { id: "date", label: "Date" },
+  { id: "picnic", label: "Picnic" },
+  { id: "family", label: "Family day" },
+  { id: "hangout", label: "Hangout" },
+] as const;
+
+export type Interest = (typeof categories)[number]["id"];
+export type OutingOccasion = (typeof outingOccasions)[number]["id"];
+export type Coordinates = { latitude: number; longitude: number };
+
+export function requestDeviceLocation(fresh = false): Promise<Coordinates> {
+  return new Promise((resolve, reject) => {
+    if (!window.isSecureContext || !navigator.geolocation) {
+      reject(new Error("Device location needs a secure browser tab."));
+      return;
+    }
+
+    const timeoutMessage = "Your device took too long to find a location.";
+    const deadline = window.setTimeout(() => reject(new Error(timeoutMessage)), 25000);
+    try {
+      navigator.geolocation.getCurrentPosition(({ coords: { latitude, longitude } }) => {
+        window.clearTimeout(deadline);
+        if (latitude < 4 || latitude > 14 || longitude < 2.5 || longitude > 15.2) {
+          reject(new Error("Your device appears to be outside Nigeria."));
+        } else {
+          resolve({ latitude, longitude });
+        }
+      }, ({ code }) => {
+        window.clearTimeout(deadline);
+        const message = code === 1 ? "Location access is blocked. Allow it in your browser’s site settings and try again."
+          : code === 3 ? timeoutMessage
+          : "Your device couldn’t find a location. Check that location services are on.";
+        reject(new Error(message));
+      }, { enableHighAccuracy: false, maximumAge: fresh ? 0 : 300000, timeout: 18000 });
+    } catch (error) {
+      window.clearTimeout(deadline);
+      reject(error);
+    }
+  });
+}
+
+export type Preferences = {
+  location: "manual" | "device" | "none";
+  state: NigeriaState | "";
+  city: string;
+  interests: Interest[];
+  occasion: OutingOccasion;
+};
+
+type NamedArea = Pick<Preferences, "state" | "city">;
+
+export async function resolveDeviceArea(coordinates: Coordinates): Promise<NamedArea | null> {
+  const params = new URLSearchParams({
+    latitude: coordinates.latitude.toFixed(3),
+    longitude: coordinates.longitude.toFixed(3),
+    localityLanguage: "en",
+  });
+  const response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?${params}`, {
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    signal: AbortSignal.timeout(6500),
+  }).catch(() => null);
+  if (!response?.ok) return null;
+
+  const data = await response.json().catch(() => null);
+  if (!data?.countryCode) return null;
+  if (data.countryCode !== "NG") throw new Error("Your device appears to be outside Nigeria.");
+  const normalize = (value: string) => value.toLowerCase().replace(/\bstate\b/g, "").replace(/[^a-z]/g, "");
+  const subdivision = typeof data.principalSubdivision === "string" ? data.principalSubdivision : "";
+  const state = data.principalSubdivisionCode === "NG-FC" ? "Federal Capital Territory"
+    : nigeriaStates.find((name) => normalize(name) === normalize(subdivision));
+  if (!state) return null;
+  const city = [data.locality, data.city].find((name) => typeof name === "string" && name.trim()) ?? "";
+  return { state, city: city.trim().slice(0, 80) };
+}
+
+export function formatArea({ state, city }: NamedArea) {
+  return city && state && city.toLowerCase() !== state.toLowerCase() ? `${city}, ${state}` : city || state;
+}
+
+const key = "wakaday.outingPreferences.v1";
+export const defaultPreferences: Preferences = {
+  location: "none", state: "", city: "", interests: [], occasion: "browsing",
+};
+
+export function readPreferences(): Preferences | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (!saved || typeof saved !== "object") return null;
+    const hasCurrentArea = saved.location !== "device" || saved.deviceAreaResolved === true;
+    const state = hasCurrentArea && isNigeriaState(saved.state) ? saved.state : "";
+    return {
+      state,
+      location: saved.location === "device" ? "device" : saved.location === "manual" && state ? "manual" : "none",
+      city: hasCurrentArea && typeof saved.city === "string" ? saved.city.trim().slice(0, 80) : "",
+      interests: Array.isArray(saved.interests) ? categories.map(({ id }) => id).filter((id) => saved.interests.includes(id)) : [],
+      occasion: outingOccasions.find(({ id }) => id === saved.occasion)?.id ?? "browsing",
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function savePreferences(preferences: Preferences) {
+  try {
+    localStorage.setItem(key, JSON.stringify({ ...preferences, deviceAreaResolved: preferences.location === "device" && Boolean(preferences.state) }));
+  } catch {
+    // Keep preferences in memory if browser storage is unavailable.
+  }
+}
+
+export function nearbyFilters(preferences: Preferences | null, coordinates: Coordinates | null) {
+  if (!preferences || preferences.location === "none") return null;
+
+  const filters = {
+    nearby: "1",
+    interests: preferences.interests.join(","),
+    occasion: preferences.occasion,
+  };
+  if (preferences.location === "device" && coordinates) {
+    return {
+      ...filters,
+      lat: coordinates.latitude.toFixed(3),
+      lng: coordinates.longitude.toFixed(3),
+    };
+  }
+  return preferences.state ? { ...filters, state: preferences.state, area: preferences.city } : null;
+}

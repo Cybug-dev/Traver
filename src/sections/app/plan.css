@@ -11,7 +11,7 @@
   background: var(--app-surface);
 }
 .plan-help svg, .plan-remove svg { width: 1.18rem; height: 1.18rem; }
-.plan-help:is(:hover, :focus-visible), .plan-remove:is(:hover, :focus-visible) { background: var(--focus-surface); }
+.plan-help:is(:active, :focus-visible), .plan-remove:is(:active, :focus-visible) { background: var(--focus-surface); }
 
 .plan-layout, .plan-editor { display: grid; min-width: 0; align-items: start; gap: 1rem; }
 .plan-card {
@@ -36,7 +36,7 @@
   font-weight: 800;
 }
 .plan-link:is(:active, :focus-visible) { color: var(--forest); }
-@media (hover: hover) {
+@media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
   .plan-link:hover { color: var(--forest); }
 }
 .plan-link svg { width: .9rem; height: .9rem; flex: none; }
@@ -71,8 +71,8 @@
   font-weight: 800;
 }
 .plan-option svg { width: .9rem; height: .9rem; flex: none; }
-.plan-option:not(:disabled):is(:hover, :focus-visible),
-.plan-stepper button:not(:disabled):is(:hover, :focus-visible) { background: var(--focus-surface); }
+.plan-option:not(:disabled):is(:active, :focus-visible),
+.plan-stepper button:not(:disabled):is(:active, :focus-visible) { background: var(--focus-surface); }
 .plan-option[aria-pressed="true"] { background: var(--ink); color: var(--canvas); }
 .plan-option[aria-pressed="true"]:focus-visible { background: var(--accent); color: var(--ink); }
 .plan-option:disabled, .plan-stepper button:disabled { opacity: .53; cursor: default; }
@@ -93,7 +93,7 @@
 .plan-schedule-button strong, .plan-schedule-button > span > span { display: block; }
 .plan-schedule-button strong { font-size: .74rem; }
 .plan-schedule-button > span > span { margin-top: .1rem; color: var(--muted); font-size: .8rem; }
-.plan-schedule-button:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--focus-surface); }
+.plan-schedule-button:is(:active, :focus-visible, [aria-expanded="true"]) { background: var(--focus-surface); }
 .plan-clear-date { margin-top: 0; color: var(--accent-strong); }
 
 .plan-time-picker { display: grid; gap: 1rem; }
@@ -123,13 +123,13 @@
   transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
 .plan-time-period label span { padding-inline: .55rem; }
-.plan-time-period label:is(:hover, :has(:focus-visible)) span { background: var(--forest); }
+.plan-time-period label:is(:active, :has(:focus-visible)) span { background: var(--forest); }
 .plan-time-period input:checked + span { background: var(--accent); color: var(--ink); }
 .plan-time-period input:focus-visible + span { background: var(--canvas); color: var(--ink); }
 .plan-time-hours { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .3rem; }
 .plan-time-hours label span { background: var(--paper); }
 .plan-time-hours input:checked + span { background: var(--forest); color: var(--canvas); }
-.plan-time-hours label:is(:hover, :has(:focus-visible)) span { background: var(--focus-surface); color: var(--ink); }
+.plan-time-hours label:is(:active, :has(:focus-visible)) span { background: var(--focus-surface); color: var(--ink); }
 .plan-time-hours legend, .plan-time-minutes legend { margin-bottom: .4rem; color: var(--muted); font-size: .77rem; font-weight: 800; }
 .plan-time-minutes, .plan-option-row, .plan-picker-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 .plan-time-minutes { justify-content: space-between; }
@@ -140,7 +140,6 @@
 .plan-option, .plan-stepper button, .plan-help, .plan-remove, .plan-schedule-button {
   transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), opacity var(--fast) var(--ease), scale var(--fast) var(--ease);
 }
-.plan-option[aria-pressed="true"]:hover { background: var(--accent); color: var(--ink); }
 :is(.plan-option, .plan-stepper button, .plan-help, .plan-remove, .plan-schedule-button):not(:disabled):active { scale: .97; }
 .plan-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
 .plan-stepper { display: inline-flex; align-items: center; gap: .45rem; }
@@ -273,7 +272,7 @@
 .plan-review-notes { border-radius: .65rem; padding: .65rem; background: var(--deep-forest); font-size: .83rem; white-space: pre-wrap; }
 .plan-review .plan-link { color: var(--accent); }
 .plan-review .plan-link:is(:active, :focus-visible) { color: var(--canvas); }
-@media (hover: hover) {
+@media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
   .plan-review .plan-link:hover { color: var(--canvas); }
 }
 
@@ -299,7 +298,7 @@
 .plan-tour-actions { margin-top: .15rem; }
 .plan-tour-text { min-height: 2.75rem; border-radius: .4rem; padding-inline: .4rem; font-size: .76rem; font-weight: 800; transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease); }
 .plan-tour-text:is(:active, :focus-visible) { color: var(--accent); }
-@media (hover: hover) {
+@media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
   .plan-tour-text:hover { color: var(--accent); }
 }
 .plan-tour-actions .pill-button { min-height: 2.75rem; }
@@ -311,4 +310,11 @@
 }
 @media (min-width: 64rem) {
   .plan-budget-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
+  :is(.plan-help, .plan-remove, .plan-option:not(:disabled), .plan-stepper button:not(:disabled), .plan-schedule-button):hover { background: var(--focus-surface); }
+  .plan-time-period label:hover span { background: var(--forest); }
+  .plan-time-hours label:hover span { background: var(--focus-surface); color: var(--ink); }
+  .plan-option[aria-pressed="true"]:hover { background: var(--accent); color: var(--ink); }
 }

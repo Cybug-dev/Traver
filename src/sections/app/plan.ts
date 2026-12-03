@@ -2,6 +2,7 @@ export type PlanStop = {
   name: string;
   area?: string;
   placeId?: string;
+  source?: "geoapify";
 };
 
 const budgetCategories = [
@@ -58,15 +59,15 @@ export function formatPlanTime(time: string) {
 }
 
 export function stopKey(stop: PlanStop) {
-  return stop.placeId ? `google:${stop.placeId}` : stop.name.toLowerCase();
+  return stop.placeId ? `${stop.source ?? "google"}:${stop.placeId}` : stop.name.toLowerCase();
 }
 
 export function stopDirectionsUrl(stop: PlanStop) {
   const params = new URLSearchParams({
     api: "1",
-    destination: stop.area ? `${stop.name}, ${stop.area}` : stop.name,
+    destination: stop.area?.toLowerCase().includes(stop.name.toLowerCase()) ? stop.area : [stop.name, stop.area].filter(Boolean).join(", "),
   });
-  if (stop.placeId) params.set("destination_place_id", stop.placeId);
+  if (stop.placeId && stop.source !== "geoapify") params.set("destination_place_id", stop.placeId);
   return `https://www.google.com/maps/dir/?${params}`;
 }
 

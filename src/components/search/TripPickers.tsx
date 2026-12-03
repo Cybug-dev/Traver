@@ -1,11 +1,13 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { destinations } from "../../data/destinations";
+import { nigeriaStates, type NigeriaState } from "../../data/nigeria";
 
 const placeSuggestions = [
   ...destinations.map(({ name, region }) => ({ name, region })),
   { name: "Ikeja", region: "Lagos" },
   { name: "Lekki", region: "Lagos" },
   { name: "Victoria Island", region: "Lagos" },
+  ...nigeriaStates.map((name) => ({ name, region: "Nigeria" })),
 ];
 
 function normalizeSearch(value: string) {
@@ -77,7 +79,7 @@ export function DestinationPicker({ onSelect }: { onSelect: (name: string) => vo
         type="search"
         value={query}
       />
-      <p className="picker-list-label">{search ? "Search results" : "Lagos suggestions"}</p>
+      <p className="picker-list-label">{search ? "Search results" : "Suggestions in Nigeria"}</p>
       <ul className="picker-destinations">
         {matches.map(({ name, region }) => (
           <li key={name}>
@@ -90,13 +92,62 @@ export function DestinationPicker({ onSelect }: { onSelect: (name: string) => vo
         {canUseCustom && (
           <li>
             <button className="picker-destination" onClick={() => onSelect(customPlace)} type="button">
-              <span><strong>Use “{customPlace}”</strong><small>Add your own place</small></span>
+              <span><strong>Use “{customPlace}”</strong><small>Add a place in Nigeria</small></span>
               <span aria-hidden="true" className="diagonal-arrow" />
             </button>
           </li>
         )}
       </ul>
     </>
+  );
+}
+
+export function StatePicker({ value, onSelect, includeAll = false }: {
+  value: NigeriaState | "";
+  onSelect: (state: NigeriaState | "") => void;
+  includeAll?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const search = normalizeSearch(query);
+  const stateLabel = (state: NigeriaState) => state === "Federal Capital Territory" ? "Abuja (FCT)" : state;
+  const options = nigeriaStates.filter((state) => normalizeSearch(`${state} ${stateLabel(state)}`).includes(search));
+  const label = value ? stateLabel(value) : includeAll ? "All Nigeria" : "Choose a state";
+
+  return (
+    <div className="setup-state-field">
+      <span>State or territory</span>
+      <button aria-expanded={open} aria-haspopup="dialog" aria-label={`State or territory: ${label}`} className="setup-state-trigger" onClick={() => {
+        setQuery("");
+        setOpen(true);
+      }} type="button">{label}<span aria-hidden="true">⌄</span></button>
+      {open ? (
+        <TripPickerDialog title="Choose a state or territory" onClose={() => setOpen(false)}>
+          {(close) => {
+            function select(state: NigeriaState | "") {
+              onSelect(state);
+              close();
+            }
+
+            return (
+              <>
+                <input aria-label="Search states" autoComplete="off" className="picker-search" data-picker-focus onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  if (options.length === 1 && options[0]) select(options[0]);
+                }} placeholder="Search states or Abuja" type="search" value={query} />
+                {options.length || (includeAll && !search) ? (
+                  <ul className="picker-destinations mt-3">
+                    {includeAll && !search ? <li><button className="picker-destination" onClick={() => select("")} type="button">All Nigeria</button></li> : null}
+                    {options.map((state) => <li key={state}><button aria-current={value === state ? "true" : undefined} className="picker-destination" onClick={() => select(state)} type="button">{stateLabel(state)}</button></li>)}
+                  </ul>
+                ) : <p className="mt-3" role="status">No states match that search.</p>}
+              </>
+            );
+          }}
+        </TripPickerDialog>
+      ) : null}
+    </div>
   );
 }
 

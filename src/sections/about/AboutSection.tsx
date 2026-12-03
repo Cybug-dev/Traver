@@ -40,7 +40,7 @@ export default function AboutSection() {
       >
         <p className="section-kicker"><span className="signal-dot" aria-hidden="true" /> About Wakaday</p>
         <h2 className="editorial-title" id="about-heading">From “where?” <em>to “let’s go.”</em></h2>
-        <p>Everyone wants to go out. Picking a place and figuring out what it’ll cost can take all week. Wakaday gives you ideas for real places in Lagos and somewhere to put the plan together.</p>
+        <p>Everyone wants to go out. Picking a place and figuring out what it’ll cost can take all week. Wakaday gives you ideas for real places across Nigeria and somewhere to put the plan together.</p>
         <a className="text-link" href="#features">See how Wakaday works <span aria-hidden="true" className="diagonal-arrow" /></a>
       </motion.div>
     </section>

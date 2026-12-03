@@ -176,7 +176,7 @@ export default function AccountPage({ mode }: { mode: AccountMode }) {
             <a href={isSignup ? "/login" : "/signup"}>{isSignup ? "Log in" : "Sign up"}</a>
           </p>
           <div className="account-guest">
-            <p>You can explore Lagos and plan a day out as a guest.</p>
+            <p>You can explore Nigeria and plan a day out as a guest.</p>
             <a className="pill-button account-guest-link" href="/app">Continue as guest <span aria-hidden="true" className="diagonal-arrow" /></a>
           </div>
         </div>

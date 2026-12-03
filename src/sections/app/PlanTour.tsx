@@ -3,7 +3,7 @@ import AppIcon from "./AppIcon";
 
 const tips = [
   { icon: "calendar", title: "Start with the basics", copy: "Pick an occasion for checklist ideas. Add a name, date, time, and the total number of people coming, including you." },
-  { icon: "pin", title: "Choose your stops", copy: "Pick a Lagos suggestion, type a place you already know, or use Add to plan on a place in Explore." },
+  { icon: "pin", title: "Choose your stops", copy: "Pick a suggested place, type a place you already know, or use Add to plan on a place in Explore." },
   { icon: "journal", title: "Sort out the little things", copy: "Tap a suggested task or add your own. Use notes for things like where to meet or what everyone should bring." },
   { icon: "compass", title: "Review your outing", copy: "See the details, stops, and tasks together. You can go back and edit while Wakaday is open in this tab." },
 ] as const;

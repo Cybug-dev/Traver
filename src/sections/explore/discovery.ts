@@ -1,7 +1,5 @@
 import { randleCentre } from "../../data/destinations";
 
-export const areas = ["Ikeja", "Lekki", "Victoria Island", "Ikoyi", "Yaba", "Surulere"];
-
 export const categories = [
   { id: "restaurant", label: "Restaurants" },
   { id: "cafe", label: "Cafés" },
@@ -32,9 +30,10 @@ export const editorialPicks = [
   },
 ] as const;
 
-export function exploreUrl(filters?: { q?: string; area?: string; category?: string }) {
+export function exploreUrl(filters?: { q?: string; state?: string; area?: string; category?: string }) {
   const query = new URLSearchParams();
   if (filters?.q) query.set("q", filters.q);
+  if (filters?.state) query.set("state", filters.state);
   if (filters?.area) query.set("area", filters.area);
   if (filters?.category) query.set("category", filters.category);
   return query.size ? `/app/explore?${query}` : "/app/explore";
