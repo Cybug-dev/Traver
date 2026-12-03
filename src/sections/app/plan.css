@@ -371,13 +371,20 @@
 @keyframes plan-tour-in { from { opacity: 0; translate: 0 .35rem; } }
 
 @media (max-width: 47.999rem) {
+  .app-content:has(.plan-section-nav) { padding-top: 0; scroll-padding-top: 4rem; }
+  .plan-page { padding-top: clamp(1.45rem, 4vw, 3.5rem); }
   .plan-intro { margin-bottom: .85rem; }
   .plan-intro .editorial-title { font-size: clamp(3rem, 10.5vw, 4.25rem); }
   .plan-section-nav {
+    position: sticky;
+    z-index: 3;
+    top: 0;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: .35rem;
-    margin-bottom: 1.1rem;
+    margin-bottom: .75rem;
+    padding-block: .375rem;
+    background: var(--paper);
   }
   .plan-section-nav a {
     display: grid;
@@ -388,6 +395,7 @@
     background: var(--app-surface);
     font-size: .73rem;
     font-weight: 800;
+    text-align: center;
   }
   .plan-section-nav .plan-section-nav-review { background: var(--forest); color: var(--canvas); }
   .plan-section-nav a:is(:active, :focus-visible) { background: var(--focus-surface); color: var(--ink); }

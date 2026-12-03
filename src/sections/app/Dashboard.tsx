@@ -24,7 +24,7 @@ export default function Dashboard({ navigate, preferences, coordinates, onEditPr
   const showingLive = livePlaces.length > 0;
 
   return (
-    <>
+    <div className="app-home">
       <header className="app-intro">
         <h1 className="editorial-title">Where to <em>today?</em></h1>
         <p>Find somewhere to go in Nigeria, from a quick catch-up to a full day out.</p>
@@ -40,13 +40,13 @@ export default function Dashboard({ navigate, preferences, coordinates, onEditPr
         </label>
         <button aria-label="Search places" className="app-search-submit" type="submit"><AppIcon name="arrow" /></button>
       </form>
-      <section aria-busy={result.loading} aria-labelledby="nearby-title" className="app-block">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
+      <section aria-busy={result.loading} aria-labelledby="nearby-title" className="app-block home-discovery">
+        <div className="home-discovery-heading mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
             <h2 className="app-section-title" id="nearby-title">{showingLive ? "Outings near you" : "Outing ideas"}</h2>
-            <p className="text-sm">{showingLive ? area : "Sample outings from our Lagos guides."}</p>
+            <button className="text-link" onClick={onEditPreferences} type="button">Edit preferences</button>
           </div>
-          <button className="text-link" onClick={onEditPreferences} type="button">Edit preferences</button>
+          <p className="text-sm">{showingLive ? area : "Sample outings from our Lagos guides."}</p>
         </div>
         {result.loading ? (
           <div role="status">
@@ -82,11 +82,11 @@ export default function Dashboard({ navigate, preferences, coordinates, onEditPr
             <h2 className="app-section-title" id={`collection-${id}`}>{title}</h2>
             <p>{description}</p>
           </div>
-          <ul className="app-feed home-collection-places">
+          <ul aria-label={title} className="app-feed home-collection-places" tabIndex={0}>
             {places.map((place) => <PlaceCard key={place.id} place={place} saved={saved} />)}
           </ul>
         </section>
       ))}
-    </>
+    </div>
   );
 }

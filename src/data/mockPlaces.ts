@@ -7,12 +7,12 @@ export type MockPlace = {
   category: string;
   categoryId: string;
   description: string;
-  ideas: LagosDestination["ideas"];
+  visitTip?: string;
   gallery: readonly EditorialPhoto[];
   aliases?: string;
 };
 
-function fromGuide(guide: LagosDestination, categoryId: string): MockPlace {
+function fromGuide(guide: LagosDestination, categoryId: string, visitTip?: string): MockPlace {
   return {
     id: `guide-${guide.id}`,
     name: guide.name,
@@ -20,12 +20,12 @@ function fromGuide(guide: LagosDestination, categoryId: string): MockPlace {
     category: guide.setting,
     categoryId,
     description: guide.description,
-    ideas: guide.ideas,
+    ...(visitTip ? { visitTip } : {}),
     gallery: [{ image: guide.image, imageAlt: guide.imageAlt, position: guide.position, ...(guide.photoCaption ? { photoCaption: guide.photoCaption } : {}) }],
   };
 }
 
-const park = fromGuide(jjtPark, "park");
+const park = fromGuide(jjtPark, "park", "Check the park’s rules before bringing food or organising a group gathering.");
 const ikeja: MockPlace = {
   ...park,
   aliases: "Johnson Jakande Tinubu Park",
@@ -35,8 +35,8 @@ const ikeja: MockPlace = {
     position: "50% 50%",
   }],
 };
-const gallery = fromGuide(nikeArtGallery, "art_gallery");
-const freedom = fromGuide(freedomPark, "park");
+const gallery = fromGuide(nikeArtGallery, "art_gallery", "Ask the gallery whether tours or workshops are running on the day you visit.");
+const freedom = fromGuide(freedomPark, "park", "Check Freedom Park’s event calendar if you’re going for a show. Entry and tickets can depend on the event.");
 const chicken = fromGuide(chickenRepublic, "restaurant");
 const restaurant = fromGuide(tamberma, "restaurant");
 const culture: MockPlace = {
@@ -45,8 +45,7 @@ const culture: MockPlace = {
   address: randleCentre.region,
   category: "Museum & culture",
   categoryId: "event_venue",
-  description: "The J. Randle Centre in Onikan is dedicated to Yorùbá culture and history. It’s a good stop when you want to spend a little time with Lagos history.",
-  ideas: [{ title: "Check the current exhibitions", copy: "Look up opening days and ticket details before you make the trip." }],
+  description: "The J. Randle Centre in Onikan is dedicated to Yorùbá culture and history.",
   gallery: [{ image: randleCentre.image, imageAlt: "The J. Randle Centre for Yorùbá Culture and History in Onikan", position: randleCentre.position }],
 };
 const resort: MockPlace = {
@@ -55,8 +54,8 @@ const resort: MockPlace = {
   address: "Ibeju-Lekki, Lagos",
   category: "Beach resort",
   categoryId: "hotel",
-  description: "A beach resort in Ibeju-Lekki for a day by the water or a longer stay. It suits a group that wants one destination for most of the day.",
-  ideas: [{ title: "Decide between a day out and an overnight stay", copy: "Ask about day access, what’s included, and the last time for arrivals before you set off." }],
+  description: "A beach resort in Ibeju-Lekki for a day by the water or a longer stay.",
+  visitTip: "If you’re going for the day, ask the resort what day access includes.",
   gallery: [
     { image: "/images/editorial/la-campagne-tropicana-beach.webp", imageAlt: "Beach at La Campagne Tropicana", position: "50% 50%" },
     { image: "/images/editorial/la-campagne-tropicana-grounds.webp", imageAlt: "Resort grounds at La Campagne Tropicana", position: "50% 50%" },
@@ -68,8 +67,8 @@ const conservation: MockPlace = {
   address: "Lekki, Lagos",
   category: "Nature reserve",
   categoryId: "park",
-  description: "Take a break from the city at this nature reserve in Lekki. It’s a good pick for a walk and some fresh air.",
-  ideas: [{ title: "Check access before setting out", copy: "Bring water and comfortable shoes. Ask about current trail and canopy-walk access before going." }],
+  description: "A nature reserve in Lekki for a walk away from the city streets.",
+  visitTip: "Ask whether the trails and canopy walk are open before you visit.",
   gallery: [{ image: "/images/editorial/lekki-conservation-centre.webp", imageAlt: "Wooded grounds at Lekki Conservation Centre", position: "50% 55%" }],
 };
 

@@ -21,7 +21,6 @@ html:has(.app-shell) {
   justify-content: space-between;
   gap: .75rem;
   padding-top: env(safe-area-inset-top);
-  padding-inline: var(--app-inset);
   background: var(--canvas);
   box-shadow: 0 .25rem 1rem rgb(14 29 25 / 7%);
 }
@@ -58,7 +57,10 @@ html:has(.app-shell) {
   width: min(100%, 76rem);
   min-width: 0;
   margin-inline: auto;
-  padding: clamp(1.45rem, 4vw, 3.5rem) var(--app-inset) calc(6.75rem + env(safe-area-inset-bottom));
+  padding-block: clamp(1.45rem, 4vw, 3.5rem) calc(6.75rem + env(safe-area-inset-bottom));
+}
+.app-topbar, .app-content, .app-navigation {
+  padding-inline: max(var(--app-inset), env(safe-area-inset-left)) max(var(--app-inset), env(safe-area-inset-right));
 }
 .app-content[id] { scroll-margin-top: 0; }
 .app-screen { animation: app-screen-in 440ms var(--ease) both; }
@@ -74,7 +76,7 @@ html:has(.app-shell) {
   position: fixed;
   z-index: 10;
   inset: auto 0 0;
-  padding: .53rem var(--app-inset) calc(.5rem + env(safe-area-inset-bottom));
+  padding-block: .53rem calc(.5rem + env(safe-area-inset-bottom));
   background: color-mix(in srgb, var(--canvas) 94%, transparent);
   box-shadow: 0 -.25rem 1.4rem rgb(14 29 25 / 8%);
   backdrop-filter: blur(16px);
@@ -193,7 +195,12 @@ html:has(.app-shell) {
 
 .app-pick { position: relative; display: flex; min-width: 0; flex-direction: column; overflow: hidden; border-radius: var(--app-card-radius); background: var(--app-surface); }
 .app-pick-link { flex: 1; }
+.app-pick-link::after { position: absolute; z-index: 1; inset: 0; border-radius: var(--app-card-radius); content: ""; }
 .app-pick-link:is(:active, :focus-visible) { background: var(--focus-surface); }
+.app-pick-link:focus-visible::after { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
+.app-pick > :is(.saved-remove, .explore-credit) { position: relative; z-index: 2; }
+.app-pick > .explore-credit { pointer-events: none; }
+.app-pick > .explore-credit a { pointer-events: auto; }
 .app-pick-image { position: relative; aspect-ratio: 1.8; overflow: hidden; background: var(--forest); }
 .app-pick-image img { width: 100%; height: 100%; object-fit: cover; transition: scale 650ms var(--ease); }
 .app-pick-kind {
@@ -573,6 +580,7 @@ body:has(.app-dialog[open]) { overflow: hidden; }
   .onboarding-frame .app-setup-form, .onboarding-frame .setup-page { gap: .9rem; }
 }
 
+.home-discovery-heading .text-link { margin-top: 0; }
 .home-collection > div { margin-bottom: .8rem; }
 .home-collection > div p { margin-top: .35rem; color: var(--muted); font-size: .85rem; }
 .home-collection-places { grid-auto-columns: min(80%, 22rem); }
@@ -582,9 +590,14 @@ body:has(.app-dialog[open]) { overflow: hidden; }
 }
 
 @media (max-width: 47.999rem) {
-  .plan-shortcuts { gap: .45rem; }
-  .plan-shortcuts > :is(a, button) {
-    min-height: 5rem;
+  .app-home > .app-intro { margin-bottom: .95rem; }
+  .app-home > .app-block { margin-top: 1.25rem; }
+  .app-home :is(#plan-shortcuts-title, #browse-title) { font-size: 1.7rem; }
+  .app-home #nearby-title { font-size: 2.15rem; }
+  .home-discovery-heading .text-link { font-size: .78rem; }
+  .app-home .plan-shortcuts { gap: .45rem; margin-top: .6rem; }
+  .app-home .plan-shortcuts > :is(a, button) {
+    min-height: 4.6rem;
     flex-direction: column;
     justify-content: center;
     gap: .4rem;
@@ -593,8 +606,13 @@ body:has(.app-dialog[open]) { overflow: hidden; }
   }
   .plan-shortcuts strong { font-size: .77rem; line-height: 1.3; }
   .plan-shortcuts small, .plan-shortcuts > :is(a, button) > svg { display: none; }
+  .app-home .app-categories { grid-auto-rows: 1fr; margin-top: .6rem; }
+  .app-home .app-categories a { min-height: 4.6rem; }
+  .app-home .home-collection > div { margin-bottom: .65rem; }
   .app-feed { grid-auto-columns: min(84%, 20rem); gap: .7rem; }
-  .home-collection-places { grid-auto-columns: min(82%, 22rem); }
+  .app-home .app-feed { grid-auto-columns: min(86%, 20rem); padding-bottom: .5rem; scroll-behavior: smooth; }
+  .app-home .app-feed:has(> :only-child) { grid-auto-columns: min(100%, 22rem); }
+  .app-home .app-feed-skeleton { min-height: 0; aspect-ratio: 1.15; }
   .app-feed .app-pick-image { aspect-ratio: 1.65; }
   .app-feed .app-pick-copy { gap: .6rem; padding: .8rem .85rem .9rem; overflow-wrap: anywhere; }
   .app-feed .app-pick-copy h3 { font-size: clamp(1.48rem, 5.6vw, 1.7rem); line-height: 1.04; }
@@ -603,7 +621,7 @@ body:has(.app-dialog[open]) { overflow: hidden; }
 }
 .place-favorite {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   inset: .55rem .55rem auto auto;
   display: grid;
   width: 2.75rem;

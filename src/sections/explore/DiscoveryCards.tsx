@@ -81,7 +81,7 @@ export function PlaceCard({ place, saved, search = "", removable = false }: {
 
   return (
     <li className="app-pick">
-      <a className="app-pick-link" href={placeHref}>
+      <a aria-label={place.name} className="app-pick-link" href={placeHref}>
         <div className="app-pick-image">
           {image ? <img alt={image.imageAlt} decoding="async" loading="lazy" src={image.image} style={{ objectPosition: image.position }} />
             : photo ? <PlacePicture key={photo.ref} name={place.name} photo={photo} />
@@ -93,7 +93,7 @@ export function PlaceCard({ place, saved, search = "", removable = false }: {
             <h3>{place.name}</h3>
             {place.address ? <p><AppIcon name="pin" />{place.address}</p> : null}
           </div>
-          <span className="app-pick-arrow"><AppIcon name="arrow" /></span>
+          <span aria-hidden="true" className="app-pick-arrow"><AppIcon name="arrow" /></span>
         </div>
       </a>
       <FavoriteButton place={place} saved={saved} />

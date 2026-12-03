@@ -101,36 +101,41 @@ export default function PlaceDetails({ placeId, onPlanVisit, saved, search }: Pl
             </div>
             <h1 className="editorial-title" id="place-name">{name}</h1>
             {place.address ? <p className="place-address"><AppIcon name="pin" /> {place.address}</p> : null}
-            {live ? <PlaceAttribution source={live.source} /> : null}
           </header>
-          <section aria-labelledby="about-place">
-            <h2 className="explore-subtitle" id="about-place">About this place</h2>
-            <p>{sample?.description ?? "Check the venue’s hours and directions to see if it fits your outing."}</p>
-          </section>
-          {sample ? (
-            <section aria-labelledby="why-visit">
-              <h2 className="explore-subtitle" id="why-visit">Make the most of your visit</h2>
-              <ul className="place-visit-ideas">
-                {sample.ideas.map(({ title, copy }) => <li key={title}><strong>{title}</strong><p>{copy}</p></li>)}
-              </ul>
+          <div className="place-primary-actions">
+            <button className="pill-button dark-button" onClick={() => onPlanVisit(planStopFromPlace(place))} type="button"><AppIcon name="calendar" /> Add to plan</button>
+            <button aria-pressed={isSaved} className="place-wishlist-control" onClick={() => saved.toggleSaved(placeId)} type="button">
+              <AppIcon name="bookmark" /> {isSaved ? "Saved to wishlist" : "Save to wishlist"}
+            </button>
+          </div>
+          {sample?.description ? (
+            <section aria-labelledby="about-place" className="place-detail-prose">
+              <h2 className="explore-subtitle" id="about-place">About this place</h2>
+              <p>{sample.description}</p>
             </section>
           ) : null}
         </section>
 
         <section aria-labelledby="visit-details" className="explore-panel place-visit-panel">
-          <h2 className="explore-subtitle" id="visit-details">Plan your visit</h2>
+          <h2 className="explore-subtitle" id="visit-details">Visiting information</h2>
           <dl className="explore-facts">
-            <div><dt>Opening hours</dt><dd className="whitespace-pre-line">{live?.openingHours ?? "Check with the venue before you go."}</dd></div>
-            {live?.website ? <div><dt>Website</dt><dd><a href={live.website} rel="noopener noreferrer" target="_blank">Visit venue website</a></dd></div> : null}
+            <div><dt>Opening hours</dt><dd className="whitespace-pre-line">{live?.openingHours?.trim() || "Hours unavailable. Check with the venue."}</dd></div>
           </dl>
-          <button className="pill-button dark-button" onClick={() => onPlanVisit(planStopFromPlace(place))} type="button"><AppIcon name="calendar" /> Add to plan</button>
-          <button aria-pressed={isSaved} className="place-wishlist-control" onClick={() => saved.toggleSaved(placeId)} type="button">
-            <AppIcon name="bookmark" /> {isSaved ? "Saved to wishlist" : "Add to wishlist"}
-          </button>
-          <a className="text-link place-map-link" href={live?.googleMapsUri ?? `https://www.google.com/maps/search/?${mapQuery}`} rel="noopener noreferrer" target="_blank">
-            Get directions <AppIcon name="arrow" />
-          </a>
+          <div className="place-visit-links">
+            <a className="text-link" href={live?.googleMapsUri ?? `https://www.google.com/maps/search/?${mapQuery}`} rel="noopener noreferrer" target="_blank">
+              Get directions <AppIcon name="arrow" />
+            </a>
+            {live?.website ? <a className="text-link" href={live.website} rel="noopener noreferrer" target="_blank">Venue website <AppIcon name="arrow" /></a> : null}
+          </div>
+          {live ? <PlaceAttribution source={live.source} /> : null}
         </section>
+
+        {sample?.visitTip ? (
+          <section aria-labelledby="visit-tip" className="place-detail-prose">
+            <h2 className="explore-subtitle" id="visit-tip">Before you go</h2>
+            <p>{sample.visitTip}</p>
+          </section>
+        ) : null}
       </div>
       {live?.source === "google" ? (
         <section aria-labelledby="visit-reviews" className="explore-panel mt-4">
