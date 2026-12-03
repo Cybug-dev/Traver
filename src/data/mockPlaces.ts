@@ -1,4 +1,5 @@
 import { chickenRepublic, freedomPark, jjtPark, nikeArtGallery, randleCentre, tamberma, type EditorialPhoto, type LagosDestination } from "./destinations";
+import type { DiscoveryOccasion, ExploreFilters } from "../sections/explore/discovery";
 
 export type MockPlace = {
   id: string;
@@ -87,9 +88,18 @@ export const exploreCollections = [
   { id: "island-stops", title: "On the island", description: "Go for an exhibition or meet up for dinner.", places: [culture, restaurant] },
 ] as const;
 
-export function findMockPlaces({ q, state, area, category }: { q: string; state: string; area: string; category: string }) {
-  if (state && state !== "Lagos") return [];
-  return mockPlaces.filter((place) => {
+const occasionGuides: Record<DiscoveryOccasion, readonly MockPlace[]> = {
+  date: [restaurant, gallery, resort],
+  picnic: [ikeja, conservation],
+  family: [ikeja, conservation, culture, resort],
+  hangout: [freedom, chicken, restaurant, ikeja],
+  birthday: [restaurant, resort],
+  solo: [gallery, conservation, culture, freedom],
+};
+
+export function findMockPlaces({ q, state, area, category, occasion = "", near = false }: Pick<ExploreFilters, "q" | "state" | "area" | "category"> & Partial<Pick<ExploreFilters, "occasion" | "near">>) {
+  if (near || (state && state !== "Lagos")) return [];
+  return (occasion ? occasionGuides[occasion] : mockPlaces).filter((place) => {
     const text = [place.name, place.aliases, place.address, place.category].join(" ").toLowerCase();
     return (!area || place.address.toLowerCase().includes(area.toLowerCase()))
       && (!category || place.categoryId === category)

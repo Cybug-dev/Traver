@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "r
 import BrandLink from "../../components/branding/BrandLink";
 import Dashboard from "./Dashboard";
 import ExplorePage from "../explore/ExplorePage";
+import { discoveryOccasions, readExploreFilters } from "../explore/discovery";
 import AppIcon from "./AppIcon";
 import PlanPage from "./PlanPage";
 import PreferenceSetup from "./PreferenceSetup";
@@ -117,17 +118,17 @@ export default function AppPage({ path }: { path: string }) {
     else if (!isExplore) document.title = isSaved ? "Saved places · Wakaday" : isPlan ? "Plan an outing · Wakaday" : "Home · Wakaday";
   }, [isGuest, isOnboarding, isExplore, isPlan, isSaved]);
 
-  const locationPreference = preferences?.location;
+  const restoreLocation = preferences?.location === "device" || (isExplore && !placeId && readExploreFilters(route.search).near);
   useEffect(() => {
-    if (!isGuest || locationPreference !== "device" || coordinates || !navigator.permissions?.query) return;
+    if (!isGuest || !restoreLocation || coordinates || !navigator.permissions?.query) return;
     let active = true;
     navigator.permissions.query({ name: "geolocation" }).then(async ({ state }) => {
       if (!active || state !== "granted") return;
       const position = await requestDeviceLocation();
       if (active) setCoordinates(position);
-    }).catch(() => { /* Location can be refreshed from Preferences. */ });
+    }).catch(() => { /* Leave manual area selection available. */ });
     return () => { active = false; };
-  }, [isGuest, locationPreference, coordinates]);
+  }, [isGuest, restoreLocation, coordinates]);
 
   useLayoutEffect(() => {
     if (!isGuest || !content.current) return;
@@ -182,9 +183,15 @@ export default function AppPage({ path }: { path: string }) {
   }
 
   function planVisit(stop: PlanStop) {
-    setPlan((current) => addPlanStop(current, stop));
+    const { occasion } = readExploreFilters(route.search);
+    const planOccasion = discoveryOccasions.find(({ id }) => id === occasion)?.planLabel;
+    setPlan((current) => addPlanStop(!current.occasion && planOccasion ? { ...current, occasion: planOccasion } : current, stop));
     navigate("/app/plan");
     setSelectedPlanStop(stopKey(stop));
+  }
+
+  async function locateForDiscovery(refresh: boolean) {
+    setCoordinates(await requestDeviceLocation(refresh));
   }
 
   function updatePreferences(next: Preferences, location: Coordinates | null) {
@@ -248,10 +255,10 @@ export default function AppPage({ path }: { path: string }) {
       <main className="app-content" id="app-content" ref={content} tabIndex={-1}>
         <div className="app-screen" key={route.path}>
           {isExplore ? (
-            <ExplorePage key={route.search} navigate={navigate} onPlanVisit={planVisit} placeId={placeId} saved={saved} search={route.search} />
+            <ExplorePage coordinates={coordinates} key={route.search} navigate={navigate} onLocate={locateForDiscovery} onPlanVisit={planVisit} placeId={placeId} saved={saved} search={route.search} />
           ) : isPlan ? <PlanPage draft={plan} selectedStopKey={selectedPlanStop} setDraft={setPlan} skipIntroTour={Boolean(handoff || selectedPlanStop) || route.hash === "#plan-date"} />
             : isSaved ? <SavedPage saved={saved} search={route.search} />
-            : <Dashboard coordinates={coordinates} navigate={navigate} onEditPreferences={() => setEditingPreferences(true)} preferences={preferences} saved={saved} />}
+            : <Dashboard coordinates={coordinates} navigate={navigate} onEditPreferences={() => setEditingPreferences(true)} onLocate={locateForDiscovery} preferences={preferences} saved={saved} />}
         </div>
       </main>
       <div aria-atomic="true" className="app-toast-slot" role="status">

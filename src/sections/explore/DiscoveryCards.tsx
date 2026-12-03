@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { MockPlace } from "../../data/mockPlaces";
 import type { SavedPlaces } from "../app/savedPlaces";
 import AppIcon from "../app/AppIcon";
-import { categories, exploreUrl } from "./discovery";
+import { categories, exploreUrl, type ExploreFilters } from "./discovery";
 import { placesUrl, type PlaceCredit, type PlacePhoto, type PlaceSource, type PlaceSummary } from "./places";
 
 export function PlaceAttribution({ source = "geoapify" }: { source?: PlaceSource }) {
@@ -34,14 +34,14 @@ export function PlacePicture({ photo, name }: { photo: PlacePhoto; name: string 
   ) : <img alt={name} decoding="async" loading="lazy" onError={() => setFailed(true)} src={placesUrl({ photo: photo.ref })} />;
 }
 
-export function BrowseCategories({ area = "", state = "", selected = "" }: { area?: string; state?: string; selected?: string }) {
+export function BrowseCategories({ filters }: { filters: Partial<ExploreFilters> }) {
   return (
     <section aria-labelledby="browse-title" className="app-block">
       <h2 className="app-section-title" id="browse-title">Browse by category</h2>
       <ul className="app-categories">
         {categories.map(({ id, label }) => (
           <li key={id}>
-            <a aria-current={selected === id ? "true" : undefined} href={exploreUrl({ area, state, category: id })}>
+            <a aria-current={filters.category === id ? "true" : undefined} href={exploreUrl({ ...filters, category: id })}>
               <span className="app-category-icon"><AppIcon name={id} /></span>
               <span>{label}</span>
             </a>
@@ -128,7 +128,7 @@ export function PlanShortcuts({ exploreHref = "/app/explore", onChooseArea }: {
         <a href={exploreHref}>{place}</a>
         <button onClick={onChooseArea} type="button">
           <span className="app-category-icon"><AppIcon name="pin" /></span>
-          <span><strong>Choose an area</strong><small>Set a state or town</small></span>
+          <span><strong>Location settings</strong><small>Update your saved area</small></span>
           <AppIcon name="arrow" />
         </button>
       </div>

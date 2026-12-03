@@ -91,6 +91,8 @@ export const occasions = [
   { label: "Date", tasks: ["Check if we need a reservation", "Share the meetup time"] },
   { label: "Hangout", tasks: ["Confirm who’s coming", "Agree on a meetup spot"] },
   { label: "Family day", tasks: ["Pack snacks and water", "Check what’s available for kids"] },
+  { label: "Birthday", tasks: ["Confirm the guest count", "Check if we need a reservation"] },
+  { label: "Solo day", tasks: ["Check transport for the way home", "Check if I need a ticket"] },
 ] as const;
 
 export function formatPlanTime(time: string) {

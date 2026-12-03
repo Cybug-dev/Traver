@@ -1,12 +1,9 @@
 import { isNigeriaState, nigeriaStates, type NigeriaState } from "../../data/nigeria";
-import { categories } from "../explore/discovery";
+import { categories, discoveryOccasions } from "../explore/discovery";
 
 export const outingOccasions = [
   { id: "browsing", label: "Just browsing" },
-  { id: "date", label: "Date" },
-  { id: "picnic", label: "Picnic" },
-  { id: "family", label: "Family day" },
-  { id: "hangout", label: "Hangout" },
+  ...discoveryOccasions.map(({ id, planLabel }) => ({ id, label: planLabel })),
 ] as const;
 
 export type Interest = (typeof categories)[number]["id"];
@@ -21,26 +18,39 @@ export function requestDeviceLocation(fresh = false): Promise<Coordinates> {
     }
 
     const timeoutMessage = "Your device took too long to find a location.";
-    const deadline = window.setTimeout(() => reject(new Error(timeoutMessage)), 14000);
-    try {
-      navigator.geolocation.getCurrentPosition(({ coords: { latitude, longitude } }) => {
-        window.clearTimeout(deadline);
-        if (latitude < 4 || latitude > 14 || longitude < 2.5 || longitude > 15.2) {
-          reject(new Error("Your device appears to be outside Nigeria."));
-        } else {
-          resolve({ latitude, longitude });
-        }
-      }, ({ code }) => {
-        window.clearTimeout(deadline);
-        const message = code === 1 ? "Location access is blocked. Allow it in your browser’s site settings and try again."
-          : code === 3 ? timeoutMessage
-          : "Your device couldn’t find a location. Check that location services are on.";
-        reject(new Error(message));
-      }, { enableHighAccuracy: false, maximumAge: fresh ? 15000 : 300000, timeout: 12000 });
-    } catch (error) {
+    let finished = false;
+    const deadline = window.setTimeout(() => finish(new Error(timeoutMessage)), 14000);
+
+    function finish(result: Coordinates | Error) {
+      if (finished) return;
+      finished = true;
       window.clearTimeout(deadline);
-      reject(error);
+      if (result instanceof Error) reject(result);
+      else resolve(result);
     }
+
+    function locate(retrying = false) {
+      try {
+        navigator.geolocation.getCurrentPosition(({ coords: { latitude, longitude } }) => {
+          const withinNigeria = latitude >= 4 && latitude <= 14 && longitude >= 2.5 && longitude <= 15.2;
+          finish(withinNigeria ? { latitude, longitude } : new Error("Your device appears to be outside Nigeria."));
+        }, ({ code }) => {
+          if (finished) return;
+          if (!retrying && (code === 2 || code === 3)) {
+            locate(true);
+            return;
+          }
+          const message = code === 1 ? "Location access is blocked. Allow it in your browser’s site settings and try again."
+            : code === 3 ? timeoutMessage
+            : "Your device couldn’t find a location. Check that location services are on.";
+          finish(new Error(message));
+        }, { enableHighAccuracy: retrying, maximumAge: fresh && !retrying ? 0 : 120000, timeout: 6500 });
+      } catch {
+        finish(new Error("Your browser couldn’t start location services. Check permissions and try again."));
+      }
+    }
+
+    locate();
   });
 }
 

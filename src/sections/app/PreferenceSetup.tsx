@@ -78,10 +78,6 @@ export default function PreferenceSetup({ editing = false, initial, initialCoord
       if (request !== locationRequest.current) return;
       const area = await resolveDeviceArea(location);
       if (request !== locationRequest.current) return;
-      if (!area && draft.location === "device" && draft.state) {
-        setLocationError("Couldn’t update your city and state. Try refreshing again.");
-        return;
-      }
       setCoordinates(location);
       setDraft((current) => ({ ...current, location: "device", state: area?.state ?? "", city: area?.city ?? "" }));
     } catch (error) {
@@ -153,7 +149,8 @@ export default function PreferenceSetup({ editing = false, initial, initialCoord
                 <AppIcon name="pin" />
                 <div>
                   <strong>{formatArea(draft) || "Device location found"}</strong>
-                  <small>{draft.state ? "Detected area" : "Couldn’t look up your city and state. You can refresh or choose a state."}</small>
+                  <small>{draft.state ? "Detected area" : "Nearby search can use your device location."}</small>
+                  {!draft.state ? <p className="rounded-lg bg-red-50 p-2 text-sm text-red-800!">Couldn’t look up your city and state. You can refresh or choose a state.</p> : null}
                 </div>
               </div>
             ) : null}
@@ -164,7 +161,7 @@ export default function PreferenceSetup({ editing = false, initial, initialCoord
               {usingDevice && !draft.state ? <button className="pill-button accent-button" onClick={chooseManual} type="button">Pick a state</button> : null}
             </div>
             {!usingDevice ? <p>We use your approximate position to look up your state and city.</p> : null}
-            {locationError ? <p role="status">{locationError}{usingDevice ? " Your previous location is still selected." : " You can also choose a state manually."}
+            {locationError ? <p className="rounded-lg bg-red-50 p-2 text-sm text-red-800!" role="alert">{locationError}{usingDevice ? " Your previous location is still selected." : " You can also choose a state manually."}
               {window.self !== window.top ? <> <a className="text-link" href={window.location.href} rel="noopener noreferrer" target="_blank">Open Wakaday in a new tab</a>.</> : null}
             </p> : null}
             {!usingDevice ? (

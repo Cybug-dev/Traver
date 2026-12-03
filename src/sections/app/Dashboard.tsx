@@ -1,6 +1,8 @@
+import { useRef, useState } from "react";
 import { homeCollections, homePicks } from "../../data/mockPlaces";
 import { BrowseCategories, PlaceAttribution, PlaceCard, PlanShortcuts } from "../explore/DiscoveryCards";
-import { exploreUrl } from "../explore/discovery";
+import { discoveryOccasions, exploreAreaLabel, exploreUrl, type DiscoveryOccasion, type ExploreArea } from "../explore/discovery";
+import { OccasionChoices, OutingFilters } from "../explore/OutingFinder";
 import { placesUrl, usePlaceRequest, type PlaceResults } from "../explore/places";
 import AppIcon from "./AppIcon";
 import { formatArea, nearbyFilters, type Coordinates, type Preferences } from "./preferences";
@@ -11,10 +13,11 @@ type DashboardProps = {
   preferences: Preferences;
   coordinates: Coordinates | null;
   onEditPreferences: () => void;
+  onLocate: (refresh: boolean) => Promise<void>;
   saved: SavedPlaces;
 };
 
-export default function Dashboard({ navigate, preferences, coordinates, onEditPreferences, saved }: DashboardProps) {
+export default function Dashboard({ navigate, preferences, coordinates, onEditPreferences, onLocate, saved }: DashboardProps) {
   const filters = nearbyFilters(preferences, coordinates);
   const result = usePlaceRequest<PlaceResults>(filters ? placesUrl(filters) : null);
   const state = preferences.state;
@@ -22,24 +25,35 @@ export default function Dashboard({ navigate, preferences, coordinates, onEditPr
   const area = formatArea(preferences) || (coordinates ? "Device location" : "");
   const livePlaces = result.data?.places ?? [];
   const showingLive = livePlaces.length > 0;
+  const [chosenOccasion, setOccasion] = useState<DiscoveryOccasion | "" | null>(null);
+  const occasion = chosenOccasion ?? discoveryOccasions.find(({ id }) => id === preferences.occasion)?.id ?? "";
+  const [chosenArea, setChosenArea] = useState<ExploreArea | null>(null);
+  const [areaPickerOpen, setAreaPickerOpen] = useState(false);
+  const areaTrigger = useRef<HTMLButtonElement>(null);
+  const outingArea = chosenArea ?? { state, area: city, near: preferences.location === "device" && coordinates !== null };
 
   return (
     <div className="app-home">
       <header className="app-intro">
         <h1 className="editorial-title">Where to <em>today?</em></h1>
-        <p>Find somewhere to go in Nigeria, from a quick catch-up to a full day out.</p>
+        <p>Pick an occasion and find ideas for your day out in Nigeria.</p>
       </header>
-      <form action="/app/explore" className="app-search" method="get" onSubmit={(event) => {
+      <form className="outing-finder" onSubmit={(event) => {
         event.preventDefault();
-        navigate(exploreUrl({ q: String(new FormData(event.currentTarget).get("q") ?? "").trim(), state, area: city }));
+        navigate(exploreUrl({ ...outingArea, occasion }));
       }}>
-        <label className="app-search-field">
-          <AppIcon name="search" />
-          <span className="sr-only">Find a place in Nigeria</span>
-          <input maxLength={120} name="q" placeholder="Search for a place" type="search" />
-        </label>
-        <button aria-label="Search places" className="app-search-submit" type="submit"><AppIcon name="arrow" /></button>
+        <OccasionChoices onChange={setOccasion} value={occasion} />
+        <div className="outing-finder-actions">
+          <button aria-expanded={areaPickerOpen} aria-haspopup="dialog" className="outing-area-button" onClick={() => setAreaPickerOpen(true)} ref={areaTrigger} type="button">
+            <AppIcon name="pin" /><span><strong>Choose an area</strong><span>{exploreAreaLabel(outingArea)}</span></span>
+          </button>
+          <button className="pill-button dark-button" type="submit">Show me ideas <AppIcon name="arrow" /></button>
+        </div>
       </form>
+      {areaPickerOpen ? <OutingFilters initialArea={outingArea} onApply={setChosenArea} onClose={() => {
+        setAreaPickerOpen(false);
+        areaTrigger.current?.focus({ preventScroll: true });
+      }} onLocate={onLocate} /> : null}
       <section aria-busy={result.loading} aria-labelledby="nearby-title" className="app-block home-discovery">
         <div className="home-discovery-heading mb-2">
           <div className="flex flex-wrap items-center justify-between gap-x-2">
@@ -75,7 +89,7 @@ export default function Dashboard({ navigate, preferences, coordinates, onEditPr
         )}
       </section>
       <PlanShortcuts exploreHref={exploreUrl({ state, area: city })} onChooseArea={onEditPreferences} />
-      <BrowseCategories area={city} state={state} />
+      <BrowseCategories filters={outingArea} />
       {homeCollections.map(({ id, title, description, places }) => (
         <section aria-labelledby={`collection-${id}`} className="app-block home-collection" data-collection={id} key={id}>
           <div>

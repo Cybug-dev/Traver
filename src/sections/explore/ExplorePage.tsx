@@ -1,22 +1,27 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { StatePicker } from "../../components/search/TripPickers";
+import { useEffect, useRef, useState } from "react";
 import { exploreCollections, findMockPlaces } from "../../data/mockPlaces";
-import { isNigeriaState } from "../../data/nigeria";
 import AppIcon from "../app/AppIcon";
+import type { Coordinates } from "../app/preferences";
 import type { PlanStop } from "../app/plan";
 import type { SavedPlaces } from "../app/savedPlaces";
 import { BrowseCategories, PlaceAttribution, PlaceCard } from "./DiscoveryCards";
-import { categories, exploreUrl } from "./discovery";
+import { categories, exploreAreaLabel, exploreUrl, readExploreFilters } from "./discovery";
+import { OccasionChoices, OutingFilters } from "./OutingFinder";
 import PlaceDetails from "./PlaceDetails";
 import { placesUrl, usePlaceRequest, type PlaceResults } from "./places";
 import "./explore.css";
 
-export default function ExplorePage({ placeId, search, navigate, onPlanVisit, saved }: {
-  placeId: string;
+type ExploreSearchProps = {
+  coordinates: Coordinates | null;
+  onLocate: (refresh: boolean) => Promise<void>;
   search: string;
   navigate: (href: string) => void;
-  onPlanVisit: (stop: PlanStop) => void;
   saved: SavedPlaces;
+};
+
+export default function ExplorePage({ placeId, search, navigate, onPlanVisit, saved, coordinates, onLocate }: ExploreSearchProps & {
+  placeId: string;
+  onPlanVisit: (stop: PlanStop) => void;
 }) {
   useEffect(() => {
     if (!placeId) document.title = "Explore Nigeria · Wakaday";
@@ -24,7 +29,7 @@ export default function ExplorePage({ placeId, search, navigate, onPlanVisit, sa
 
   return (
     <div className="explore-page">
-      {placeId ? <PlaceDetails onPlanVisit={onPlanVisit} placeId={placeId} saved={saved} search={search} /> : <PlaceSearch navigate={navigate} saved={saved} searchString={search} />}
+      {placeId ? <PlaceDetails onPlanVisit={onPlanVisit} placeId={placeId} saved={saved} search={search} /> : <PlaceSearch coordinates={coordinates} navigate={navigate} onLocate={onLocate} saved={saved} search={search} />}
     </div>
   );
 }
@@ -45,140 +50,90 @@ function SearchEmpty({ description }: { description: string }) {
   );
 }
 
-function PlaceSearch({ navigate, saved, searchString }: { navigate: (href: string) => void; saved: SavedPlaces; searchString: string }) {
-  const params = new URLSearchParams(searchString);
-  const query = params.get("q")?.trim() ?? "";
-  const selectedState = params.get("state");
-  const selectedCategory = params.get("category") ?? "";
-  const state = isNigeriaState(selectedState) ? selectedState : "";
-  const area = (params.get("area") ?? "").trim().slice(0, 80);
-  const category = categories.some(({ id }) => id === selectedCategory) ? selectedCategory : "";
+function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: ExploreSearchProps) {
+  const filters = readExploreFilters(search);
+  const { q, state, area, category, occasion, near } = filters;
   const activeCategory = categories.find(({ id }) => id === category)?.label;
-  const search = new URLSearchParams({ q: query, state, area, category });
-  const hasLookup = Boolean(query || category);
-  const filtered = Boolean(query || category || state || area);
-  const result = usePlaceRequest<PlaceResults>(hasLookup ? placesUrl(search) : null);
+  const hasArea = Boolean(state || area || near);
+  const filtered = Boolean(q || category || occasion || hasArea);
+  const needsLocation = near && !coordinates;
+  const request = new URLSearchParams({ q, state, area, category, occasion });
+  if (near && coordinates) {
+    request.set("near", "1");
+    request.set("lat", coordinates.latitude.toFixed(3));
+    request.set("lng", coordinates.longitude.toFixed(3));
+  }
+
+  const result = usePlaceRequest<PlaceResults>(filtered && !needsLocation ? placesUrl(request) : null);
   const places = result.data?.places ?? [];
-  const samples = findMockPlaces({ q: query, state, area, category });
+  const samples = findMockPlaces(filters);
   const showSamples = filtered && !result.loading && samples.length > 0 && !places.length;
-  const showStatus = hasLookup && !showSamples && !places.length;
+  const title = q ? "Search results" : "Ideas for your outing";
+  const emptyDescription = needsLocation ? "Choose an area or use your location in Filters."
+    : result.code === "not_configured" ? "Live suggestions are unavailable here. Browse the Lagos guides, or try a different occasion or area."
+    : "Try a different occasion, area or category.";
 
-  const [text, setText] = useState("");
-  const [draftState, setDraftState] = useState<typeof state>(state);
-  const [draftArea, setDraftArea] = useState(area);
-  const [draftCategory, setDraftCategory] = useState(category);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const searchInput = useRef<HTMLInputElement>(null);
   const filterTrigger = useRef<HTMLButtonElement>(null);
-  const filterDialog = useRef<HTMLDialogElement>(null);
-  const filterClose = useRef<HTMLButtonElement>(null);
-
-  function openFilters() {
-    searchInput.current?.blur();
-    setDraftState(state);
-    setDraftArea(area);
-    setDraftCategory(category);
-    filterDialog.current?.showModal();
-    filterClose.current?.focus();
-    setFiltersOpen(true);
-  }
-
-  function submitSearch(event: FormEvent<HTMLFormElement>, nextQuery: string, nextState: string, nextArea: string, nextCategory: string) {
-    event.preventDefault();
-    filterDialog.current?.close();
-    setText("");
-    navigate(exploreUrl({ q: nextQuery, state: nextState, area: nextArea.trim(), category: nextCategory }));
-  }
 
   return (
     <>
       <div className="explore-search-deck">
         <header className="app-intro">
           <h1 className="editorial-title">Explore <em>Nigeria.</em></h1>
-          <p>Find a place by name, or narrow it down by area and category.</p>
+          <p>Find places for the kind of day out you have in mind.</p>
         </header>
-        <div className="explore-search-row">
-          <form className="app-search" onSubmit={(event) => submitSearch(event, text.trim() || query, state, area, category)}>
-            <label className="app-search-field" htmlFor="place-query">
+        <OccasionChoices includeAny onChange={(next) => navigate(exploreUrl({ ...filters, q: "", occasion: next }))} value={q ? "" : occasion} />
+        <div className="outing-explore-tools">
+          <button aria-expanded={filtersOpen} aria-haspopup="dialog" className="explore-filter-button" onClick={() => setFiltersOpen(true)} ref={filterTrigger} type="button">
+            <AppIcon name="filter" /> Filters <span aria-hidden="true">·</span> {exploreAreaLabel(filters)}
+          </button>
+          {activeCategory ? <span className="outing-active-category">{activeCategory}</span> : null}
+          {hasArea || activeCategory ? <a className="text-link" href={exploreUrl({ q, occasion })}>Clear filters</a> : null}
+        </div>
+        <details className="outing-name-search" open={Boolean(q)}>
+          <summary>Search by name</summary>
+          <form className="app-search" onSubmit={(event) => {
+            event.preventDefault();
+            const name = String(new FormData(event.currentTarget).get("q") ?? "").trim();
+            navigate(exploreUrl(name ? { q: name, state, area } : { ...filters, q: "" }));
+          }}>
+            <label className="app-search-field">
               <AppIcon name="search" />
               <span className="sr-only">Place name</span>
-              <input autoComplete="off" id="place-query" maxLength={120} onChange={(event) => setText(event.target.value)} placeholder="Search for a place" ref={searchInput} type="search" value={text} />
+              <input autoComplete="off" defaultValue={q} maxLength={120} name="q" placeholder="e.g. Freedom Park" type="search" />
             </label>
             <button aria-label="Search places" className="app-search-submit" type="submit"><AppIcon name="arrow" /></button>
           </form>
-          <button aria-controls="place-filters" aria-expanded={filtersOpen} aria-haspopup="dialog" aria-label="Filters" className="explore-filter-button" onClick={openFilters} ref={filterTrigger} type="button">
-            <AppIcon name="filter" /> <span>Filters</span>
-          </button>
-        </div>
-        {query || state || area || activeCategory ? (
-          <div aria-label="Active filters" className="explore-filter-summary">
-            {query ? <span>“{query}”</span> : null}
-            {area ? <span>{area}</span> : null}
-            {state ? <span>{state}</span> : null}
-            {activeCategory ? <span>{activeCategory}</span> : null}
-            {query ? <a href={exploreUrl({ state, area, category })}>Clear search</a> : null}
-            {state || area || activeCategory ? <a href={exploreUrl({ q: query })}>Clear filters</a> : null}
-          </div>
-        ) : null}
+          {q ? <a className="text-link" href={exploreUrl({ ...filters, q: "" })}>Clear name search</a> : near ? <p>Search by name across Nigeria.</p> : null}
+        </details>
       </div>
-      <BrowseCategories area={area} selected={category} state={state} />
+      <BrowseCategories filters={filters} />
 
-      <dialog
-        aria-labelledby="filter-title"
-        className="app-dialog explore-filter-dialog"
-        id="place-filters"
-        onClick={(event) => { if (event.target === event.currentTarget) filterDialog.current?.close(); }}
-        onClose={() => {
-          setFiltersOpen(false);
-          filterTrigger.current?.focus({ preventScroll: true });
-        }}
-        ref={filterDialog}
-      >
-        <form className="explore-filter-form" onSubmit={(event) => submitSearch(event, text.trim() || query, draftState, draftArea, draftCategory)}>
-          <div className="explore-filter-heading">
-            <h2 className="app-section-title" id="filter-title">Filter places</h2>
-            <button aria-label="Close filters" className="explore-filter-close" onClick={() => filterDialog.current?.close()} ref={filterClose} type="button"><AppIcon name="close" /></button>
-          </div>
-          <div className="app-setup-fields">
-            <StatePicker includeAll onSelect={(nextState) => {
-              setDraftState(nextState);
-              setDraftArea("");
-            }} value={draftState} />
-            <label>
-              <span>Town or city (optional)</span>
-              <input maxLength={80} onChange={(event) => setDraftArea(event.target.value)} placeholder="e.g. Enugu" value={draftArea} />
-            </label>
-          </div>
-          <fieldset className="explore-filter-options">
-            <legend>Category</legend>
-            {[{ id: "", label: "All categories" }, ...categories].map(({ id, label }) => (
-              <label key={id}>
-                <input checked={draftCategory === id} className="sr-only" name="category" onChange={() => setDraftCategory(id)} type="radio" value={id} />
-                <span>{label}</span>
-              </label>
-            ))}
-          </fieldset>
-          <button className="pill-button dark-button" type="submit">Apply filters</button>
-        </form>
-      </dialog>
+      {filtersOpen ? <OutingFilters category={category} initialArea={filters} onApply={(nextArea, nextCategory) => {
+        navigate(exploreUrl({ ...filters, ...nextArea, category: nextCategory }));
+      }} onClose={() => {
+        setFiltersOpen(false);
+        filterTrigger.current?.focus({ preventScroll: true });
+      }} onLocate={onLocate} /> : null}
 
       {places.length ? (
         <section aria-labelledby="search-results-title" className="app-block">
           <div className="explore-results-heading">
-            <h2 className="app-section-title" id="search-results-title">Search results</h2>
+            <h2 className="app-section-title" id="search-results-title">{title}</h2>
             <PlaceAttribution source="google" />
           </div>
-          <ul aria-label="Search results" className="app-feed explore-carousel explore-result-cards" tabIndex={0}>
-            {places.map((place) => <PlaceCard key={place.id} place={place} saved={saved} search={searchString} />)}
+          <ul aria-label={title} className="app-feed explore-carousel explore-result-cards" tabIndex={0}>
+            {places.map((place) => <PlaceCard key={place.id} place={place} saved={saved} search={search} />)}
           </ul>
         </section>
-      ) : showStatus ? (
-        <section aria-label="Search results" className="explore-results">
-          <h2 className="app-section-title mb-3">Search results</h2>
+      ) : filtered && !showSamples ? (
+        <section aria-label={title} className="explore-results">
+          <h2 className="app-section-title mb-3">{title}</h2>
           {result.loading ? (
             <div className="explore-search-loading" role="status">
               <span aria-hidden="true" className="app-spinner" />
-              <p>Searching for places…</p>
+              <p>{q ? "Searching for places…" : "Finding outing ideas…"}</p>
             </div>
           ) : result.error && result.code !== "not_configured" ? (
             <div className="explore-search-error">
@@ -186,7 +141,7 @@ function PlaceSearch({ navigate, saved, searchString }: { navigate: (href: strin
               <button className="pill-button dark-button" onClick={result.retry} type="button">Try again</button>
             </div>
           ) : (
-            <SearchEmpty description={result.code === "not_configured" ? "Try a different name or browse the Lagos collections." : "Try another name, area, or category."} />
+            <SearchEmpty description={emptyDescription} />
           )}
         </section>
       ) : null}
@@ -199,7 +154,7 @@ function PlaceSearch({ navigate, saved, searchString }: { navigate: (href: strin
             </div>
           </div>
           <ul aria-label="Matching guide places" className="app-feed explore-carousel explore-result-cards" tabIndex={0}>
-            {samples.map((place) => <PlaceCard key={place.id} place={place} saved={saved} search={searchString} />)}
+            {samples.map((place) => <PlaceCard key={place.id} place={place} saved={saved} search={search} />)}
           </ul>
         </section>
       ) : !filtered ? exploreCollections.map(({ id, title, description, places: guidePlaces }) => (
@@ -212,11 +167,7 @@ function PlaceSearch({ navigate, saved, searchString }: { navigate: (href: strin
             {guidePlaces.map((place) => <PlaceCard key={place.id} place={place} saved={saved} />)}
           </ul>
         </section>
-      )) : !hasLookup ? (
-        <section aria-label="Search results" className="explore-results">
-          <SearchEmpty description="No guide places match this area. Try a place name or change your filters." />
-        </section>
-      ) : null}
+      )) : null}
     </>
   );
 }

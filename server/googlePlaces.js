@@ -4,6 +4,7 @@ const photoPattern = /^places\/[\w-]{1,512}\/photos\/[\w-]{1,2048}$/;
 const cardFields = "id,displayName,formattedAddress,primaryTypeDisplayName,types,addressComponents,photos,attributions";
 const detailFields = "id,displayName,formattedAddress,primaryTypeDisplayName,addressComponents,photos,attributions,regularOpeningHours.weekdayDescriptions,websiteUri,googleMapsUri,reviews,rating";
 const country = "Nigeria";
+const nearbyRadius = 12000;
 const categories = {
   restaurant: ["restaurant"],
   cafe: ["cafe"],
@@ -13,10 +14,12 @@ const categories = {
   hotel: ["hotel"],
 };
 const occasions = {
-  date: ["restaurant", "cafe", "art_gallery"],
-  picnic: ["park", "national_park"],
-  family: ["park", "museum", "zoo"],
-  hangout: ["cafe", "restaurant", "event_venue"],
+  date: { types: ["restaurant", "cafe", "art_gallery"], query: "restaurants, cafés and art galleries for a date" },
+  picnic: { types: ["park", "national_park"], query: "parks and picnic spots" },
+  family: { types: ["park", "national_park", "museum", "zoo", "amusement_park"], query: "parks, museums and family attractions" },
+  hangout: { types: ["cafe", "restaurant", "event_venue", "park"], query: "cafés, restaurants and hangout spots" },
+  birthday: { types: ["restaurant", "event_venue", "banquet_hall"], query: "restaurants and venues for a birthday celebration" },
+  solo: { types: ["cafe", "book_store", "art_gallery", "museum", "park", "national_park"], query: "cafés, galleries, bookstores and parks for a solo outing" },
 };
 
 function json(body, status = 200) {
@@ -46,6 +49,21 @@ function photoSummary(photo) {
     ref: photo.name,
     authors: photo.authorAttributions?.filter((author) => author.displayName).map(({ displayName, uri }) => ({ name: displayName, url: uri })),
   };
+}
+
+function coordinates(lat, lng) {
+  if (!lat?.trim() || !lng?.trim()) return null;
+  const latitude = Number(lat);
+  const longitude = Number(lng);
+  return latitude >= 4 && latitude <= 14 && longitude >= 2.5 && longitude <= 15.2 ? { latitude, longitude } : null;
+}
+
+function isNearby(location, center) {
+  if (!location) return false;
+  const metersPerDegree = 111320;
+  const north = (location.latitude - center.latitude) * metersPerDegree;
+  const east = (location.longitude - center.longitude) * metersPerDegree * Math.cos(center.latitude * Math.PI / 180);
+  return Math.hypot(north, east) <= nearbyRadius;
 }
 
 function summary(place, allPhotos = false) {
@@ -84,27 +102,22 @@ class GooglePlacesError extends Error {
   }
 }
 
-async function nearby(params, key, signal) {
+async function nearby(params, key, signal, discoveryTypes = []) {
   const state = params.get("state")?.trim() ?? "";
   const city = params.get("area")?.trim() ?? "";
   const lat = params.get("lat");
   const lng = params.get("lng");
   const interest = [...new Set((params.get("interests") ?? "").split(",").filter((id) => Object.hasOwn(categories, id)))].slice(0, 6);
   const occasion = params.get("occasion") ?? "";
-  const occasionTypes = Object.hasOwn(occasions, occasion) ? occasions[occasion] : [];
+  const occasionTypes = Object.hasOwn(occasions, occasion) ? occasions[occasion].types : [];
   const interestTypes = interest.flatMap((id) => categories[id]);
-  const chosenTypes = [...new Set([...interestTypes, ...occasionTypes])];
+  const chosenTypes = discoveryTypes.length ? discoveryTypes : [...new Set([...interestTypes, ...occasionTypes])];
   const includedTypes = chosenTypes.length ? chosenTypes : ["restaurant", "cafe", "park", "museum", "tourist_attraction"];
   let center;
 
   if (lat !== null || lng !== null) {
-    if (!lat?.trim() || !lng?.trim()) return json({ error: "Choose a location to see suggestions." }, 400);
-    const latitude = Number(lat);
-    const longitude = Number(lng);
-    if (!(latitude >= 4 && latitude <= 14 && longitude >= 2.5 && longitude <= 15.2)) {
-      return json({ error: "Choose a location in Nigeria to see suggestions." }, 400);
-    }
-    center = { latitude, longitude };
+    center = coordinates(lat, lng);
+    if (!center) return json({ error: "Choose a location in Nigeria to see suggestions." }, 400);
   } else {
     if (!state || state.length > 60 || city.length > 80) return json({ error: "Choose a state or territory to see suggestions." }, 400);
     const area = [city, state, country].filter(Boolean).join(", ");
@@ -128,12 +141,13 @@ async function nearby(params, key, signal) {
     includedTypes,
     maxResultCount: 16,
     rankPreference: "DISTANCE",
-    locationRestriction: { circle: { center, radius: 12000 } },
+    locationRestriction: { circle: { center, radius: nearbyRadius } },
   });
   const weight = (place) =>
     Number(place.types?.some((type) => interestTypes.includes(type))) * 2
     + Number(place.types?.some((type) => occasionTypes.includes(type)));
-  const places = (result.places ?? []).filter((place) => inNigeria(place) && place.id && place.displayName?.text)
+  const places = (result.places ?? []).filter((place) => inNigeria(place) && place.id && place.displayName?.text
+    && (!discoveryTypes.length || place.types?.some((type) => discoveryTypes.includes(type))))
     .sort((a, b) => weight(b) - weight(a)).slice(0, 12);
   return json({ places: places.map((place) => summary(place)), source: "google" });
 }
@@ -182,20 +196,38 @@ export async function handleGooglePlaces(params, key) {
     const area = params.get("area")?.trim() ?? "";
     const state = params.get("state")?.trim() ?? "";
     const selected = params.get("category") ?? "";
-    const category = Object.hasOwn(categories, selected) ? categories[selected][0] : "";
-    if ((!query && !category) || (selected && !category) || query.length > 120 || area.length > 80 || state.length > 60) {
-      return json({ error: "Enter a place name or choose a category to search." }, 400);
+    const occasionId = params.get("occasion") ?? "";
+    const categoryTypes = Object.hasOwn(categories, selected) ? categories[selected] : [];
+    const occasion = Object.hasOwn(occasions, occasionId) ? occasions[occasionId] : null;
+    const useLocation = params.get("near") === "1";
+    const center = useLocation ? coordinates(params.get("lat"), params.get("lng")) : null;
+    if ((useLocation && !center) || (selected && !categoryTypes.length) || (occasionId && !occasion)
+      || query.length > 120 || area.length > 80 || state.length > 60) {
+      return json({ error: "Choose a valid occasion, category or area to find places." }, 400);
     }
+    if (!query && !selected && !occasion && !area && !state && !center) return json({ error: "Choose an occasion or area to find ideas." }, 400);
 
-    const result = await upstream("places:searchText", key, `places.${cardFields.replaceAll(",", ",places.")}`, signal, {
-      textQuery: [query || category.replaceAll("_", " "), area, state, country].filter(Boolean).join(", "),
-      ...(category ? { includedType: category, strictTypeFiltering: true } : {}),
+    const types = occasion && categoryTypes.length ? categoryTypes.filter((type) => occasion.types.includes(type)) : occasion?.types ?? categoryTypes;
+    if (occasion && categoryTypes.length && !types.length) return json({ places: [], source: "google" });
+    if (center && !query) return await nearby(params, key, signal, types);
+
+    const includedType = selected ? types[0] : "";
+    const keywords = query || includedType?.replaceAll("_", " ") || occasion?.query || "places for a day out";
+    const fields = center ? cardFields + ",location" : cardFields;
+
+    const result = await upstream("places:searchText", key, `places.${fields.replaceAll(",", ",places.")}`, signal, {
+      textQuery: [keywords, area, state, center ? "" : country].filter(Boolean).join(", "),
+      ...(includedType ? { includedType, strictTypeFiltering: true } : {}),
+      ...(center ? { locationBias: { circle: { center, radius: nearbyRadius } } } : {}),
       languageCode: "en",
       regionCode: "NG",
       pageSize: 15,
     });
     const places = (result.places ?? []).filter((place) => inNigeria(place) && place.id && place.displayName?.text
-      && (!state || sameRegion(addressPart(place, "administrative_area_level_1"), state)));
+      && (!state || sameRegion(addressPart(place, "administrative_area_level_1"), state))
+      && (!area || place.formattedAddress?.toLowerCase().includes(area.toLowerCase()))
+      && (!center || isNearby(place.location, center))
+      && (!types.length || place.types?.some((type) => types.includes(type))));
     return json({ places: places.map((place) => summary(place)), source: "google" });
   } catch (error) {
     if (error instanceof GooglePlacesError && error.status === 404) return json({ error: "This place is unavailable." }, 404);
