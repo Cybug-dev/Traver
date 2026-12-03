@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type SavedPlace = { id: string; favorite: boolean };
 
@@ -18,7 +18,9 @@ function readSavedPlaces(): SavedPlace[] {
 
 export function useSavedPlaces() {
   const [entries, setEntries] = useState(readSavedPlaces);
+  const currentEntries = useRef(entries);
   const [notice, setNotice] = useState<{ text: string } | null>(null);
+  const pendingNotice = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     try {
@@ -34,18 +36,33 @@ export function useSavedPlaces() {
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
+  useEffect(() => () => window.clearTimeout(pendingNotice.current), []);
+
+  function announce(text: string) {
+    window.clearTimeout(pendingNotice.current);
+    setNotice(null);
+    pendingNotice.current = window.setTimeout(() => setNotice({ text }), 320);
+  }
+
+  function updateEntries(next: SavedPlace[]) {
+    currentEntries.current = next;
+    setEntries(next);
+  }
+
   function toggleSaved(id: string) {
-    const exists = entries.some((item) => item.id === id);
-    setEntries((current) => exists ? current.filter((item) => item.id !== id) : [...current, { id, favorite: false }]);
-    setNotice({ text: exists ? "Removed from wishlist" : "Added to wishlist" });
+    const current = currentEntries.current;
+    const exists = current.some((item) => item.id === id);
+    updateEntries(exists ? current.filter((item) => item.id !== id) : [...current, { id, favorite: false }]);
+    announce(exists ? "Removed from wishlist" : "Added to wishlist");
   }
 
   function toggleFavorite(id: string) {
-    const entry = entries.find((item) => item.id === id);
-    setEntries((current) => entry
+    const current = currentEntries.current;
+    const entry = current.find((item) => item.id === id);
+    updateEntries(entry
       ? current.map((item) => item.id === id ? { ...item, favorite: !item.favorite } : item)
       : [...current, { id, favorite: true }]);
-    setNotice({ text: entry?.favorite ? "Removed from favorites" : entry ? "Added to favorites" : "Added to favorites and wishlist" });
+    announce(entry?.favorite ? "Removed from favorites" : entry ? "Added to favorites" : "Added to favorites and wishlist");
   }
 
   return { entries, notice, toggleSaved, toggleFavorite };

@@ -29,6 +29,22 @@ export default function ExplorePage({ placeId, search, navigate, onPlanVisit, sa
   );
 }
 
+function SearchEmpty({ description }: { description: string }) {
+  return (
+    <div className="explore-empty">
+      <div aria-hidden="true" className="explore-empty-art">
+        <span><AppIcon name="search" /></span>
+        <span><AppIcon name="pin" /></span>
+      </div>
+      <div role="status">
+        <h3 className="explore-subtitle">No places found</h3>
+        <p>{description}</p>
+      </div>
+      <a className="text-link" href="/app/explore">Browse all guide places</a>
+    </div>
+  );
+}
+
 function PlaceSearch({ navigate, saved, searchString }: { navigate: (href: string) => void; saved: SavedPlaces; searchString: string }) {
   const params = new URLSearchParams(searchString);
   const query = params.get("q")?.trim() ?? "";
@@ -152,20 +168,25 @@ function PlaceSearch({ navigate, saved, searchString }: { navigate: (href: strin
             <h2 className="app-section-title" id="search-results-title">Search results</h2>
             <PlaceAttribution source="google" />
           </div>
-          <ul aria-label="Search results" className="app-feed explore-carousel" tabIndex={0}>
+          <ul aria-label="Search results" className="app-feed explore-carousel explore-result-cards" tabIndex={0}>
             {places.map((place) => <PlaceCard key={place.id} place={place} saved={saved} search={searchString} />)}
           </ul>
         </section>
       ) : showStatus ? (
-        <section aria-label="Search results" aria-busy={result.loading} className="explore-results">
+        <section aria-label="Search results" className="explore-results">
           <h2 className="app-section-title mb-3">Search results</h2>
-          {result.loading ? <p role="status">Searching for places…</p> : result.error && result.code !== "not_configured" ? (
+          {result.loading ? (
+            <div className="explore-search-loading" role="status">
+              <span aria-hidden="true" className="app-spinner" />
+              <p>Searching for places…</p>
+            </div>
+          ) : result.error && result.code !== "not_configured" ? (
             <div className="explore-search-error">
               <p role="status">{result.error}</p>
               <button className="pill-button dark-button" onClick={result.retry} type="button">Try again</button>
             </div>
           ) : (
-            <p role="status">{result.code === "not_configured" ? "No matching guide places. Try another name or browse the Lagos collections." : "No matching places found. Try another name, area, or category."}</p>
+            <SearchEmpty description={result.code === "not_configured" ? "Try a different name or browse the Lagos collections." : "Try another name, area, or category."} />
           )}
         </section>
       ) : null}
@@ -177,7 +198,7 @@ function PlaceSearch({ navigate, saved, searchString }: { navigate: (href: strin
               <p className="text-sm">From Wakaday’s Lagos guides.</p>
             </div>
           </div>
-          <ul aria-label="Matching guide places" className="app-feed explore-carousel" tabIndex={0}>
+          <ul aria-label="Matching guide places" className="app-feed explore-carousel explore-result-cards" tabIndex={0}>
             {samples.map((place) => <PlaceCard key={place.id} place={place} saved={saved} search={searchString} />)}
           </ul>
         </section>
@@ -192,10 +213,9 @@ function PlaceSearch({ navigate, saved, searchString }: { navigate: (href: strin
           </ul>
         </section>
       )) : !hasLookup ? (
-        <div className="explore-results">
-          <p>No guide places match this area. Try a place name or change your filters.</p>
-          <a className="text-link" href="/app/explore">See all guide places</a>
-        </div>
+        <section aria-label="Search results" className="explore-results">
+          <SearchEmpty description="No guide places match this area. Try a place name or change your filters." />
+        </section>
       ) : null}
     </>
   );

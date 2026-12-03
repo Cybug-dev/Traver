@@ -21,7 +21,7 @@ export function requestDeviceLocation(fresh = false): Promise<Coordinates> {
     }
 
     const timeoutMessage = "Your device took too long to find a location.";
-    const deadline = window.setTimeout(() => reject(new Error(timeoutMessage)), 25000);
+    const deadline = window.setTimeout(() => reject(new Error(timeoutMessage)), 14000);
     try {
       navigator.geolocation.getCurrentPosition(({ coords: { latitude, longitude } }) => {
         window.clearTimeout(deadline);
@@ -36,7 +36,7 @@ export function requestDeviceLocation(fresh = false): Promise<Coordinates> {
           : code === 3 ? timeoutMessage
           : "Your device couldn’t find a location. Check that location services are on.";
         reject(new Error(message));
-      }, { enableHighAccuracy: false, maximumAge: fresh ? 0 : 300000, timeout: 18000 });
+      }, { enableHighAccuracy: false, maximumAge: fresh ? 15000 : 300000, timeout: 12000 });
     } catch (error) {
       window.clearTimeout(deadline);
       reject(error);
@@ -60,20 +60,31 @@ export async function resolveDeviceArea(coordinates: Coordinates): Promise<Named
     longitude: coordinates.longitude.toFixed(3),
     localityLanguage: "en",
   });
-  const response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?${params}`, {
-    credentials: "omit",
-    referrerPolicy: "no-referrer",
-    signal: AbortSignal.timeout(6500),
-  }).catch(() => null);
-  if (!response?.ok) return null;
-
-  const data = await response.json().catch(() => null);
-  if (!data?.countryCode) return null;
+  const controller = new AbortController();
+  const deadline = window.setTimeout(() => controller.abort(), 6000);
+  let data;
+  try {
+    const response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?${params}`, {
+      credentials: "omit",
+      referrerPolicy: "origin",
+      signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    data = await response.json();
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(deadline);
+  }
+  if (typeof data?.countryCode !== "string") return null;
   if (data.countryCode !== "NG") throw new Error("Your device appears to be outside Nigeria.");
   const normalize = (value: string) => value.toLowerCase().replace(/\bstate\b/g, "").replace(/[^a-z]/g, "");
-  const subdivision = typeof data.principalSubdivision === "string" ? data.principalSubdivision : "";
-  const state = data.principalSubdivisionCode === "NG-FC" ? "Federal Capital Territory"
-    : nigeriaStates.find((name) => normalize(name) === normalize(subdivision));
+  const administrative: { name?: string; isoCode?: string }[] = Array.isArray(data.localityInfo?.administrative) ? data.localityInfo.administrative : [];
+  const codes = [data.principalSubdivisionCode, ...administrative.map((area) => area?.isoCode)];
+  const names = [data.principalSubdivision, ...administrative.map((area) => area?.name)]
+    .filter((value): value is string => typeof value === "string").map(normalize);
+  const state = codes.includes("NG-FC") || names.some((name) => name.includes("federalcapitalterritory")) ? "Federal Capital Territory"
+    : nigeriaStates.find((name) => names.includes(normalize(name)));
   if (!state) return null;
   const city = [data.locality, data.city].find((name) => typeof name === "string" && name.trim()) ?? "";
   return { state, city: city.trim().slice(0, 80) };

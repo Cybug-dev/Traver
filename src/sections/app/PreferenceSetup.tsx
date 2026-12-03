@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import BrandLink from "../../components/branding/BrandLink";
 import { StatePicker } from "../../components/search/TripPickers";
 import { categories } from "../explore/discovery";
 import AppIcon from "./AppIcon";
@@ -11,6 +10,27 @@ const steps = [
   { title: "What do you enjoy?", copy: "Pick the kinds of places you’d like to see more of.", icon: "compass" },
   { title: "What’s the occasion?", copy: "Tell us what you’re in the mood for today.", icon: "calendar" },
 ] as const;
+
+function LocationPending() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (element && !element.open) element.showModal();
+    title.current?.focus();
+  }, []);
+
+  return (
+    <dialog aria-describedby="location-pending-message" aria-labelledby="location-pending-title" className="app-dialog location-pending" onCancel={(event) => event.preventDefault()} ref={dialog}>
+      <div className="location-pending-content">
+        <span aria-hidden="true" className="app-spinner" />
+        <h2 className="app-section-title" id="location-pending-title" ref={title} tabIndex={-1}>Finding your location</h2>
+        <p id="location-pending-message">Allow location access if your browser asks. This can take up to 20 seconds.</p>
+      </div>
+    </dialog>
+  );
+}
 
 export default function PreferenceSetup({ editing = false, initial, initialCoordinates, onSave, onClose }: {
   editing?: boolean;
@@ -58,6 +78,10 @@ export default function PreferenceSetup({ editing = false, initial, initialCoord
       if (request !== locationRequest.current) return;
       const area = await resolveDeviceArea(location);
       if (request !== locationRequest.current) return;
+      if (!area && draft.location === "device" && draft.state) {
+        setLocationError("Couldn’t update your city and state. Try refreshing again.");
+        return;
+      }
       setCoordinates(location);
       setDraft((current) => ({ ...current, location: "device", state: area?.state ?? "", city: area?.city ?? "" }));
     } catch (error) {
@@ -90,6 +114,7 @@ export default function PreferenceSetup({ editing = false, initial, initialCoord
   const form = (
     <form className="app-setup-form" onSubmit={(event) => {
       event.preventDefault();
+      if (locating) return;
       if (editing || lastStep) save();
       else if (step !== 1 || hasLocation) setStep((current) => current + 1);
     }}>
@@ -138,7 +163,7 @@ export default function PreferenceSetup({ editing = false, initial, initialCoord
               </button>
               {usingDevice && !draft.state ? <button className="pill-button accent-button" onClick={chooseManual} type="button">Pick a state</button> : null}
             </div>
-            {locating ? <p role="status">Allow location access if your browser asks.</p> : !usingDevice ? <p>We use your approximate position to look up your state and city.</p> : null}
+            {!usingDevice ? <p>We use your approximate position to look up your state and city.</p> : null}
             {locationError ? <p role="status">{locationError}{usingDevice ? " Your previous location is still selected." : " You can also choose a state manually."}
               {window.self !== window.top ? <> <a className="text-link" href={window.location.href} rel="noopener noreferrer" target="_blank">Open Wakaday in a new tab</a>.</> : null}
             </p> : null}
@@ -204,6 +229,7 @@ export default function PreferenceSetup({ editing = false, initial, initialCoord
           {editing ? "Save preferences" : lastStep ? "See suggestions" : "Next"} <AppIcon name="arrow" />
         </button>
       </div>
+      {locating ? <LocationPending /> : null}
     </form>
   );
 
@@ -215,7 +241,6 @@ export default function PreferenceSetup({ editing = false, initial, initialCoord
 
   return (
     <main aria-labelledby="preference-heading" className="app-onboarding">
-      <header className="onboarding-header"><BrandLink href="/" /></header>
       <div className="onboarding-frame" data-step={step}>
         {step === 0 ? (
           <div className="setup-welcome">
