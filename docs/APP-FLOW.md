@@ -20,7 +20,7 @@ Wakaday helps people find real places across Nigeria and plan days out. The publ
 - Plan at `/app/plan` holds one guest draft in memory. Start from Plan or add a stop from Explore. Guests can pick an occasion and task suggestions, add stops, and review their outing. Refreshing or leaving the app clears the draft.
 - Search or add a place shows photo thumbnails for matching guides and live results with photos. Adding a result carries its photo into the stop list, and the first stop’s photo appears in Your outing. Guests can also enter a place or address manually.
 - Each planned stop has a Get directions link in the stop list and the outing summary. Both open Google Maps in a separate tab. Use Notes for a specific meeting point.
-- On mobile, the main app content scrolls between the header and the bottom tabs. The tabs make room while a text input has focus. On desktop, the app has a fixed header and a sticky sidebar.
+- On mobile, the main app content scrolls between the header and the bottom tabs. The tabs make room while a text input has focus. On desktop, the sticky sidebar toggles between full labels and an icon rail with hover and keyboard tooltips. The browser remembers the sidebar setting.
 - Plan shares the public site’s calendar, with a matching time sheet that accepts any minute. The time control and summary show the same 12-hour time with AM or PM.
 - Add optional NGN estimates or ranges for the whole group. Blank amounts stay unpriced, and zero marks a cost as free or unnecessary. Totals flag incomplete estimates. Groups can turn on an even split to see the estimated amount per person.
 - The first Plan visit shows an inline walkthrough with Next, Back, and Skip. The help icon starts it again.

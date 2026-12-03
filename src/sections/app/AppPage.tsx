@@ -12,11 +12,20 @@ import { useSavedPlaces } from "./savedPlaces";
 import "./app.css";
 
 const guestSessionKey = "wakaday.guestAcknowledged";
+const sidebarKey = "wakaday.sidebarCollapsed";
 const appPath = /^\/app(?:\/plan|\/saved|\/explore(?:\/[^/]+)?)?$/;
 
 function readGuestSession() {
   try {
     return sessionStorage.getItem(guestSessionKey) === "yes";
+  } catch {
+    return false;
+  }
+}
+
+function readSidebarPreference() {
+  try {
+    return localStorage.getItem(sidebarKey) === "yes";
   } catch {
     return false;
   }
@@ -82,6 +91,8 @@ export default function AppPage({ path }: { path: string }) {
   const [plan, setPlan] = useState(() => handoff?.draft ?? initialPlan);
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [editingPreferences, setEditingPreferences] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarPreference);
+  const [tooltipDismissed, setTooltipDismissed] = useState(false);
   const saved = useSavedPlaces();
   const content = useRef<HTMLElement>(null);
   const isOnboarding = preferences === null;
@@ -91,6 +102,7 @@ export default function AppPage({ path }: { path: string }) {
   const placeId = isExplore ? route.path.slice("/app/explore/".length) : "";
   const searchHref = placeId ? `/app/explore${route.search}` : "/app/explore";
   const region = (preferences && formatArea(preferences)) || (coordinates ? "Near you" : "Nigeria");
+  const sidebarAction = sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar";
 
   useLayoutEffect(() => {
     if (!isGuest || isOnboarding || !isPlan || !handoff || window.location.hash !== handoff.hash) return;
@@ -180,6 +192,16 @@ export default function AppPage({ path }: { path: string }) {
     setIsGuest(true);
   }
 
+  function toggleSidebar() {
+    const collapsed = !sidebarCollapsed;
+    setSidebarCollapsed(collapsed);
+    try {
+      localStorage.setItem(sidebarKey, collapsed ? "yes" : "no");
+    } catch {
+      // The sidebar still toggles when browser storage is unavailable.
+    }
+  }
+
   if (isOnboarding) return (
     <PreferenceSetup initial={defaultPreferences} initialCoordinates={null} onSave={(next, location) => {
       updatePreferences(next, location);
@@ -191,7 +213,7 @@ export default function AppPage({ path }: { path: string }) {
   if (!isGuest) return <GuestEntry onContinue={startGuestSession} />;
 
   return (
-    <div className="app-shell" onClick={handleAppLink}>
+    <div className="app-shell" data-sidebar-collapsed={sidebarCollapsed} onClick={handleAppLink}>
       <a className="skip-link" href="#app-content">Skip to content</a>
       <header className="app-topbar">
         <BrandLink href="/app" />
@@ -200,14 +222,22 @@ export default function AppPage({ path }: { path: string }) {
           <button aria-haspopup="dialog" aria-label="Profile and preferences" className="app-profile" onClick={() => setEditingPreferences(true)} type="button"><AppIcon name="profile" /></button>
         </div>
       </header>
-      <nav aria-label="Wakaday app" className="app-navigation">
-        <div className="app-tabs" data-active={isExplore ? "explore" : isPlan ? "plan" : isSaved ? "saved" : "home"}>
-          <a aria-current={route.path === "/app" ? "page" : undefined} className="app-tab" href="/app"><AppIcon name="home" /> Home</a>
-          <a aria-current={isExplore ? (placeId ? "location" : "page") : undefined} className="app-tab" href={searchHref}><AppIcon name="compass" /> Explore</a>
-          <a aria-current={isPlan ? "page" : undefined} className="app-tab" href="/app/plan"><AppIcon name="calendar" /> Plan</a>
-          <a aria-current={isSaved ? "page" : undefined} className="app-tab" href="/app/saved"><AppIcon name="bookmark" /> Saved</a>
+      <nav aria-label="Wakaday app" className="app-navigation" data-tooltip-dismissed={tooltipDismissed} onFocus={() => setTooltipDismissed(false)} onPointerOver={() => setTooltipDismissed(false)} onKeyDown={(event) => {
+        if (event.key === "Escape") setTooltipDismissed(true);
+      }}>
+        <button aria-controls="app-sidebar-links" aria-expanded={!sidebarCollapsed} aria-label={sidebarAction} className="app-sidebar-toggle" data-tooltip={sidebarAction} onClick={toggleSidebar} type="button">
+          <AppIcon name={sidebarCollapsed ? "sidebarOpen" : "sidebarClose"} />
+          <span className="app-nav-label">Collapse</span>
+        </button>
+        <div className="app-navigation-links" id="app-sidebar-links">
+          <div className="app-tabs" data-active={isExplore ? "explore" : isPlan ? "plan" : isSaved ? "saved" : "home"}>
+            <a aria-current={route.path === "/app" ? "page" : undefined} aria-label="Home" className="app-tab" data-tooltip="Home" href="/app"><AppIcon name="home" /><span className="app-nav-label">Home</span></a>
+            <a aria-current={isExplore ? (placeId ? "location" : "page") : undefined} aria-label="Explore" className="app-tab" data-tooltip="Explore" href={searchHref}><AppIcon name="compass" /><span className="app-nav-label">Explore</span></a>
+            <a aria-current={isPlan ? "page" : undefined} aria-label="Plan" className="app-tab" data-tooltip="Plan" href="/app/plan"><AppIcon name="calendar" /><span className="app-nav-label">Plan</span></a>
+            <a aria-current={isSaved ? "page" : undefined} aria-label="Saved" className="app-tab" data-tooltip="Saved" href="/app/saved"><AppIcon name="bookmark" /><span className="app-nav-label">Saved</span></a>
+          </div>
+          <a aria-label="Wakaday website" className="app-site-link" data-tooltip="Wakaday website" href="/"><AppIcon name="arrow" /><span className="app-nav-label">Wakaday website</span></a>
         </div>
-        <a className="app-site-link" href="/">Wakaday website <AppIcon name="arrow" /></a>
       </nav>
       <main className="app-content" id="app-content" ref={content} tabIndex={-1}>
         <div className="app-screen" key={route.path}>
