@@ -72,6 +72,55 @@ html:has(.app-shell) {
 .app-intro .editorial-title { font-size: clamp(3.3rem, 8.7vw, 6rem); line-height: .95; text-wrap: balance; }
 .app-intro > p { max-width: 48ch; color: var(--muted); font-size: .9rem; }
 
+.app-intro .home-ideas-title {
+  font-size: clamp(2.5rem, 7.8vw, 6rem);
+  line-height: 1;
+}
+.home-ideas-slot {
+  display: grid;
+  min-width: 0;
+  overflow: clip;
+}
+.home-ideas-slot > a {
+  display: flex;
+  align-items: center;
+  grid-area: 1 / 1;
+  text-decoration: none;
+  visibility: hidden;
+  translate: 0 -100%;
+}
+.home-ideas-slot > a[data-selected="true"] { visibility: visible; translate: none; }
+.home-idea-accessory {
+  flex: none;
+  width: clamp(2.9rem, 9vw, 6rem);
+  height: auto;
+  margin-inline-start: .18em;
+}
+.home-ideas-slot > a[href]:is(:hover, :focus-visible, :active) { text-decoration: none; }
+.home-ideas-slot > a:focus-visible { outline-offset: -2px; }
+.home-ideas-next.text-link {
+  justify-self: start;
+  min-height: 2.75rem;
+  margin: 0;
+  font-size: .75rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-ideas-slot > a {
+    animation: home-idea-slide 20s var(--ease) var(--idea-delay, -.45s) infinite both;
+  }
+  .home-ideas-slot:is(:hover, :focus-within) > a { animation-play-state: paused; }
+  .home-ideas-next.text-link { display: none; }
+  .home-ideas-slot > a:nth-child(2) { --idea-delay: 4.55s; }
+  .home-ideas-slot > a:nth-child(3) { --idea-delay: 9.55s; }
+  .home-ideas-slot > a:nth-child(4) { --idea-delay: 14.55s; }
+  /* Hidden links stay out of the tab order between slides. */
+  @keyframes home-idea-slide {
+    0% { translate: 0 -100%; visibility: hidden; }
+    2.25%, 25% { translate: 0 0; visibility: visible; }
+    27.25%, 100% { translate: 0 100%; visibility: hidden; }
+  }
+}
 .app-navigation {
   position: fixed;
   z-index: 10;

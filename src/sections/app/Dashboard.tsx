@@ -8,6 +8,18 @@ import AppIcon from "./AppIcon";
 import { formatArea, nearbyFilters, type Coordinates, type Preferences } from "./preferences";
 import type { SavedPlaces } from "./savedPlaces";
 
+const homeHeadings = [
+  { lead: "Where to", emphasis: "today?", filters: null },
+  {
+    lead: "Find a December",
+    emphasis: "hangout",
+    filters: { occasion: "hangout", category: "event_venue" },
+    accessory: "/images/editorial/december-santa-hat.webp",
+  },
+  { lead: "Spend an afternoon", emphasis: "out with friends", filters: { occasion: "hangout" } },
+  { lead: "Plan a day out", emphasis: "the whole family can enjoy", filters: { occasion: "family" } },
+] as const;
+
 type DashboardProps = {
   navigate: (href: string) => void;
   preferences: Preferences;
@@ -34,6 +46,7 @@ export default function Dashboard({ navigate, preferences, coordinates, onEditPr
   const [customOccasion, setCustomOccasion] = useState(restoredFilters?.customOccasion ?? "");
   const [chosenArea, setChosenArea] = useState<ExploreArea | null>(restoredFilters);
   const [areaPickerOpen, setAreaPickerOpen] = useState(false);
+  const [manualIdea, setManualIdea] = useState(0);
   const areaTrigger = useRef<HTMLButtonElement>(null);
   const outingArea = chosenArea ?? { state, area: city, near: preferences.location === "device" && coordinates !== null };
   const outingFilters = { ...outingArea, occasion, customOccasion };
@@ -46,8 +59,27 @@ export default function Dashboard({ navigate, preferences, coordinates, onEditPr
   return (
     <div className="app-home">
       <header className="app-intro">
-        <h1 className="editorial-title">Where to <em>today?</em></h1>
-        <p>Pick an occasion and find ideas for your day out in Nigeria.</p>
+        <h1 className="editorial-title home-ideas-title">
+          <span className="home-ideas-slot">
+            {homeHeadings.map((heading, index) => {
+              const { lead, emphasis, filters: ideaFilters } = heading;
+              const destination = exploreUrl(ideaFilters ? { ...outingArea, ...ideaFilters } : {
+                ...outingFilters, category: preferences.interests[0] ?? "",
+              });
+              return (
+                <a data-selected={index === manualIdea} href={`${destination}#${exploreResultsId}`} key={lead}>
+                  <span>{lead} <em>{emphasis}</em></span>
+                  {"accessory" in heading ? (
+                    <img alt="" className="home-idea-accessory" decoding="async" src={heading.accessory} />
+                  ) : null}
+                </a>
+              );
+            })}
+          </span>
+        </h1>
+        <button className="home-ideas-next text-link" onClick={() => {
+          setManualIdea((index) => (index + 1) % homeHeadings.length);
+        }} type="button">Next idea</button>
       </header>
       <form className="outing-finder" onSubmit={(event) => {
         event.preventDefault();
