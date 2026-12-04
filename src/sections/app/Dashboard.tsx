@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { homeCollections, homePicks } from "../../data/mockPlaces";
 import { BrowseCategories, PlaceAttribution, PlaceCard, PlanShortcuts } from "../explore/DiscoveryCards";
 import { discoveryOccasions, exploreAreaLabel, exploreResultsId, exploreUrl, readExploreFilters, type ExploreArea, type OccasionChoice } from "../explore/discovery";
@@ -37,6 +37,11 @@ export default function Dashboard({ navigate, preferences, coordinates, onEditPr
   const areaTrigger = useRef<HTMLButtonElement>(null);
   const outingArea = chosenArea ?? { state, area: city, near: preferences.location === "device" && coordinates !== null };
   const outingFilters = { ...outingArea, occasion, customOccasion };
+  const outingHref = exploreUrl(outingFilters);
+  useLayoutEffect(() => {
+    const outingSearch = new URL(outingHref, window.location.href).search;
+    window.history.replaceState({ ...window.history.state, outingSearch }, "");
+  }, [outingHref]);
 
   return (
     <div className="app-home">
@@ -47,10 +52,7 @@ export default function Dashboard({ navigate, preferences, coordinates, onEditPr
       <form className="outing-finder" onSubmit={(event) => {
         event.preventDefault();
         if (occasion === "custom" && !customOccasion.trim()) return;
-        const href = exploreUrl(outingFilters);
-        const outingSearch = new URL(href, window.location.href).search;
-        window.history.replaceState({ ...window.history.state, outingSearch }, "");
-        navigate(`${href}#${exploreResultsId}`);
+        navigate(`${outingHref}#${exploreResultsId}`);
       }}>
         <OccasionChoices onChange={setOccasion} value={occasion} />
         {occasion === "custom" ? <CustomOccasionInput onChange={setCustomOccasion} value={customOccasion} /> : null}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { exploreCollections, findMockPlaces, guideOccasionNote } from "../../data/mockPlaces";
 import AppIcon from "../app/AppIcon";
 import type { Coordinates } from "../app/preferences";
@@ -43,17 +43,14 @@ export default function ExplorePage({ placeId, search, navigate, onPlanVisit, sa
   );
 }
 
-function SearchEmpty({ description }: { description: string }) {
+function SearchEmpty({ children }: { children: ReactNode }) {
   return (
     <div className="explore-empty">
       <div aria-hidden="true" className="explore-empty-art">
         <span><AppIcon name="search" /></span>
         <span><AppIcon name="pin" /></span>
       </div>
-      <div>
-        <h3 className="explore-subtitle">No places found</h3>
-        <p>{description}</p>
-      </div>
+      {children}
     </div>
   );
 }
@@ -63,15 +60,13 @@ function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: Explore
   const { q, state, area, category, occasion, customOccasion, near } = filters;
   const [customInput, setCustomInput] = useState({ source: customOccasion, value: customOccasion });
   if (customInput.source !== customOccasion) setCustomInput({ source: customOccasion, value: customOccasion });
-  const draftFilters = { ...filters, customOccasion: customInput.value };
 
   const activeCategory = categories.find(({ id }) => id === category)?.label;
   const hasArea = Boolean(state || area || near);
   const hasScope = Boolean(category || hasArea);
-  const isCustom = occasion === "custom" && !q && Boolean(customOccasion);
+  const isCustom = occasion === "custom" && Boolean(customOccasion);
   const customMatch = isCustom ? matchCustomOccasion(customOccasion) : undefined;
-  const knownOccasion = occasion === "custom" ? customMatch?.occasion ?? "" : occasion;
-  const effectiveOccasion = q ? "" : knownOccasion;
+  const effectiveOccasion = occasion === "custom" ? customMatch?.occasion ?? "" : occasion;
   const unmatchedCustom = isCustom && !customMatch;
   const filtered = Boolean(q || effectiveOccasion || isCustom || hasScope);
   const needsLocation = near && !coordinates;
@@ -85,36 +80,48 @@ function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: Explore
   const result = usePlaceRequest<PlaceResults>(filtered && !unmatchedCustom && !needsLocation ? placesUrl(request) : null);
   const matches = result.data?.places ?? [];
   const guideMatches = findMockPlaces({ ...filters, occasion: effectiveOccasion });
-  const noMatch = !result.loading && !matches.length && !guideMatches.length;
-  const showBroader = unmatchedCustom || (Boolean(effectiveOccasion) && noMatch && !needsLocation);
+  // Broaden the occasion only. Explicit filters still apply to every result.
+  const tryBroader = unmatchedCustom || Boolean(effectiveOccasion && !result.loading && !matches.length && !guideMatches.length);
   const broaderRequest = new URLSearchParams(request);
   broaderRequest.delete("occasion");
-  const broader = usePlaceRequest<PlaceResults>(showBroader && hasScope && !needsLocation && !result.error ? placesUrl(broaderRequest) : null);
-  const places = showBroader ? broader.data?.places ?? [] : matches;
-  const samples = showBroader ? findMockPlaces({ ...filters, occasion: "" }) : guideMatches;
+  const broader = usePlaceRequest<PlaceResults>(
+    tryBroader && (hasScope || q) && !needsLocation && !result.error ? placesUrl(broaderRequest) : null,
+  );
   const loading = result.loading || broader.loading;
-  const showSamples = filtered && !loading && samples.length > 0 && !places.length;
   const failure = broader.error ? broader : result;
-  const hardError = failure.error && failure.code !== "not_configured";
-  const outingTitle = isCustom ? `Ideas for “${customOccasion}”` : effectiveOccasion ? outingTitles[effectiveOccasion] : "Places to go";
-  const areaLabel = exploreAreaLabel(filters);
-  const location = near ? " near you" : hasArea ? ` in ${areaLabel}` : "";
-  const title = filtered ? `${q ? `Results for “${q}”` : outingTitle}${location}` : "Browse Lagos guides";
-  const shown = showSamples ? samples.length : places.length;
-  const placeCount = `${shown} ${shown === 1 ? "place" : "places"} shown`;
-  const countSummary = showSamples ? `${placeCount} · Lagos guides` : placeCount;
-  const status = loading ? "Finding places…"
-    : needsLocation ? "Choose an area to see places nearby"
-    : shown ? (showBroader ? `${countSummary} · Broader suggestions` : countSummary)
-    : failure.error ? "Live suggestions unavailable" : "No places found";
-  const emptyDescription = needsLocation ? "Choose an area or use your location in Filters."
-    : failure.code === "not_configured" ? "Live suggestions are unavailable for this search. Explore all places to browse the Lagos guides."
-    : "Try a different occasion, area or category.";
-  const showRecovery = filtered && !loading && (showBroader || !shown);
+  const unavailable = Boolean(failure.error);
+  const places = tryBroader ? broader.data?.places ?? [] : matches;
+  const samples = !filtered || needsLocation || loading || places.length ? []
+    : tryBroader ? findMockPlaces({ ...filters, occasion: "" }) : guideMatches;
+  const shown = places.length || samples.length;
+  const showBroader = tryBroader && shown > 0;
+  const count = `${shown} ${shown === 1 ? "place" : "places"}`;
+
+  const occasionTitle = isCustom ? `Ideas for “${customOccasion}”` : effectiveOccasion ? outingTitles[effectiveOccasion] : "";
+  const title = q ? `Results for “${q}”` : occasionTitle || activeCategory || (filtered ? "Places to go" : "Browse Lagos guides");
+  const activeFilters = [q && occasionTitle, activeCategory !== title && activeCategory, hasArea && exploreAreaLabel(filters)].filter(Boolean).join(" · ");
+  let status = "";
+  if (loading) status = "Finding places…";
+  else if (needsLocation) status = "Choose an area or enable your location to see nearby places.";
+  else if (unavailable) {
+    status = shown
+      ? `Live suggestions are unavailable. Showing ${count} from our Lagos guides${showBroader ? " as broader suggestions" : ""}.`
+      : "Live suggestions are unavailable right now.";
+  } else if (showBroader) {
+    const reason = unmatchedCustom ? "We couldn’t match that occasion." : "We couldn’t find an exact match for this outing.";
+    status = `${reason} Showing ${count} as broader suggestions${samples.length ? " from our Lagos guides" : ""}.`;
+  } else if (shown) {
+    status = samples.length ? `${count} from our Lagos guides` : `${count} found`;
+  } else if (filtered) {
+    status = result.data?.areaUnmatched || broader.data?.areaUnmatched
+      ? "We couldn’t find that area. Try a nearby town."
+      : unmatchedCustom ? "We couldn’t match that occasion or find other places with these filters."
+        : "We couldn’t find any places with these filters.";
+  }
 
   const [filterSearch, setFilterSearch] = useState<string | null>(null);
   const filterTrigger = useRef<HTMLButtonElement>(null);
-  const resultsHeading = useRef<HTMLHeadingElement>(null);
+  const filtersButton = useRef<HTMLButtonElement>(null);
   const filtersOpen = filterSearch === search;
   if (filterSearch !== null && !filtersOpen) setFilterSearch(null);
 
@@ -123,32 +130,25 @@ function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: Explore
     setFilterSearch(search);
   }
 
-  function viewResults() {
-    const heading = resultsHeading.current;
-    if (!heading) return;
-    heading.focus({ preventScroll: true });
-    heading.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-  }
-
   return (
     <>
       <div className="explore-search-deck" id="explore-filters" tabIndex={-1}>
         <header className="app-intro">
           <h1 className="editorial-title">Explore <em>Nigeria.</em></h1>
         </header>
-        <OccasionChoices onChange={(next) => navigate(exploreUrl({ ...draftFilters, q: "", occasion: next }))} value={q ? "" : occasion} />
-        {occasion === "custom" && !q ? (
+        <OccasionChoices onChange={(next) => navigate(exploreUrl({ ...filters, occasion: next }))} value={occasion} />
+        {occasion === "custom" ? (
           <form className="outing-custom-form" onSubmit={(event) => {
             event.preventDefault();
             if (!customInput.value.trim()) return;
-            navigate(exploreUrl(draftFilters));
+            navigate(exploreUrl({ ...filters, customOccasion: customInput.value }));
           }}>
             <CustomOccasionInput onChange={(value) => setCustomInput({ source: customOccasion, value })} value={customInput.value} />
             <button className="pill-button accent-button" type="submit">Find ideas</button>
           </form>
         ) : null}
         <div className="outing-explore-controls">
-          <button aria-expanded={filtersOpen} aria-haspopup="dialog" className="explore-filter-button" onClick={openFilters} type="button">
+          <button aria-expanded={filtersOpen} aria-haspopup="dialog" className="explore-filter-button" onClick={openFilters} ref={filtersButton} type="button">
             <AppIcon name="filter" /> Filters
           </button>
           <details className="outing-search-disclosure" open={Boolean(q)}>
@@ -156,7 +156,7 @@ function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: Explore
             <form aria-label="Search by name" className="app-search outing-name-search" onSubmit={(event) => {
               event.preventDefault();
               const name = String(new FormData(event.currentTarget).get("q") ?? "").trim();
-              navigate(exploreUrl(name ? { ...draftFilters, q: name, category: "", occasion: occasion === "custom" ? "custom" : "" } : { ...draftFilters, q: "" }));
+              navigate(exploreUrl({ ...filters, q: name }));
             }} role="search">
               <label className="app-search-field">
                 <AppIcon name="search" />
@@ -169,71 +169,54 @@ function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: Explore
         </div>
       </div>
 
-      <BrowseCategories filters={draftFilters} />
-
-      <div className={filtered ? "explore-results-feedback" : "sr-only"}>
-        <p aria-atomic="true" role="status">
-          {filtered ? <><strong>{title}</strong><span>{activeCategory ? `${activeCategory} · ` : ""}{status}</span></> : null}
-        </p>
-        {filtered ? (
-          <div>
-            <button aria-controls="explore-results" className="text-link" onClick={viewResults} type="button">View results</button>
-            <a aria-label="Reset filters" className="text-link" href="/app/explore">Reset</a>
-          </div>
-        ) : null}
-      </div>
+      <BrowseCategories filters={filters} />
 
       {filtersOpen ? <OutingFilters category={category} initialArea={filters} onApply={(nextArea, nextCategory) => {
-        navigate(exploreUrl({ ...draftFilters, ...nextArea, category: nextCategory }));
+        navigate(exploreUrl({ ...filters, ...nextArea, category: nextCategory }));
+        filtersButton.current?.focus({ preventScroll: true });
       }} onClose={() => {
         setFilterSearch(null);
-        filterTrigger.current?.focus({ preventScroll: true });
+        (filterTrigger.current?.isConnected ? filterTrigger.current : filtersButton.current)?.focus({ preventScroll: true });
       }} onLocate={onLocate} /> : null}
 
-      <section aria-busy={loading} aria-labelledby={exploreResultsId} className="app-block explore-results-section" id="explore-results">
+      <section aria-labelledby={exploreResultsId} className="app-block explore-results-section" id="explore-results">
         <div className="explore-results-heading">
-          <div>
-            <h2 className="app-section-title" id={exploreResultsId} ref={resultsHeading} tabIndex={-1}>{title}</h2>
-            {shown ? <p>{placeCount}{showSamples ? " · Lagos guides" : ""}</p> : null}
+          <div className="min-w-0">
+            <h2 className="app-section-title" id={exploreResultsId} tabIndex={-1}>{title}</h2>
+            {activeFilters ? <p>{activeFilters}</p> : null}
           </div>
-          {places.length ? <PlaceAttribution source="google" /> : null}
+          {(filtered || occasion) && (shown > 0 || loading || !filtered) ? <a className="text-link" href="/app/explore">Clear filters</a> : null}
         </div>
-        {showBroader && !loading ? (
-          <div className="explore-panel explore-broader-note">
-            <h3 className="explore-subtitle">Broader suggestions</h3>
-            <p>{unmatchedCustom ? "We couldn’t identify a reliable match for that occasion." : "We couldn’t find an exact match for this outing."}
-              {shown ? " Here are other places to consider." : null}</p>
-          </div>
-        ) : customMatch ? <p className="explore-custom-note">Ideas based on {customMatch.description}. Check with the venue about your plans.</p> : null}
-        {showRecovery ? (
-          <div className="explore-recovery-actions">
-            <button aria-haspopup="dialog" className="text-link" onClick={openFilters} type="button">Change area</button>
-            {hasScope ? <a className="text-link" href={exploreUrl({ ...draftFilters, q: "", state: "", area: "", near: false, category: "" })}>Clear filters</a> : null}
-            <a className="text-link" href={`/app/explore#${exploreResultsId}`}>Explore all places</a>
-          </div>
-        ) : null}
 
-        {places.length ? (
-          <ul aria-label={showBroader ? "Broader places" : "Matching places"} className="app-feed explore-carousel explore-reveal" key={search} tabIndex={0}>
-            {places.map((place) => <PlaceCard key={place.id} place={place} saved={saved} search={search} />)}
-          </ul>
-        ) : showSamples ? (
-          <ul aria-label={showBroader ? "Broader guide places" : "Matching guide places"} className="app-feed explore-carousel explore-reveal" key={search} tabIndex={0}>
-            {samples.map((place) => <PlaceCard key={place.id} occasionNote={showBroader || isCustom ? "" : guideOccasionNote(place.id, effectiveOccasion)} place={place} saved={saved} search={search} />)}
-          </ul>
+        <p aria-atomic="true" className="explore-result-status" role="status">
+          {loading ? <span aria-hidden="true" className="app-spinner" /> : null}
+          {status}
+        </p>
+        {shown > 0 ? (
+          <>
+            {!showBroader && customMatch ? <p className="explore-custom-note">Ideas based on {customMatch.description}. Check with the venue about your plans.</p> : null}
+            {places.length ? <PlaceAttribution source={places[0]?.source ?? "google"} /> : null}
+            <ul aria-label={showBroader ? "Broader suggestions" : samples.length ? "Lagos guide places" : "Matching places"} className="app-feed explore-carousel explore-reveal" key={search} tabIndex={0}>
+              {(places.length ? places : samples).map((place) => (
+                <PlaceCard key={place.id} occasionNote={samples.length && !showBroader && !isCustom ? guideOccasionNote(place.id, effectiveOccasion) : ""} place={place} saved={saved} search={search} />
+              ))}
+            </ul>
+            {unavailable && failure.code !== "not_configured" ? <button className="text-link" onClick={failure.retry} type="button">Try again</button> : null}
+          </>
         ) : filtered ? (
-          <div className="explore-panel">
-            {loading ? (
-              <div className="explore-search-loading">
-                <span aria-hidden="true" className="app-spinner" />
-                <p>{q ? "Searching for places…" : "Finding outing ideas…"}</p>
+          !loading && <div className="explore-panel">
+            <SearchEmpty>
+              <div className="explore-recovery-actions">
+                {unavailable && failure.code !== "not_configured" ? (
+                  <button className="pill-button dark-button" onClick={failure.retry} type="button">Try again</button>
+                ) : unavailable ? (
+                  <a className="pill-button dark-button" href="/app/explore">Browse Lagos guides</a>
+                ) : (
+                  <button aria-haspopup="dialog" className="pill-button dark-button" onClick={openFilters} type="button">Change area</button>
+                )}
+                {unavailable && failure.code === "not_configured" ? null : <a className="text-link" href="/app/explore">{unavailable ? "Browse Lagos guides" : "Clear filters"}</a>}
               </div>
-            ) : hardError ? (
-              <div className="explore-search-error">
-                <p>{failure.error}</p>
-                <button className="pill-button dark-button" onClick={failure.retry} type="button">Try again</button>
-              </div>
-            ) : <SearchEmpty description={emptyDescription} />}
+            </SearchEmpty>
           </div>
         ) : exploreCollections.map(({ id, title, description, places: guidePlaces }) => (
           <section aria-labelledby={`explore-${id}`} className="explore-collection" key={id}>

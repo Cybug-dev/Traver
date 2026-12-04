@@ -98,13 +98,16 @@ export default function AppPage({ path }: { path: string }) {
   const saved = useSavedPlaces();
   const content = useRef<HTMLElement>(null);
   const scrollToResultsOnArrival = useRef(false);
+  const homeHistoryState = useRef<unknown>(null);
   const lastFocusedRoute = useRef<typeof route | null>(null);
   const isOnboarding = preferences === null;
   const isExplore = route.path === "/app/explore" || route.path.startsWith("/app/explore/");
   const isPlan = route.path === "/app/plan";
   const isSaved = route.path === "/app/saved";
   const placeId = isExplore ? route.path.slice("/app/explore/".length) : "";
-  const searchHref = placeId ? `/app/explore${route.search}` : "/app/explore";
+  const [lastExploreSearch, setLastExploreSearch] = useState("");
+  if (isExplore && lastExploreSearch !== route.search) setLastExploreSearch(route.search);
+  const searchHref = `/app/explore${lastExploreSearch}`;
   const region = (preferences && formatArea(preferences)) || (coordinates ? "Near you" : "Nigeria");
   const sidebarAction = sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar";
 
@@ -172,7 +175,8 @@ export default function AppPage({ path }: { path: string }) {
     const url = new URL(href, window.location.href);
     if (url.href === window.location.href) return;
     scrollToResultsOnArrival.current = url.pathname === "/app/explore" && url.hash === `#${exploreResultsId}`;
-    window.history.pushState(null, "", url);
+    if (route.path === "/app") homeHistoryState.current = window.history.state;
+    window.history.pushState(url.pathname === "/app" ? homeHistoryState.current : null, "", url);
     if (route.path !== "/app/explore" || url.pathname !== route.path) {
       content.current?.scrollTo({ top: 0, behavior: "instant" });
       window.scrollTo({ top: 0, behavior: "instant" });
