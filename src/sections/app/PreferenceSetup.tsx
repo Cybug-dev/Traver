@@ -32,12 +32,13 @@ function LocationPending() {
   );
 }
 
-export default function PreferenceSetup({ editing = false, initial, initialCoordinates, onSave, onClose }: {
+export default function PreferenceSetup({ editing = false, initial, initialCoordinates, onSave, onClose, onTakeTour }: {
   editing?: boolean;
   initial: Preferences;
   initialCoordinates: Coordinates | null;
   onSave: (preferences: Preferences, coordinates: Coordinates | null) => void;
   onClose?: () => void;
+  onTakeTour?: () => void;
 }) {
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState(initial);
@@ -207,6 +208,10 @@ export default function PreferenceSetup({ editing = false, initial, initialCoord
           </fieldset>
         ) : null}
       </div>
+      {editing && onTakeTour ? <button className="text-link product-tour-profile-link self-start" disabled={locating} onClick={() => {
+        dialog.current?.close();
+        onTakeTour();
+      }} type="button">Take a tour</button> : null}
       <div className="setup-actions">
         {!editing && step > 0 ? (
           <button className="text-link" onClick={() => {

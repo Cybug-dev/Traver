@@ -100,7 +100,7 @@ export default function PlanSchedule({ date, time, onChange }: Pick<PlanDraft, S
 
   return (
     <div className="plan-schedule">
-      <button aria-controls={picker === "date" ? "plan-schedule-picker" : undefined} aria-expanded={picker === "date"} aria-haspopup="dialog" className="plan-schedule-button" id="plan-date" onClick={() => setPicker("date")} ref={dateButton} type="button">
+      <button aria-controls={picker === "date" ? "plan-schedule-picker" : undefined} aria-expanded={picker === "date"} aria-haspopup="dialog" className="plan-schedule-button" data-tour="plan-date" id="plan-date" onClick={() => setPicker("date")} ref={dateButton} type="button">
         <AppIcon name="calendar" /><span><strong>Date</strong><span>{dateText}</span></span>
       </button>
       <button aria-controls={picker === "time" ? "plan-schedule-picker" : undefined} aria-expanded={picker === "time"} aria-haspopup="dialog" className="plan-schedule-button" onClick={() => setPicker("time")} ref={timeButton} type="button">

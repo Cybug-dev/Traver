@@ -1,71 +1,98 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-type SavedPlace = { id: string; favorite: boolean };
+export type Collection = "wishlist" | "favorites";
+export type SavedPlace = { id: string; savedAt?: number };
 
-const storageKey = "wakaday.savedPlaces.v1";
+type Collections = Record<Collection, SavedPlace[]>;
+type SaveNotice = { text: string; undo?: () => void; focusUndo?: boolean };
 
-function readSavedPlaces(): SavedPlace[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-    if (Array.isArray(value)) return value.filter((item): item is SavedPlace =>
-      typeof item?.id === "string" && item.id.length > 0 && typeof item.favorite === "boolean"
-    );
-  } catch {
-    // Guests can still use their wishlist for this visit.
+const storageKey = "wakaday.savedPlaces.v2";
+const legacyKey = "wakaday.savedPlaces.v1";
+
+function readCollection(value: unknown): SavedPlace[] {
+  if (!Array.isArray(value)) return [];
+  const entries = new Map<string, SavedPlace>();
+  for (const item of value) {
+    if (typeof item?.id !== "string" || !item.id || entries.has(item.id)) continue;
+    const savedAt = item.savedAt;
+    entries.set(item.id, Number.isFinite(savedAt) && savedAt > 0 ? { id: item.id, savedAt } : { id: item.id });
   }
-  return [];
+  return [...entries.values()];
+}
+
+function readSavedPlaces(): Collections {
+  try {
+    const value = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+    if (Array.isArray(value?.wishlist) && Array.isArray(value?.favorites)) {
+      return { wishlist: readCollection(value.wishlist), favorites: readCollection(value.favorites) };
+    }
+  } catch {
+    // A malformed new record can still be recovered from the previous key.
+  }
+  try {
+    const legacy: unknown = JSON.parse(localStorage.getItem(legacyKey) ?? "null");
+    if (Array.isArray(legacy)) {
+      return { wishlist: readCollection(legacy), favorites: readCollection(legacy.filter((item) => item?.favorite === true)) };
+    }
+  } catch {
+    // Guests can still save places in memory for this visit.
+  }
+  return { wishlist: [], favorites: [] };
 }
 
 export function useSavedPlaces() {
-  const [entries, setEntries] = useState(readSavedPlaces);
-  const currentEntries = useRef(entries);
-  const [notice, setNotice] = useState<{ text: string } | null>(null);
-  const pendingNotice = useRef<number | undefined>(undefined);
+  const [collections, setCollections] = useState(readSavedPlaces);
+  const current = useRef(collections);
+  const [notice, setNotice] = useState<SaveNotice | null>(null);
+  const membership = useMemo(() => ({
+    wishlist: new Set(collections.wishlist.map(({ id }) => id)),
+    favorites: new Set(collections.favorites.map(({ id }) => id)),
+  }), [collections]);
 
   useEffect(() => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(entries));
+      localStorage.setItem(storageKey, JSON.stringify(collections));
     } catch {
-      // Keep the current list in memory if storage is unavailable.
+      // Keep the current lists in memory if storage is unavailable.
     }
-  }, [entries]);
+  }, [collections]);
 
   useEffect(() => {
-    if (!notice) return;
+    if (!notice || notice.undo) return;
     const timeout = window.setTimeout(() => setNotice(null), 3000);
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
-  useEffect(() => () => window.clearTimeout(pendingNotice.current), []);
+  const toggle = useCallback((collection: Collection, id: string, focusUndo = false) => {
+    function update(entries: SavedPlace[]) {
+      current.current = { ...current.current, [collection]: entries };
+      setCollections(current.current);
+    }
 
-  function announce(text: string) {
-    window.clearTimeout(pendingNotice.current);
-    setNotice(null);
-    pendingNotice.current = window.setTimeout(() => setNotice({ text }), 320);
-  }
+    const entries = current.current[collection];
+    const index = entries.findIndex((entry) => entry.id === id);
+    const removed = entries[index];
+    if (!removed) {
+      update([...entries, { id, savedAt: Date.now() }]);
+      setNotice({ text: `Added to ${collection}` });
+      return;
+    }
 
-  function updateEntries(next: SavedPlace[]) {
-    currentEntries.current = next;
-    setEntries(next);
-  }
+    update(entries.filter((entry) => entry.id !== id));
+    setNotice({
+      text: `Removed from ${collection}`,
+      focusUndo,
+      undo: () => {
+        const latest = current.current[collection];
+        if (latest.some((entry) => entry.id === id)) return;
+        // Restore the original position and timestamp without modifying the other collection.
+        update([...latest.slice(0, index), removed, ...latest.slice(index)]);
+        setNotice({ text: `Restored to ${collection}` });
+      },
+    });
+  }, []);
 
-  function toggleSaved(id: string) {
-    const current = currentEntries.current;
-    const exists = current.some((item) => item.id === id);
-    updateEntries(exists ? current.filter((item) => item.id !== id) : [...current, { id, favorite: false }]);
-    announce(exists ? "Removed from wishlist" : "Added to wishlist");
-  }
-
-  function toggleFavorite(id: string) {
-    const current = currentEntries.current;
-    const entry = current.find((item) => item.id === id);
-    updateEntries(entry
-      ? current.map((item) => item.id === id ? { ...item, favorite: !item.favorite } : item)
-      : [...current, { id, favorite: true }]);
-    announce(entry?.favorite ? "Removed from favorites" : entry ? "Added to favorites" : "Added to favorites and wishlist");
-  }
-
-  return { entries, notice, toggleSaved, toggleFavorite };
+  return { collections, membership, notice, toggle, dismissNotice: () => setNotice(null) };
 }
 
 export type SavedPlaces = ReturnType<typeof useSavedPlaces>;

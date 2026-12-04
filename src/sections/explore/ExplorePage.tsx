@@ -148,7 +148,7 @@ function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: Explore
             <button className="pill-button accent-button" type="submit">Find ideas</button>
           </form>
         ) : null}
-        <div className="outing-explore-controls">
+        <div className="outing-explore-controls" data-tour="explore-discovery">
           <button aria-expanded={filtersOpen} aria-haspopup="dialog" className="explore-filter-button" onClick={openFilters} ref={filtersButton} type="button">
             <AppIcon name="filter" /> Filters
           </button>

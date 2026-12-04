@@ -12,8 +12,9 @@ function revealOccasion(track: HTMLDivElement, chip: HTMLLabelElement) {
   else if (bounds.right > visible.right) track.scrollLeft += bounds.right - visible.right;
 }
 
-export function OccasionChoices({ value, onChange }: {
+export function OccasionChoices({ value, onChange, tourTarget }: {
   value: OccasionChoice;
+  tourTarget?: string;
   onChange: (occasion: OccasionChoice) => void;
 }) {
   const track = useRef<HTMLDivElement>(null);
@@ -24,7 +25,7 @@ export function OccasionChoices({ value, onChange }: {
   }, [value]);
 
   return (
-    <fieldset className="outing-occasions">
+    <fieldset className="outing-occasions" data-tour={tourTarget}>
       <legend>{value === "custom" ? "Occasion" : "What are you planning?"}</legend>
       <div className="outing-occasion-track" onFocus={(event) => {
         const chip = event.target.closest("label");

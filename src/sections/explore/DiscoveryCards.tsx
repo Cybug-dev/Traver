@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { MockPlace } from "../../data/mockPlaces";
-import type { SavedPlaces } from "../app/savedPlaces";
+import type { Collection, SavedPlaces } from "../app/savedPlaces";
 import AppIcon from "../app/AppIcon";
 import { categories, exploreUrl, type ExploreFilters } from "./discovery";
 import { placesUrl, type PlaceCredit, type PlacePhoto, type PlaceSource, type PlaceSummary } from "./places";
@@ -27,11 +27,11 @@ export function PhotoCredits({ photo, sources = [] }: { photo?: PlacePhoto; sour
     : <span key={`${name}-${index}`}>{name}</span>)}</div>;
 }
 
-export function PlacePicture({ photo, name }: { photo: PlacePhoto; name: string }) {
+export function PlacePicture({ photo, name, compact = false }: { photo: PlacePhoto; name: string; compact?: boolean }) {
   const [failed, setFailed] = useState(false);
   return failed ? (
     <div aria-label="Photo unavailable" className="place-picture-placeholder" role="img"><AppIcon name="pin" /></div>
-  ) : <img alt={name} decoding="async" loading="lazy" onError={() => setFailed(true)} src={placesUrl({ photo: photo.ref })} />;
+  ) : <img alt={name} decoding="async" loading="lazy" onError={() => setFailed(true)} src={placesUrl(compact ? { photo: photo.ref, size: "card" } : { photo: photo.ref })} />;
 }
 
 export function BrowseCategories({ filters }: { filters: Partial<ExploreFilters> }) {
@@ -52,33 +52,50 @@ export function BrowseCategories({ filters }: { filters: Partial<ExploreFilters>
   );
 }
 
-export function FavoriteButton({ place, saved }: { place: Pick<PlaceSummary, "id" | "name">; saved: SavedPlaces }) {
-  const favorite = saved.entries.some((entry) => entry.id === place.id && entry.favorite);
+function CollectionButton({ place, saved, collection, focusUndo = false }: {
+  place: Pick<PlaceSummary, "id" | "name">;
+  saved: SavedPlaces;
+  collection: Collection;
+  focusUndo?: boolean;
+}) {
+  const selected = saved.membership[collection].has(place.id);
+  const wishlist = collection === "wishlist";
   return (
     <button
-      aria-label={`Favorite ${place.name}`}
-      aria-pressed={favorite}
+      aria-label={wishlist ? `Wishlist for ${place.name}` : `Favorite ${place.name}`}
+      aria-pressed={selected}
       className="place-favorite"
-      onClick={() => saved.toggleFavorite(place.id)}
+      onClick={() => saved.toggle(collection, place.id, focusUndo)}
+      title={selected ? `Remove from ${collection}` : `Add to ${collection}`}
       type="button"
     >
-      <AppIcon name="heart" />
+      <AppIcon name={wishlist ? "bookmark" : "heart"} />
     </button>
   );
 }
 
-export function PlaceCard({ place, saved, search = "", removable = false, occasionNote = "" }: {
+export function FavoriteButton({ place, saved }: { place: Pick<PlaceSummary, "id" | "name">; saved: SavedPlaces }) {
+  return <CollectionButton collection="favorites" place={place} saved={saved} />;
+}
+
+export function PlaceCard({ place, saved, search = "", savedView, occasionNote = "" }: {
   place: MockPlace | PlaceSummary;
   saved: SavedPlaces;
   search?: string;
-  removable?: boolean;
+  savedView?: Collection;
   occasionNote?: string;
 }) {
   const sample = "gallery" in place ? place : null;
   const image = sample?.gallery[0];
   const photo = "photos" in place ? place.photos?.[0] : undefined;
   const credits = "attributions" in place ? place.attributions : undefined;
-  const placeHref = `/app/explore/${encodeURIComponent(place.id)}${search}`;
+  const placePath = `/app/explore/${encodeURIComponent(place.id)}`;
+  const savedParams = savedView ? new URLSearchParams(search) : null;
+  if (savedView && savedParams) {
+    savedParams.delete("view");
+    savedParams.set("fromSaved", savedView);
+  }
+  const placeHref = savedParams ? `${placePath}?${savedParams}` : placePath;
   const noteId = occasionNote ? `place-note-${place.id}` : undefined;
 
   return (
@@ -86,22 +103,24 @@ export function PlaceCard({ place, saved, search = "", removable = false, occasi
       <a aria-describedby={noteId} aria-label={place.name} className="app-pick-link" href={placeHref}>
         <div className="app-pick-image">
           {image ? <img alt={image.imageAlt} decoding="async" loading="lazy" src={image.image} style={{ objectPosition: image.position }} />
-            : photo ? <PlacePicture key={photo.ref} name={place.name} photo={photo} />
+            : photo ? <PlacePicture compact={Boolean(savedView)} key={photo.ref} name={place.name} photo={photo} />
             : <div aria-hidden="true" className="place-picture-placeholder"><AppIcon name="pin" /></div>}
-          {place.category ? <span className="app-pick-kind">{place.category}</span> : null}
+          {place.category && !savedView ? <span className="app-pick-kind">{place.category}</span> : null}
         </div>
         <div className="app-pick-copy">
           <div>
             <h3>{place.name}</h3>
-            {place.address ? <p><AppIcon name="pin" />{place.address}</p> : null}
+            {place.address ? <p><AppIcon name="pin" /><span>{place.address}</span></p> : null}
             {occasionNote ? <p className="explore-occasion-note" id={noteId}>{occasionNote}</p> : null}
           </div>
-          <span aria-hidden="true" className="app-pick-arrow"><AppIcon name="arrow" /></span>
+          {!savedView ? <span aria-hidden="true" className="app-pick-arrow"><AppIcon name="arrow" /></span> : null}
         </div>
       </a>
-      <FavoriteButton place={place} saved={saved} />
-      {removable ? <button className="text-link saved-remove" onClick={() => saved.toggleSaved(place.id)} type="button">Remove from wishlist</button> : null}
-      {removable && "source" in place ? <PlaceAttribution source={place.source} /> : null}
+      <div className="place-collections" data-tour="save-controls">
+        <CollectionButton collection="wishlist" focusUndo={savedView === "wishlist"} place={place} saved={saved} />
+        <CollectionButton collection="favorites" focusUndo={savedView === "favorites"} place={place} saved={saved} />
+      </div>
+      {savedView && "source" in place ? <PlaceAttribution source={place.source} /> : null}
       <PhotoCredits {...(photo ? { photo } : {})} {...(credits ? { sources: credits } : {})} />
     </li>
   );

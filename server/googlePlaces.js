@@ -2,6 +2,7 @@ const endpoint = "https://places.googleapis.com/v1";
 const idPattern = /^[\w-]{1,512}$/;
 const photoPattern = /^places\/[\w-]{1,512}\/photos\/[\w-]{1,2048}$/;
 const cardFields = "id,displayName,formattedAddress,primaryTypeDisplayName,types,addressComponents,photos,attributions";
+const savedCardFields = "id,displayName,formattedAddress,primaryTypeDisplayName,addressComponents,photos,attributions";
 const detailFields = "id,displayName,formattedAddress,primaryTypeDisplayName,addressComponents,photos,attributions,regularOpeningHours.weekdayDescriptions,websiteUri,googleMapsUri,reviews,rating";
 const country = "Nigeria";
 const nearbyRadius = 12000;
@@ -163,7 +164,8 @@ export async function handleGooglePlaces(params, key) {
   try {
     const signal = AbortSignal.timeout(10000);
     if (photo) {
-      const result = await upstream(`${photo}/media?maxWidthPx=900&skipHttpRedirect=true`, key, "", signal);
+      const width = params.get("size") === "card" ? 450 : 900;
+      const result = await upstream(`${photo}/media?maxWidthPx=${width}&skipHttpRedirect=true`, key, "", signal);
       const url = new URL(result.photoUri);
       if (url.protocol !== "https:" || !url.hostname.endsWith(".googleusercontent.com")) {
         return json({ error: "This photo is unavailable." }, 502);
@@ -171,8 +173,10 @@ export async function handleGooglePlaces(params, key) {
       return new Response(null, { status: 302, headers: { Location: url.href, "Cache-Control": "no-store" } });
     }
     if (id) {
-      const place = await upstream(`places/${id}?languageCode=en&regionCode=NG`, key, detailFields, signal);
+      const cardOnly = params.get("summary") === "1";
+      const place = await upstream(`places/${id}?languageCode=en&regionCode=NG`, key, cardOnly ? savedCardFields : detailFields, signal);
       if (!inNigeria(place) || !place.displayName?.text) return json({ error: "This place is unavailable." }, 404);
+      if (cardOnly) return json(summary(place));
       return json({
         ...summary(place, true),
         openingHours: place.regularOpeningHours?.weekdayDescriptions?.join("\n"),

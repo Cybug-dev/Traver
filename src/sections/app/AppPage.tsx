@@ -6,6 +6,8 @@ import { discoveryOccasions, exploreResultsId, readExploreFilters } from "../exp
 import AppIcon from "./AppIcon";
 import PlanPage from "./PlanPage";
 import PreferenceSetup from "./PreferenceSetup";
+import ProductTour from "./ProductTour";
+import { productTourSteps, readTourOutcome, writeTourOutcome, type TourOutcome } from "./productTour";
 import SavedPage from "./SavedPage";
 import { addPlanStop, initialPlan, readPlanHandoff, stopKey, type PlanStop } from "./plan";
 import { defaultPreferences, formatArea, readPreferences, requestDeviceLocation, savePreferences, type Coordinates, type Preferences } from "./preferences";
@@ -93,10 +95,16 @@ export default function AppPage({ path }: { path: string }) {
   const [selectedPlanStop, setSelectedPlanStop] = useState<string | null>(null);
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [editingPreferences, setEditingPreferences] = useState(false);
+  const [tourOutcome, setTourOutcome] = useState(readTourOutcome);
+  const [activeTourStep, setActiveTourStep] = useState<number | null>(null);
+  const tourNavigated = useRef(false);
+  const tourOpener = useRef<HTMLButtonElement | null>(null);
+  const profileButton = useRef<HTMLButtonElement>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarPreference);
   const [tooltipDismissed, setTooltipDismissed] = useState(false);
   const saved = useSavedPlaces();
   const content = useRef<HTMLElement>(null);
+  const undoButton = useRef<HTMLButtonElement>(null);
   const scrollToResultsOnArrival = useRef(false);
   const homeHistoryState = useRef<unknown>(null);
   const lastFocusedRoute = useRef<typeof route | null>(null);
@@ -104,12 +112,18 @@ export default function AppPage({ path }: { path: string }) {
   const isExplore = route.path === "/app/explore" || route.path.startsWith("/app/explore/");
   const isPlan = route.path === "/app/plan";
   const isSaved = route.path === "/app/saved";
+  const tourStep = activeTourStep ?? (!tourOutcome && route.path === "/app" && !editingPreferences && isGuest && !isOnboarding ? 0 : null);
   const placeId = isExplore ? route.path.slice("/app/explore/".length) : "";
   const [lastExploreSearch, setLastExploreSearch] = useState("");
-  if (isExplore && lastExploreSearch !== route.search) setLastExploreSearch(route.search);
+  const openedFromSaved = Boolean(placeId && new URLSearchParams(route.search).has("fromSaved"));
+  if (isExplore && !openedFromSaved && tourStep === null && lastExploreSearch !== route.search) setLastExploreSearch(route.search);
   const searchHref = `/app/explore${lastExploreSearch}`;
   const region = (preferences && formatArea(preferences)) || (coordinates ? "Near you" : "Nigeria");
   const sidebarAction = sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar";
+
+  useLayoutEffect(() => {
+    if (isSaved && saved.notice?.focusUndo) undoButton.current?.focus({ preventScroll: true });
+  }, [isSaved, saved.notice]);
 
   useLayoutEffect(() => {
     if (!isGuest || isOnboarding || !isPlan || !handoff || window.location.hash !== handoff.hash) return;
@@ -171,18 +185,64 @@ export default function AppPage({ path }: { path: string }) {
     };
   }, [handoff]);
 
-  function navigate(href: string) {
+  function navigate(href: string, replace = false) {
     const url = new URL(href, window.location.href);
     if (url.href === window.location.href) return;
     scrollToResultsOnArrival.current = url.pathname === "/app/explore" && url.hash === `#${exploreResultsId}`;
     if (route.path === "/app") homeHistoryState.current = window.history.state;
-    window.history.pushState(url.pathname === "/app" ? homeHistoryState.current : null, "", url);
+    const historyState = url.pathname === "/app" ? homeHistoryState.current : null;
+    if (replace) window.history.replaceState(historyState, "", url);
+    else window.history.pushState(historyState, "", url);
     if (route.path !== "/app/explore" || url.pathname !== route.path) {
       content.current?.scrollTo({ top: 0, behavior: "instant" });
       window.scrollTo({ top: 0, behavior: "instant" });
     }
     setSelectedPlanStop(null);
     setRoute({ path: url.pathname, search: url.search, hash: url.hash });
+  }
+
+  function replaceSavedSearch(search: string) {
+    if (search === route.search) return;
+    window.history.replaceState(window.history.state, "", `/app/saved${search}`);
+    setRoute({ ...route, search });
+  }
+
+  function rememberTour(outcome: TourOutcome) {
+    const next = tourOutcome === "completed" ? "completed" : outcome;
+    setTourOutcome(next);
+    writeTourOutcome(next);
+  }
+
+  function moveTour(step: number) {
+    const next = productTourSteps[step];
+    if (!next) return;
+    // A tour in progress is considered dismissed if the user leaves or refreshes.
+    if (step === 1 && !tourOutcome) rememberTour("dismissed");
+    setActiveTourStep(step);
+    if (next.route && (next.route !== route.path || route.search || route.hash)) {
+      navigate(next.route, tourNavigated.current);
+      tourNavigated.current = true;
+    }
+  }
+
+  function finishTour(outcome: TourOutcome) {
+    rememberTour(outcome);
+    setActiveTourStep(null);
+    const origin = tourOpener.current;
+    tourOpener.current = null;
+    if (outcome === "completed") navigate(searchHref, tourNavigated.current);
+    tourNavigated.current = false;
+    window.requestAnimationFrame(() => {
+      const target = outcome === "dismissed" && origin?.isConnected ? origin : content.current;
+      target?.focus({ preventScroll: true });
+    });
+  }
+
+  function takeTour() {
+    setEditingPreferences(false);
+    tourOpener.current = profileButton.current;
+    tourNavigated.current = false;
+    setActiveTourStep(0);
   }
 
   function handleAppLink(event: MouseEvent<HTMLDivElement>) {
@@ -242,14 +302,14 @@ export default function AppPage({ path }: { path: string }) {
   return (
     <div className="app-shell" data-sidebar-collapsed={sidebarCollapsed} onClick={handleAppLink}>
       <a className="skip-link" href="#app-content">Skip to content</a>
-      <header className="app-topbar">
+      <header className="app-topbar" data-tour-chrome="header">
         <BrandLink href="/app" />
         <div className="app-topbar-meta">
           <span className="app-city" title={region}><AppIcon name="pin" /> <span>{region}</span></span>
-          <button aria-haspopup="dialog" aria-label="Profile and preferences" className="app-profile" onClick={() => setEditingPreferences(true)} type="button"><AppIcon name="profile" /></button>
+          <button aria-haspopup="dialog" aria-label="Profile and preferences" className="app-profile" onClick={() => setEditingPreferences(true)} ref={profileButton} type="button"><AppIcon name="profile" /></button>
         </div>
       </header>
-      <nav aria-label="Wakaday app" className="app-navigation" data-tooltip-dismissed={tooltipDismissed} onFocus={() => setTooltipDismissed(false)} onPointerOver={() => setTooltipDismissed(false)} onKeyDown={(event) => {
+      <nav aria-label="Wakaday app" className="app-navigation" data-tour-chrome="navigation" data-tooltip-dismissed={tooltipDismissed} onFocus={() => setTooltipDismissed(false)} onPointerOver={() => setTooltipDismissed(false)} onKeyDown={(event) => {
         if (event.key === "Escape") setTooltipDismissed(true);
       }}>
         <button aria-controls="app-sidebar-links" aria-expanded={!sidebarCollapsed} aria-label={sidebarAction} className="app-sidebar-toggle" data-tooltip={sidebarAction} onClick={toggleSidebar} type="button">
@@ -270,15 +330,34 @@ export default function AppPage({ path }: { path: string }) {
         <div className="app-screen" key={route.path}>
           {isExplore ? (
             <ExplorePage coordinates={coordinates} navigate={navigate} onLocate={locateForDiscovery} onPlanVisit={planVisit} placeId={placeId} saved={saved} search={route.search} />
-          ) : isPlan ? <PlanPage draft={plan} selectedStopKey={selectedPlanStop} setDraft={setPlan} skipIntroTour={Boolean(handoff || selectedPlanStop) || route.hash === "#plan-date"} />
-            : isSaved ? <SavedPage saved={saved} search={route.search} />
+          ) : isPlan ? <PlanPage draft={plan} selectedStopKey={selectedPlanStop} setDraft={setPlan} skipIntroTour={tourStep !== null || Boolean(handoff || selectedPlanStop) || route.hash === "#plan-date"} />
+            : isSaved ? <SavedPage onSearchChange={replaceSavedSearch} saved={saved} search={route.search} />
             : <Dashboard coordinates={coordinates} navigate={navigate} onEditPreferences={() => setEditingPreferences(true)} onLocate={locateForDiscovery} preferences={preferences} saved={saved} />}
         </div>
       </main>
-      <div aria-atomic="true" className="app-toast-slot" role="status">
-        {saved.notice ? <p className="app-toast"><AppIcon name="bookmark" /> {saved.notice.text}</p> : null}
-      </div>
-      {editingPreferences ? <PreferenceSetup editing initial={preferences} initialCoordinates={coordinates} onClose={() => setEditingPreferences(false)} onSave={updatePreferences} /> : null}
+      <span aria-atomic="true" className="sr-only" role="status">{saved.notice?.text}</span>
+      {saved.notice ? (
+        <div className="app-toast-slot">
+          <div className="app-toast">
+            <AppIcon name="bookmark" />
+            <span>{saved.notice.text}</span>
+            {saved.notice.undo ? (
+              <>
+                <button onClick={() => {
+                  content.current?.focus({ preventScroll: true });
+                  saved.notice?.undo?.();
+                }} ref={undoButton} type="button">Undo</button>
+                <button aria-label="Dismiss saved place message" onClick={() => {
+                  content.current?.focus({ preventScroll: true });
+                  saved.dismissNotice();
+                }} type="button"><AppIcon name="close" /></button>
+              </>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+      {tourStep !== null ? <ProductTour onComplete={() => finishTour("completed")} onDismiss={() => finishTour("dismissed")} onStep={moveTour} path={route.path} step={tourStep} /> : null}
+      {editingPreferences ? <PreferenceSetup editing initial={preferences} initialCoordinates={coordinates} onClose={() => setEditingPreferences(false)} onSave={updatePreferences} onTakeTour={takeTour} /> : null}
     </div>
   );
 }

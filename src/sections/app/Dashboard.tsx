@@ -87,7 +87,7 @@ export default function Dashboard({ navigate, preferences, coordinates, onEditPr
         if (occasion === "custom" && !customOccasion.trim()) return;
         navigate(`${outingHref}#${exploreResultsId}`);
       }}>
-        <OccasionChoices onChange={setOccasion} value={occasion} />
+        <OccasionChoices onChange={setOccasion} tourTarget="home-occasion" value={occasion} />
         {occasion === "custom" ? <CustomOccasionInput onChange={setCustomOccasion} value={customOccasion} /> : null}
         <div className="outing-finder-actions">
           <button aria-expanded={areaPickerOpen} aria-haspopup="dialog" className="outing-area-button" onClick={() => setAreaPickerOpen(true)} ref={areaTrigger} type="button">

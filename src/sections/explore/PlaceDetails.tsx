@@ -62,7 +62,13 @@ export default function PlaceDetails({ placeId, onPlanVisit, saved, search }: Pl
   const sample = mockPlaces.find((place) => place.id === placeId);
   const result = usePlaceRequest<PlaceDetailsData>(sample ? null : placesUrl({ id: placeId }));
   const place = sample ?? result.data;
-  const backHref = `/app/explore${search}`;
+  const returnParams = new URLSearchParams(search);
+  const savedView = returnParams.get("fromSaved");
+  const fromSaved = savedView === "wishlist" || savedView === "favorites";
+  returnParams.delete("fromSaved");
+  if (savedView === "favorites") returnParams.set("view", "favorites");
+  const backHref = fromSaved ? (returnParams.size ? `/app/saved?${returnParams}` : "/app/saved") : `/app/explore${search}`;
+  const backLabel = fromSaved ? "Back to Saved places" : "Back to Explore";
 
   useEffect(() => {
     document.title = place ? `${place.name} · Wakaday` : "Place details · Wakaday";
@@ -74,14 +80,14 @@ export default function PlaceDetails({ placeId, onPlanVisit, saved, search }: Pl
       <p role="alert">{result.error ?? "This place is unavailable."}</p>
       <div className="flex flex-wrap gap-2">
         <button className="pill-button dark-button" onClick={result.retry} type="button">Try again</button>
-        <a className="pill-button accent-button" href={backHref}>Back to Explore</a>
+        <a className="pill-button accent-button" href={backHref}>{backLabel}</a>
       </div>
     </div>
   );
 
   const live = "source" in place ? place : null;
   const name = place.name;
-  const isSaved = saved.entries.some((entry) => entry.id === placeId);
+  const isSaved = saved.membership.wishlist.has(placeId);
   const mapQuery = new URLSearchParams({
     api: "1",
     query: place.address?.toLowerCase().includes(name.toLowerCase()) ? place.address : [name, place.address].filter(Boolean).join(", "),
@@ -89,7 +95,7 @@ export default function PlaceDetails({ placeId, onPlanVisit, saved, search }: Pl
 
   return (
     <article className="explore-detail">
-      <a className="text-link place-back" href={backHref}><AppIcon name="back" /> Back to Explore</a>
+      <a className="text-link place-back" href={backHref}><AppIcon name="back" /> {backLabel}</a>
       <PlaceGallery key={placeId} place={place} saved={saved} />
       <div className="place-detail-body">
         <section aria-labelledby="place-name" className="place-overview">
@@ -104,7 +110,7 @@ export default function PlaceDetails({ placeId, onPlanVisit, saved, search }: Pl
           </header>
           <div className="place-primary-actions">
             <button className="pill-button dark-button" onClick={() => onPlanVisit(planStopFromPlace(place))} type="button"><AppIcon name="calendar" /> Add to plan</button>
-            <button aria-pressed={isSaved} className="place-wishlist-control" onClick={() => saved.toggleSaved(placeId)} type="button">
+            <button aria-pressed={isSaved} className="place-wishlist-control" onClick={() => saved.toggle("wishlist", placeId)} type="button">
               <AppIcon name="bookmark" /> {isSaved ? "Saved to wishlist" : "Save to wishlist"}
             </button>
           </div>

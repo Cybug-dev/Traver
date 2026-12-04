@@ -113,7 +113,7 @@ export default function PlanPage({ draft, selectedStopKey, setDraft, skipIntroTo
           else setTourStep(0);
         }} type="button"><AppIcon name="help" /></button>
       </header>
-      <nav aria-label="Plan sections" className="plan-section-nav">
+      <nav aria-label="Plan sections" className="plan-section-nav" data-tour-chrome="planner">
         <a href="#plan-stops" onClick={jumpToSection}>Places</a>
         <a href="#plan-checklist" onClick={jumpToSection}>Checklist</a>
         <a href="#plan-budget" onClick={jumpToSection}>Budget</a>
