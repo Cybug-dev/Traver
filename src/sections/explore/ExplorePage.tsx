@@ -1,3 +1,4 @@
+import DecemberDiscovery from "./DecemberDiscovery";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { exploreCollections, findMockPlaces, guideOccasionNote } from "../../data/mockPlaces";
 import AppIcon from "../app/AppIcon";
@@ -170,6 +171,7 @@ function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: Explore
       </div>
 
       <BrowseCategories filters={filters} />
+      {!filtered && !occasion ? <DecemberDiscovery saved={saved} showCards /> : null}
 
       {filtersOpen ? <OutingFilters category={category} initialArea={filters} onApply={(nextArea, nextCategory) => {
         navigate(exploreUrl({ ...filters, ...nextArea, category: nextCategory }));

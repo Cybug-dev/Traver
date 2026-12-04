@@ -73,6 +73,22 @@ const conservation: MockPlace = {
   gallery: [{ image: "/images/editorial/lekki-conservation-centre.webp", imageAlt: "Wooded grounds at Lekki Conservation Centre", position: "50% 55%" }],
 };
 
+export const ekoHotel: MockPlace = {
+  id: "guide-eko-hotels-and-suites",
+  name: "Eko Hotels & Suites",
+  address: "Victoria Island, Lagos",
+  category: "Hotel",
+  categoryId: "hotel",
+  description: "A Victoria Island hotel for dinner with friends or an overnight stay.",
+  visitTip: "Check dining hours and whether you need a reservation before heading over.",
+  gallery: [{
+    image: "/images/editorial/eko-hotels-and-suites.webp",
+    imageAlt: "Exterior of Eko Hotels & Suites on Victoria Island",
+    position: "50% 50%",
+    photoCaption: "Kaizenify via Wikimedia Commons · CC BY-SA 4.0",
+  }],
+};
+
 export const homePicks = [ikeja, conservation, resort];
 export const homeCollections = [
   { id: "outdoors", title: "Step outside", description: "A little daylight and room to stretch your legs.", places: [freedom, conservation] },
@@ -80,7 +96,7 @@ export const homeCollections = [
   { id: "food", title: "Meet over food", description: "From a quick lunch to dinner with friends.", places: [chicken, restaurant] },
 ] as const;
 
-export const mockPlaces = [gallery, resort, freedom, chicken, conservation, restaurant, ikeja, culture];
+export const mockPlaces = [gallery, resort, freedom, chicken, conservation, restaurant, ikeja, culture, ekoHotel];
 
 export const exploreCollections = [
   { id: "day-trips", title: "Make a day of it", description: "Give yourself time to explore these Lagos spots.", places: [resort, conservation, gallery] },

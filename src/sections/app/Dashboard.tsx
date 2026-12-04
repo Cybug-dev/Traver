@@ -1,3 +1,4 @@
+import DecemberDiscovery from "../explore/DecemberDiscovery";
 import { useLayoutEffect, useRef, useState } from "react";
 import { homeCollections, homePicks } from "../../data/mockPlaces";
 import { BrowseCategories, PlaceAttribution, PlaceCard, PlanShortcuts } from "../explore/DiscoveryCards";
@@ -99,6 +100,7 @@ export default function Dashboard({ navigate, preferences, coordinates, onEditPr
         setAreaPickerOpen(false);
         areaTrigger.current?.focus({ preventScroll: true });
       }} onLocate={onLocate} /> : null}
+      <DecemberDiscovery saved={saved} />
       <section aria-busy={result.loading} aria-labelledby="nearby-title" className="app-block home-discovery">
         <div className="home-discovery-heading mb-2">
           <div className="flex flex-wrap items-center justify-between gap-x-2">

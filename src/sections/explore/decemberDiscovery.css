@@ -1,0 +1,56 @@
+.december-discovery { min-width: 0; }
+.december-banner-track {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  gap: .5rem;
+  overflow-x: auto;
+  padding-inline: 5%;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.december-banner-track > li { min-width: 0; scroll-snap-align: center; }
+.december-banner {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--app-card-radius);
+  background: var(--forest);
+}
+.december-banner:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -3px; }
+.december-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.december-banner-controls {
+  display: flex;
+  justify-content: center;
+}
+.december-banner-controls button {
+  display: grid;
+  min-height: 1.75rem;
+  padding-top: .35rem;
+  place-items: start center;
+  border-radius: 999px;
+  color: var(--forest);
+}
+.december-banner-controls button:focus-visible { background: var(--focus-surface); }
+.december-banner-dot { width: 1.75rem; }
+.december-banner-dot > span {
+  width: .5rem;
+  height: .5rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+}
+.december-banner-dot[aria-current] > span { width: 1.4rem; background: var(--forest); }
+@media (prefers-reduced-motion: no-preference) {
+  .december-banner-dot > span { transition: width 180ms var(--ease); }
+}
+.december-guide-section { margin-top: .55rem; }
+#december-place-cards { scroll-margin-top: .5rem; }
+.december-place-cards { margin-top: .65rem; }
+@media (min-width: 48rem) {
+  .december-place-cards { grid-auto-columns: minmax(0, 1fr); }
+}
