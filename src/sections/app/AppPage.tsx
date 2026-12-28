@@ -7,7 +7,7 @@ import AppIcon from "./AppIcon";
 import PlanPage from "./PlanPage";
 import PreferenceSetup from "./PreferenceSetup";
 import ProductTour from "./ProductTour";
-import { productTourSteps, readTourOutcome, writeTourOutcome, type TourOutcome } from "./productTour";
+import { productTourSteps, readTourOutcome, writeTourOutcome, type TourOutcome } from "./productTourData";
 import SavedPage from "./SavedPage";
 import { addPlanStop, initialPlan, readPlanHandoff, stopKey, type PlanStop } from "./plan";
 import { defaultPreferences, formatArea, readPreferences, requestDeviceLocation, savePreferences, type Coordinates, type Preferences } from "./preferences";

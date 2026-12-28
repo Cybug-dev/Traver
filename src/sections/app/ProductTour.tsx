@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import AppIcon from "./AppIcon";
-import { productTourSteps } from "./productTour";
+import { productTourSteps } from "./productTourData";
 import { useTourPlacement } from "./useTourPlacement";
 import "./productTour.css";
 
