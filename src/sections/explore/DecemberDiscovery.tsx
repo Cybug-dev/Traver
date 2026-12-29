@@ -40,6 +40,8 @@ function slideOffset(element: HTMLUListElement, index: number) {
   return first instanceof HTMLElement && slide instanceof HTMLElement ? slide.offsetLeft - first.offsetLeft : 0;
 }
 
+const mobileCarouselQuery = "(max-width: 47.999rem)";
+
 export default function DecemberDiscovery({ saved, showCards = false }: {
   saved: SavedPlaces;
   showCards?: boolean;
@@ -50,17 +52,29 @@ export default function DecemberDiscovery({ saved, showCards = false }: {
   const reducedMotion = useReducedMotion();
   const [current, setCurrent] = useState(0);
   const [inView, setInView] = useState(false);
+  const [isMobileCarousel, setIsMobileCarousel] = useState(() => (
+    typeof window !== "undefined" && window.matchMedia(mobileCarouselQuery).matches
+  ));
 
   useEffect(() => {
+    const query = window.matchMedia(mobileCarouselQuery);
+    const sync = () => setIsMobileCarousel(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (!isMobileCarousel) return;
     const element = carousel.current;
     if (!element) return;
     const observer = new IntersectionObserver(([entry]) => setInView(Boolean(entry?.isIntersecting)));
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [isMobileCarousel]);
 
   useEffect(() => {
-    if (reducedMotion || !inView) return;
+    if (!isMobileCarousel || reducedMotion || !inView) return;
     const timer = window.setInterval(() => {
       const element = track.current;
       if (!element || document.hidden || carousel.current?.matches(":hover, :focus-within")) return;
@@ -68,9 +82,10 @@ export default function DecemberDiscovery({ saved, showCards = false }: {
       element.scrollTo({ left: slideOffset(element, next), behavior: "smooth" });
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [current, inView, reducedMotion]);
+  }, [current, inView, isMobileCarousel, reducedMotion]);
 
   function move(index: number) {
+    if (!isMobileCarousel) return;
     const element = track.current;
     if (!element) return;
     element.scrollTo({ left: slideOffset(element, index), behavior: reducedMotion ? "instant" : "smooth" });
@@ -80,6 +95,7 @@ export default function DecemberDiscovery({ saved, showCards = false }: {
     <div className="app-block december-discovery">
       <div aria-label="Featured Wakaday banners" className="december-carousel" ref={carousel} role="region">
         <ul className="december-banner-track" id={trackId} onScroll={(event) => {
+          if (!isMobileCarousel) return;
           const element = event.currentTarget;
           const step = slideOffset(element, 1);
           if (step > 0) setCurrent(Math.min(banners.length - 1, Math.round(element.scrollLeft / step)));

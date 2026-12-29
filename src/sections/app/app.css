@@ -374,7 +374,10 @@ body:has(.app-dialog[open]) { overflow: hidden; }
     transition: grid-template-columns 320ms var(--ease);
   }
   .app-shell[data-sidebar-collapsed="true"] { --app-sidebar-width: 4.5rem; }
-  .app-content { padding-bottom: 3.5rem; }
+  .app-content { padding-block: 2rem 2.25rem; }
+  .app-home > .app-intro { margin-bottom: .85rem; }
+  .app-home > .app-intro .home-ideas-title { font-size: clamp(2.5rem, 4.2vw, 3.75rem); }
+  .app-home .home-idea-accessory { width: clamp(2.5rem, 4.2vw, 3.75rem); }
   .app-categories { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .65rem; }
   .app-categories a { min-height: 5.8rem; font-size: .74rem; }
   .app-category-icon { width: 2.55rem; height: 2.55rem; }
