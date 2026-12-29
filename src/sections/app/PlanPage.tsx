@@ -271,38 +271,64 @@ export default function PlanPage({ draft, selectedStopKey, setDraft, skipIntroTo
               <PhotoCredits photo={firstStop.photo} {...(firstStop.attributions ? { sources: firstStop.attributions } : {})} />
             </>
           ) : null}
-          <h3>{draft.title.trim() || "Untitled outing"}</h3>
-          <dl>
-            <div><dt>Occasion</dt><dd>{draft.occasion || "Choose any occasion"}</dd></div>
-            <div><dt>When</dt><dd className="plan-review-schedule" key={scheduleText}>{scheduleText || "Pick a date or time"}</dd></div>
-            <div><dt>Group</dt><dd>{draft.groupSize} {draft.groupSize === 1 ? "person" : "people"}</dd></div>
-            <div>
-              <dt>Places</dt>
-              <dd>
-                {draft.stops.length ? (
-                  <ol className="plan-review-stops">
-                    {draft.stops.map((stop) => (
-                      <li key={stopKey(stop)}>
-                        <span>{stop.name}</span>
-                        <DirectionsLink stop={stop} />
-                      </li>
-                    ))}
-                  </ol>
-                ) : <a className="plan-link" href="#plan-stops">Add a place <AppIcon name="arrow" /></a>}
-              </dd>
-            </div>
-            <div><dt>Checklist</dt><dd>{completedTasks} of {draft.checklist.length} done</dd></div>
-            <div>
-              <dt>{budgetSummary.total && budgetSummary.status ? "Budget estimate so far" : "Budget estimate"}</dt>
-              <dd>{budgetSummary.total ? formatBudgetRange(budgetSummary.total) : "No estimate yet"}</dd>
-              {budgetSummary.status ? <dd className="plan-review-budget-note">{budgetSummary.status}</dd> : null}
+          <div className="plan-review-hero">
+            <h3>{draft.title.trim() || "Untitled outing"}</h3>
+            <p className="plan-review-when" key={scheduleText}>
+              <AppIcon name="calendar" />
+              <span>{scheduleText || "Pick a date or time"}</span>
+            </p>
+            <dl className="plan-review-facts">
+              <div>
+                <dt>Occasion</dt>
+                <dd>{draft.occasion || "Any occasion"}</dd>
+              </div>
+              <div>
+                <dt>Group</dt>
+                <dd>{draft.groupSize} {draft.groupSize === 1 ? "person" : "people"}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="plan-review-metrics">
+            <div className="plan-review-metric">
+              <p className="plan-review-label">{budgetSummary.total && budgetSummary.status ? "Budget so far" : "Budget"}</p>
+              <p className="plan-review-value">{budgetSummary.total ? formatBudgetRange(budgetSummary.total) : "Not set"}</p>
+              {budgetSummary.status ? <p className="plan-review-meta">{budgetSummary.status}</p> : null}
               {draft.groupSize > 1 && draft.budget.splitEvenly && budgetSummary.total ? (
-                <dd className="plan-review-budget-note">If split evenly · {formatBudgetRange(budgetSummary.total, draft.groupSize)} per person</dd>
+                <p className="plan-review-meta">Even split · {formatBudgetRange(budgetSummary.total, draft.groupSize)} each</p>
               ) : null}
             </div>
-          </dl>
+            <div className="plan-review-metric">
+              <p className="plan-review-label">Checklist</p>
+              <p className="plan-review-value">
+                {completedTasks}<span>/{draft.checklist.length}</span>
+              </p>
+              <p className="plan-review-meta">{completedTasks === draft.checklist.length && draft.checklist.length > 0 ? "All done" : "tasks done"}</p>
+              <div aria-hidden="true" className="plan-review-progress">
+                <span style={{ width: `${draft.checklist.length ? (completedTasks / draft.checklist.length) * 100 : 0}%` }} />
+              </div>
+            </div>
+          </div>
+
+          <div className="plan-review-places">
+            <p className="plan-review-label">Places</p>
+            {draft.stops.length ? (
+              <ol className="plan-review-stops">
+                {draft.stops.map((stop) => (
+                  <li key={stopKey(stop)}>
+                    <span>{stop.name}</span>
+                    <DirectionsLink stop={stop} />
+                  </li>
+                ))}
+              </ol>
+            ) : <a className="plan-link" href="#plan-stops" onClick={jumpToSection}>Add a place <AppIcon name="arrow" /></a>}
+          </div>
+
           {draft.notes.trim() ? <p className="plan-review-notes">{draft.notes}</p> : null}
-          <a className="plan-link" href="#plan-details">Back to details <AppIcon name="arrow" /></a>
+
+          <div className="plan-review-footer">
+            <a className="plan-review-back" href="#plan-details" onClick={jumpToSection}>Back to details <AppIcon name="arrow" /></a>
+          </div>
         </section>
       </div>
     </div>
