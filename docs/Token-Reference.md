@@ -1,4 +1,4 @@
-# Traver token reference
+# Wakaday token reference
 
 ## Travel-journal design
 

@@ -1,13 +1,13 @@
-﻿# Traver — Design System
+﻿# Wakaday — Design System
 
-> Purpose: A concise source of truth for Traver's shared visual language and UI behaviour.
+> Purpose: A concise source of truth for Wakaday's shared visual language and UI behaviour.
 > Direction: A travel journal with full-bleed landscape photography, an editorial serif, cream and forest surfaces, and apricot accents.
 
 ## 1. Source-of-truth priority
 
 1. User's explicit instruction for the current component.
 2. The current travel-journal layout and token reference.
-3. Existing Traver screens/components for patterns not shown in the reference.
+3. Existing Wakaday screens/components for patterns not shown in the reference.
 4. Rules in this document.
 5. Agent judgement only where the above leave a gap.
 
@@ -164,7 +164,7 @@ Implement only the states relevant to a component: default, hover, focus-visible
 When a screen, modal, toast, empty state, or interaction is not shown:
 
 1. Follow the journey in `APP-FLOW.md`.
-2. Reuse existing Traver components and interaction patterns.
+2. Reuse existing Wakaday components and interaction patterns.
 3. Apply the tokens and component standards in this document.
 4. Preserve the reference's visual identity and level of polish.
 5. Choose the simplest accessible behaviour that completes the journey.

@@ -1,7 +1,7 @@
 # Working Log and Agent Handoff
 
 ## Project status
-- Traver is a responsive travel journal with a landscape carousel, trip planner, About, Features, destination guide, Field Notes, Traveler Stories, and a closing call to action.
+- Wakaday is a responsive travel journal with a landscape carousel, trip planner, About, Features, destination guide, Field Notes, Traveler Stories, and a closing call to action.
 - React 19.3.1, Tailwind 4.3.4, Vite 8.3.5, and Motion 14.14.0. The planner stores a draft in page state and has no booking backend.
 
 ## Current task
@@ -64,7 +64,7 @@ Previous checkpoint:
 ## Decisions and assumptions
 - Log-in uses a single sample account, filled by Use demo details. Sign-up checks input format and the password confirmation locally. Both modes use the existing real trip photographs and borderless interaction palette.
 - The suggestion list is curated and the custom-place option keeps the planner open to other cities and countries. Field Notes offers original editorial guidance.
-- The references guided the level of composition and motion. Traver uses its own travel-journal layout and local image assets.
+- The references guided the level of composition and motion. Wakaday uses its own travel-journal layout and local image assets.
 - Used the existing Motion library. Brand colors now use apricot on dark surfaces and rust on paper. Account and booking flows were outside this landing-page redesign.
 
 ## Learning log

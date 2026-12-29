@@ -1,4 +1,4 @@
-﻿# Traver — App Flow
+﻿# Wakaday — App Flow
 
 > Purpose: Give every AI agent the product and interaction context needed to build consistently without making the user re-explain the project.
 > Project type: A public travel website and a mobile-first outing app, with nationwide place discovery and preview account forms.
@@ -114,7 +114,7 @@ When a screen or interaction is not shown:
 1. Check this file for the intended journey and project scope.
 2. Check `docs/DESIGN-SYSTEM-1.md` for visual and interaction rules.
 3. Inspect existing screens and components for established patterns.
-4. Reuse those patterns and the existing Traver visual language.
+4. Reuse those patterns and the existing Wakaday visual language.
 5. Choose the simplest sensible behaviour consistent with the product.
 6. Record meaningful assumptions in `working.md`.
 
@@ -136,6 +136,6 @@ Before implementation:
 - Read `docs/AGENTS.md`, this file, `docs/DESIGN-SYSTEM-1.md`, and `working.md`.
 - Inspect the repository and existing conventions.
 - Confirm the installed Tailwind version and use its matching documentation/syntax.
-- Inspect the supplied Traver reference.
+- Inspect the supplied Wakaday reference.
 - Present a small plan before coding.
 - Limit the task to the navbar; do not start other homepage sections.
