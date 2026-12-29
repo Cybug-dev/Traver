@@ -3,6 +3,7 @@ import BrandLink from "../../components/branding/BrandLink";
 import Dashboard from "./Dashboard";
 import ExplorePage from "../explore/ExplorePage";
 import { discoveryOccasions, exploreResultsId, readExploreFilters } from "../explore/discovery";
+import { clearExploreScroll, readExploreScroll, saveExploreScroll } from "../explore/placeCache";
 import AppIcon from "./AppIcon";
 import PlanPage from "./PlanPage";
 import PreferenceSetup from "./PreferenceSetup";
@@ -106,6 +107,9 @@ export default function AppPage({ path }: { path: string }) {
   const content = useRef<HTMLElement>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
   const scrollToResultsOnArrival = useRef(false);
+  const pendingScrollRestore = useRef<string | null>(null);
+  const routeRef = useRef(route);
+  routeRef.current = route;
   const homeHistoryState = useRef<unknown>(null);
   const lastFocusedRoute = useRef<typeof route | null>(null);
   const isOnboarding = preferences === null;
@@ -151,6 +155,17 @@ export default function AppPage({ path }: { path: string }) {
 
   useLayoutEffect(() => {
     if (!isGuest || !content.current) return;
+    const exploreKey = `${route.path}${route.search}`;
+    if (pendingScrollRestore.current === exploreKey && !route.hash) {
+      pendingScrollRestore.current = null;
+      const savedScroll = readExploreScroll(exploreKey);
+      if (savedScroll) {
+        content.current.scrollTo({ top: savedScroll.contentTop, behavior: "instant" });
+        window.scrollTo({ top: savedScroll.windowY, behavior: "instant" });
+      }
+      scrollToResultsOnArrival.current = false;
+      return;
+    }
     const target = route.hash ? document.getElementById(route.hash.slice(1)) : null;
     if (target && content.current.contains(target)) {
       if (lastFocusedRoute.current === route) return;
@@ -170,6 +185,16 @@ export default function AppPage({ path }: { path: string }) {
       const { pathname, search, hash } = window.location;
       const nextPath = pathname.replace(/\/+$/, "").replace(/^\/explore(?=\/|$)/, "/app/explore");
       if (appPath.test(nextPath)) {
+        const previous = routeRef.current;
+        if (previous.path === "/app/explore" && nextPath.startsWith("/app/explore/")) {
+          saveExploreScroll(`${previous.path}${previous.search}`, {
+            windowY: window.scrollY,
+            contentTop: content.current?.scrollTop ?? 0,
+          });
+        }
+        pendingScrollRestore.current = previous.path.startsWith("/app/explore/") && nextPath === "/app/explore" && !hash
+          ? `${nextPath}${search}`
+          : null;
         setSelectedPlanStop(null);
         setRoute({ path: nextPath, search, hash });
       }
@@ -189,11 +214,26 @@ export default function AppPage({ path }: { path: string }) {
     const url = new URL(href, window.location.href);
     if (url.href === window.location.href) return;
     scrollToResultsOnArrival.current = url.pathname === "/app/explore" && url.hash === `#${exploreResultsId}`;
+    if (route.path === "/app/explore" && url.pathname.startsWith("/app/explore/")) {
+      saveExploreScroll(`${route.path}${route.search}`, {
+        windowY: window.scrollY,
+        contentTop: content.current?.scrollTop ?? 0,
+      });
+    }
+    const returningFromPlace = route.path.startsWith("/app/explore/") && url.pathname === "/app/explore" && !url.hash;
+    if (returningFromPlace) {
+      pendingScrollRestore.current = `${url.pathname}${url.search}`;
+    } else {
+      pendingScrollRestore.current = null;
+      if (route.path === "/app/explore" && url.pathname === "/app/explore") {
+        clearExploreScroll(`${url.pathname}${url.search}`);
+      }
+    }
     if (route.path === "/app") homeHistoryState.current = window.history.state;
     const historyState = url.pathname === "/app" ? homeHistoryState.current : null;
     if (replace) window.history.replaceState(historyState, "", url);
     else window.history.pushState(historyState, "", url);
-    if (route.path !== "/app/explore" || url.pathname !== route.path) {
+    if (!returningFromPlace && (route.path !== "/app/explore" || url.pathname !== route.path)) {
       content.current?.scrollTo({ top: 0, behavior: "instant" });
       window.scrollTo({ top: 0, behavior: "instant" });
     }

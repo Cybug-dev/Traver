@@ -174,3 +174,21 @@ export function selectExploreResults<T extends { id: string }, U extends { id: s
   const fallback = [...fallbackPlaces];
   return { live: [], fallback, items: fallback, usingFallback: fallback.length > 0 };
 }
+
+export function shouldAutoRetryOnReconnect({
+  wasOnline,
+  online,
+  hasUrl,
+  errorKind,
+  isInFlight,
+}: {
+  wasOnline: boolean;
+  online: boolean;
+  hasUrl: boolean;
+  errorKind?: PlaceErrorKind | undefined;
+  isInFlight: boolean;
+}): boolean {
+  const reconnected = !wasOnline && online;
+  const recoverableFailure = errorKind === "offline" || errorKind === "network";
+  return reconnected && hasUrl && recoverableFailure && !isInFlight;
+}

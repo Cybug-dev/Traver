@@ -1,5 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import { classifyFetchFailure, classifyHttpPlaceError, type PlaceErrorKind } from "./placeErrors";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  canonicalPlaceKey,
+  readPlaceCache,
+  writePlaceCache,
+} from "./placeCache";
+import {
+  classifyFetchFailure,
+  classifyHttpPlaceError,
+  shouldAutoRetryOnReconnect,
+  type PlaceErrorKind,
+} from "./placeErrors";
 
 export type { PlaceErrorKind };
 export type PlaceSource = "geoapify" | "google";
@@ -33,23 +43,29 @@ export type PlaceResults = {
   areaUnmatched?: boolean;
 };
 
+type RequestResult<T> = {
+  url: string;
+  data?: T;
+  cachedAt?: number;
+  error?: string;
+  errorTitle?: string;
+  errorKind?: PlaceErrorKind;
+  code?: string;
+};
+
 export function placesUrl(params: Record<string, string> | URLSearchParams) {
   return `/api/places?${new URLSearchParams(params)}`;
 }
 
 export function usePlaceRequest<T>(url: string | null) {
-  const [attempt, setAttempt] = useState(0);
+  const cacheKey = url !== null ? canonicalPlaceKey(url) : null;
+  const [attempt, setAttempt] = useState({ count: 0, force: false, showRetrySpinner: false });
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
-  const [result, setResult] = useState<{
-    url: string;
-    attempt: number;
-    data?: T;
-    error?: string;
-    errorTitle?: string;
-    errorKind?: PlaceErrorKind;
-    code?: string;
-  }>();
+  const [result, setResult] = useState<RequestResult<T>>();
+  const [validatingKey, setValidatingKey] = useState<string | null>(null);
+  const [retryingKey, setRetryingKey] = useState<string | null>(null);
   const inFlight = useRef<string | null>(null);
+  const wasOnline = useRef(online);
 
   useEffect(() => {
     const handleOnline = () => setOnline(true);
@@ -62,43 +78,80 @@ export function usePlaceRequest<T>(url: string | null) {
     };
   }, []);
 
-  const current = result?.url === url && result?.attempt === attempt ? result : undefined;
-  const recoverableFailure = current?.errorKind === "offline" || current?.errorKind === "network";
+  const cached = url !== null ? readPlaceCache<T>(url, { online }) : null;
+  const activeResult = cacheKey !== null && result?.url === cacheKey ? result : undefined;
+  const data = activeResult?.data ?? cached?.data;
+  const cachedAt = activeResult?.cachedAt ?? cached?.cachedAt;
+  const isStale = Boolean(cached?.stale);
+  const isValidating = cacheKey !== null && validatingKey === cacheKey;
+  const isRetrying = cacheKey !== null && retryingKey === cacheKey;
 
-  // Automatically refresh once when connectivity returns after an offline or network error.
+  const effectiveErrorKind = activeResult?.errorKind ?? (!online && data === undefined ? "offline" : undefined);
+  const effectiveErrorTitle = activeResult?.errorTitle ?? (!online && data === undefined ? "You’re offline" : undefined);
+  const effectiveError = activeResult?.error ?? (!online && data === undefined ? classifyFetchFailure(false).error : undefined);
+
+  // Automatically refresh once only when connectivity transitions from offline back to online.
   useEffect(() => {
-    if (online && url !== null && recoverableFailure && inFlight.current === null) {
-      setAttempt((value) => value + 1);
+    const shouldRetry = shouldAutoRetryOnReconnect({
+      wasOnline: wasOnline.current,
+      online,
+      hasUrl: url !== null,
+      errorKind: effectiveErrorKind ?? (isStale ? "offline" : undefined),
+      isInFlight: inFlight.current !== null,
+    });
+    wasOnline.current = online;
+    if (shouldRetry) {
+      setAttempt((prev) => ({ count: prev.count + 1, force: true, showRetrySpinner: false }));
     }
-  }, [online, url, recoverableFailure]);
+  }, [online, url, effectiveErrorKind, isStale]);
 
   useEffect(() => {
-    if (url === null) {
+    if (url === null || cacheKey === null) {
       inFlight.current = null;
+      setValidatingKey(null);
+      setRetryingKey(null);
       return;
     }
 
-    const requestKey = `${url}::${attempt}`;
+    const requestKey = `${cacheKey}::${attempt.count}`;
     if (inFlight.current === requestKey) return;
 
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
-      const offline = classifyFetchFailure(false);
-      setResult({
-        url,
-        attempt,
-        errorKind: offline.errorKind,
-        errorTitle: offline.title,
-        error: offline.error,
-      });
+    const cachedEntry = readPlaceCache<T>(url, { online });
+    const browserOnline = typeof navigator === "undefined" ? true : navigator.onLine;
+
+    if (!attempt.force && !browserOnline) {
+      setOnline(false);
+      if (!cachedEntry) {
+        const offline = classifyFetchFailure(false);
+        setResult({
+          url: cacheKey,
+          errorKind: offline.errorKind,
+          errorTitle: offline.title,
+          error: offline.error,
+        });
+      }
+      return;
+    }
+
+    // Serve fresh cached data immediately without firing redundant network requests.
+    if (!attempt.force && cachedEntry && !cachedEntry.stale) {
+      setResult((prev) => (prev?.url === cacheKey && prev.error
+        ? { url: cacheKey, data: cachedEntry.data, cachedAt: cachedEntry.cachedAt }
+        : prev));
       return;
     }
 
     const controller = new AbortController();
     inFlight.current = requestKey;
+    setValidatingKey(cacheKey);
+    if (attempt.showRetrySpinner) setRetryingKey(cacheKey);
 
-    async function load(requestUrl: string) {
+    async function load(requestUrl: string, key: string) {
       try {
-        const response = await fetch(requestUrl, { signal: controller.signal });
+        const response = await fetch(requestUrl, {
+          signal: controller.signal,
+          ...(attempt.force ? { cache: "no-store" as const } : {}),
+        });
         let payload: { error?: string; code?: string } | null = null;
         try {
           payload = (await response.json()) as { error?: string; code?: string };
@@ -106,59 +159,84 @@ export function usePlaceRequest<T>(url: string | null) {
           payload = null;
         }
         if (controller.signal.aborted) return;
+
         if (response.ok && payload) {
-          setResult({ url: requestUrl, attempt, data: payload as T });
+          const entry = writePlaceCache(requestUrl, payload as T);
+          setResult({ url: key, data: entry.data, cachedAt: entry.cachedAt });
           return;
         }
+
         const classified = classifyHttpPlaceError(response.status, payload?.code, payload?.error);
-        setResult({
-          url: requestUrl,
-          attempt,
-          errorKind: classified.errorKind,
-          errorTitle: classified.title,
-          error: classified.error,
-          ...(classified.code ? { code: classified.code } : {}),
+        const retained = readPlaceCache<T>(requestUrl, { online: false });
+        setResult((prev) => {
+          const preservedData = (prev?.url === key ? prev.data : undefined) ?? retained?.data;
+          const preservedAt = (prev?.url === key ? prev.cachedAt : undefined) ?? retained?.cachedAt;
+          return {
+            url: key,
+            ...(preservedData !== undefined ? { data: preservedData } : {}),
+            ...(preservedAt !== undefined ? { cachedAt: preservedAt } : {}),
+            errorKind: classified.errorKind,
+            errorTitle: classified.title,
+            error: classified.error,
+            ...(classified.code ? { code: classified.code } : {}),
+          };
         });
       } catch (failure) {
         if (controller.signal.aborted) return;
-        const classified = classifyFetchFailure(
-          typeof navigator === "undefined" ? true : navigator.onLine,
-          failure,
-        );
-        setResult({
-          url: requestUrl,
-          attempt,
-          errorKind: classified.errorKind,
-          errorTitle: classified.title,
-          error: classified.error,
+        const stillOnline = typeof navigator === "undefined" ? true : navigator.onLine;
+        if (!stillOnline) setOnline(false);
+        const classified = classifyFetchFailure(stillOnline, failure);
+        const retained = readPlaceCache<T>(requestUrl, { online: false });
+        setResult((prev) => {
+          const preservedData = (prev?.url === key ? prev.data : undefined) ?? retained?.data;
+          const preservedAt = (prev?.url === key ? prev.cachedAt : undefined) ?? retained?.cachedAt;
+          return {
+            url: key,
+            ...(preservedData !== undefined ? { data: preservedData } : {}),
+            ...(preservedAt !== undefined ? { cachedAt: preservedAt } : {}),
+            errorKind: classified.errorKind,
+            errorTitle: classified.title,
+            error: classified.error,
+          };
         });
       } finally {
-        if (inFlight.current === requestKey) inFlight.current = null;
+        if (inFlight.current === requestKey) {
+          inFlight.current = null;
+          setValidatingKey((currentKey) => (currentKey === key ? null : currentKey));
+          setRetryingKey((currentKey) => (currentKey === key ? null : currentKey));
+        }
       }
     }
 
-    void load(url);
+    void load(url, cacheKey);
     return () => {
       controller.abort();
-      if (inFlight.current === requestKey) inFlight.current = null;
+      if (inFlight.current === requestKey) {
+        inFlight.current = null;
+        setValidatingKey((currentKey) => (currentKey === cacheKey ? null : currentKey));
+        setRetryingKey((currentKey) => (currentKey === cacheKey ? null : currentKey));
+      }
     };
-  }, [url, attempt]);
+  }, [url, cacheKey, attempt, online]);
 
-  const effectiveOffline = !online && !current?.data;
-  const effectiveErrorKind = effectiveOffline ? "offline" : current?.errorKind;
-  const effectiveErrorTitle = effectiveOffline ? "You’re offline" : current?.errorTitle;
-  const effectiveError = effectiveOffline ? classifyFetchFailure(false).error : current?.error;
+  const retry = useCallback(() => {
+    if (url === null || inFlight.current !== null || retryingKey !== null) return;
+    setAttempt((prev) => ({ count: prev.count + 1, force: true, showRetrySpinner: true }));
+  }, [url, retryingKey]);
 
   return {
-    ...current,
+    data,
+    cachedAt,
+    isStale,
+    online,
+    isValidating,
+    isRetrying,
+    // Loading skeleton shows only when no cached data is available while fetching.
+    loading: url !== null && data === undefined && (isValidating || (online && effectiveError === undefined)),
     ...(effectiveErrorKind ? { errorKind: effectiveErrorKind } : {}),
     ...(effectiveErrorTitle ? { errorTitle: effectiveErrorTitle } : {}),
     ...(effectiveError ? { error: effectiveError } : {}),
-    online,
-    loading: url !== null && !current && online,
-    retry: () => {
-      if (inFlight.current !== null) return;
-      setAttempt((value) => value + 1);
-    },
+    ...(activeResult?.code ? { code: activeResult.code } : {}),
+    retry,
   };
 }

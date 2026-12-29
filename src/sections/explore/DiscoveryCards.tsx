@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { MockPlace } from "../../data/mockPlaces";
 import type { Collection, SavedPlaces } from "../app/savedPlaces";
 import AppIcon, { type AppIconName } from "../app/AppIcon";
@@ -124,6 +124,14 @@ export function PlacePicture({
   showFallbackLabel?: boolean;
 }) {
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  useLayoutEffect(() => {
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setStatus("loaded");
+    }
+  }, [photo.ref]);
+
   if (status === "error") {
     return <PlaceFallbackArt icon={fallbackIcon} {...(showFallbackLabel ? { label: "Photo unavailable", role: "img" as const } : {})} />;
   }
@@ -135,6 +143,7 @@ export function PlacePicture({
       loading="lazy"
       onError={() => setStatus("error")}
       onLoad={() => setStatus("loaded")}
+      ref={imgRef}
       src={placesUrl(compact ? { photo: photo.ref, size: "card" } : { photo: photo.ref })}
     />
   );
@@ -205,7 +214,8 @@ export function PlaceCard({ place, saved, search = "", savedView, occasionNote =
     savedParams.delete("view");
     savedParams.set("fromSaved", savedView);
   }
-  const placeHref = savedParams ? `${placePath}?${savedParams}` : placePath;
+  const exploreQuery = !savedView && search ? (search.startsWith("?") ? search : `?${search}`) : "";
+  const placeHref = savedParams ? `${placePath}?${savedParams}` : `${placePath}${exploreQuery}`;
   const noteId = occasionNote ? `place-note-${place.id}` : undefined;
 
   return (
@@ -234,10 +244,10 @@ export function PlaceCard({ place, saved, search = "", savedView, occasionNote =
             <CollectionButton collection="wishlist" place={place} saved={saved} />
             <CollectionButton collection="favorites" place={place} saved={saved} />
           </div>
-          <span aria-hidden="true" className="app-pick-arrow">
+          <a aria-hidden="true" className="app-pick-arrow" href={placeHref} tabIndex={-1}>
             <span>View place</span>
             <AppIcon name="arrow" />
-          </span>
+          </a>
         </div>
       )}
       <PhotoCredits {...(photo ? { photo } : {})} {...(credits ? { sources: credits } : {})} />

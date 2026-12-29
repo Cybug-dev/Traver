@@ -74,12 +74,46 @@ export default function PlaceDetails({ placeId, onPlanVisit, saved, search }: Pl
     document.title = place ? `${place.name} · Wakaday` : "Place details · Wakaday";
   }, [place]);
 
-  if (result.loading) return <p className="explore-results" role="status">Loading place details…</p>;
+  if (result.loading && !place) {
+    return (
+      <div aria-label="Loading place details" className="explore-detail" role="status">
+        <span className="sr-only">Loading place details…</span>
+        <div className="place-gallery-image explore-skeleton-media" />
+        <div className="place-detail-body">
+          <div className="place-overview">
+            <span className="explore-skeleton-line explore-skeleton-eyebrow" />
+            <span className="explore-skeleton-line explore-skeleton-detail-title" />
+            <span className="explore-skeleton-line explore-skeleton-address" />
+            <div className="place-primary-actions">
+              <span className="explore-skeleton-button" />
+              <span className="explore-skeleton-button" />
+            </div>
+          </div>
+          <div className="explore-panel place-visit-panel">
+            <span className="explore-skeleton-line explore-skeleton-title short" />
+            <span className="explore-skeleton-line explore-skeleton-address" />
+            <span className="explore-skeleton-line explore-skeleton-address short" />
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (!place) return (
     <div className="explore-search-error explore-results">
       <p role="alert">{result.error ?? "This place is unavailable."}</p>
       <div className="flex flex-wrap gap-2">
-        <button className="pill-button dark-button" onClick={result.retry} type="button">Try again</button>
+        <button
+          aria-busy={result.isRetrying}
+          aria-label={result.isRetrying ? "Retrying" : "Try again"}
+          className="pill-button dark-button explore-retry-pill"
+          data-retrying={result.isRetrying ? "true" : undefined}
+          disabled={result.isRetrying}
+          onClick={result.retry}
+          type="button"
+        >
+          {result.isRetrying ? <span aria-hidden="true" className="app-spinner explore-retry-spinner" /> : null}
+          <span className={result.isRetrying ? "explore-retry-label-hidden" : undefined}>Try again</span>
+        </button>
         <a className="pill-button accent-button" href={backHref}>{backLabel}</a>
       </div>
     </div>
@@ -96,6 +130,31 @@ export default function PlaceDetails({ placeId, onPlanVisit, saved, search }: Pl
   return (
     <article className="explore-detail">
       <a className="text-link place-back" href={backHref}><AppIcon name="back" /> {backLabel}</a>
+      {result.error ? (
+        <div className="explore-status-banner" data-kind={result.errorKind ?? "other"} role="status">
+          <span aria-hidden="true" className="explore-status-icon">
+            <AppIcon name={result.errorKind === "offline" ? "wifiOff" : "compass"} />
+          </span>
+          <div className="explore-status-copy">
+            <p className="explore-status-title">{result.errorTitle || "Showing cached details"}</p>
+            <p className="explore-status-desc">{result.error}</p>
+          </div>
+          {result.errorKind !== "not_configured" ? (
+            <button
+              aria-busy={result.isRetrying}
+              aria-label={result.isRetrying ? "Retrying" : "Retry"}
+              className="explore-status-retry"
+              data-retrying={result.isRetrying ? "true" : undefined}
+              disabled={result.isRetrying}
+              onClick={result.retry}
+              type="button"
+            >
+              {result.isRetrying ? <span aria-hidden="true" className="app-spinner explore-retry-spinner" /> : <AppIcon name="refresh" />}
+              <span className={result.isRetrying ? "explore-retry-label-hidden" : undefined}>Retry</span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <PlaceGallery key={placeId} place={place} saved={saved} />
       <div className="place-detail-body">
         <section aria-labelledby="place-name" className="place-overview">

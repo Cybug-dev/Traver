@@ -1007,9 +1007,8 @@ body:has(.app-dialog[open]) { overflow: hidden; }
 }
 .saved-grid .place-collections .place-favorite svg { width: 1.02rem; height: 1.02rem; }
 .saved-grid .explore-credit { padding: 0 .9rem .7rem; font-size: .72rem; overflow-wrap: anywhere; }
-.saved-unavailable > div:last-child { padding: .78rem .9rem; font-size: .82rem; }
-.saved-unavailable-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem; }
-.saved-unavailable-actions .text-link { margin-top: 0; }
+.saved-skeleton { pointer-events: none; }
+.saved-skeleton .explore-skeleton-circle { width: 2.35rem; height: 2.35rem; }
 
 @container saved (max-width: 35.999rem) {
   .saved-grid .app-pick-link {
@@ -1018,32 +1017,22 @@ body:has(.app-dialog[open]) { overflow: hidden; }
     align-items: stretch;
   }
   .saved-grid .app-pick-image {
+    position: relative;
     width: 100%;
-    height: 100%;
     min-height: 6.25rem;
+    align-self: stretch;
     aspect-ratio: auto;
     border-bottom: 0;
     border-right: 1px solid color-mix(in srgb, var(--forest) 7%, transparent);
+  }
+  .saved-grid .app-pick-image > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
   }
   .saved-grid .place-picture-fallback { padding: .6rem; }
   .saved-grid .place-fallback-badge { width: 1.85rem; height: 1.85rem; border-radius: .5rem; }
-  .saved-grid .saved-unavailable {
-    display: grid;
-    grid-template-columns: 6.75rem minmax(0, 1fr);
-    align-items: stretch;
-  }
-  .saved-grid .saved-unavailable .app-pick-image {
-    min-height: 5.5rem;
-    aspect-ratio: auto;
-    border-bottom: 0;
-    border-right: 1px solid color-mix(in srgb, var(--forest) 7%, transparent);
-  }
-  .saved-grid .saved-unavailable > div:last-child {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: .35rem;
-  }
 }
 
 @container saved (min-width: 36rem) {

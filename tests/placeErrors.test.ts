@@ -5,6 +5,7 @@ import {
   classifyHttpPlaceError,
   formatExploreFallbackStatus,
   selectExploreResults,
+  shouldAutoRetryOnReconnect,
 } from "../src/sections/explore/placeErrors.ts";
 
 test("classifyFetchFailure detects browser offline state separately from network failures", () => {
@@ -90,4 +91,72 @@ test("selectExploreResults preserves fallbacks when live results are empty and a
   assert.equal(whenRecovered.usingFallback, false);
   assert.deepEqual(whenRecovered.items, [{ id: "live-1" }, { id: "live-2" }]);
   assert.deepEqual(whenRecovered.fallback, []);
+});
+
+test("shouldAutoRetryOnReconnect only triggers on offline-to-online transitions for recoverable errors", () => {
+  // Never loop when online is already true and a network/offline error occurs.
+  assert.equal(
+    shouldAutoRetryOnReconnect({
+      wasOnline: true,
+      online: true,
+      hasUrl: true,
+      errorKind: "network",
+      isInFlight: false,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldAutoRetryOnReconnect({
+      wasOnline: true,
+      online: true,
+      hasUrl: true,
+      errorKind: "offline",
+      isInFlight: false,
+    }),
+    false,
+  );
+
+  // Trigger once when transitioning from offline -> online after an offline or network error.
+  assert.equal(
+    shouldAutoRetryOnReconnect({
+      wasOnline: false,
+      online: true,
+      hasUrl: true,
+      errorKind: "offline",
+      isInFlight: false,
+    }),
+    true,
+  );
+  assert.equal(
+    shouldAutoRetryOnReconnect({
+      wasOnline: false,
+      online: true,
+      hasUrl: true,
+      errorKind: "network",
+      isInFlight: false,
+    }),
+    true,
+  );
+
+  // Do not trigger for non-recoverable errors or while offline.
+  assert.equal(
+    shouldAutoRetryOnReconnect({
+      wasOnline: false,
+      online: true,
+      hasUrl: true,
+      errorKind: "server",
+      isInFlight: false,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldAutoRetryOnReconnect({
+      wasOnline: false,
+      online: false,
+      hasUrl: true,
+      errorKind: "offline",
+      isInFlight: false,
+    }),
+    false,
+  );
 });

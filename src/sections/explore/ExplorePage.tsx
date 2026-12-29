@@ -22,6 +22,8 @@ const outingTitles: Record<DiscoveryOccasion, string> = {
   solo: "Solo day ideas",
 };
 
+const SKELETON_COUNT = 6;
+
 type ExploreSearchProps = {
   coordinates: Coordinates | null;
   onLocate: (refresh: boolean) => Promise<void>;
@@ -46,15 +48,75 @@ export default function ExplorePage({ placeId, search, navigate, onPlanVisit, pr
   );
 }
 
-function SearchEmpty({ children }: { children: ReactNode }) {
+function SearchEmpty({ title, description, children }: { title?: string; description?: string; children: ReactNode }) {
   return (
     <div className="explore-empty">
       <div aria-hidden="true" className="explore-empty-art">
         <span><AppIcon name="search" /></span>
         <span><AppIcon name="pin" /></span>
       </div>
+      {title ? <h3 className="explore-subtitle">{title}</h3> : null}
+      {description ? <p className="explore-empty-desc">{description}</p> : null}
       {children}
     </div>
+  );
+}
+
+function ExploreSkeletonGrid() {
+  return (
+    <div aria-label="Loading places" className="explore-results-grid" role="status">
+      <span className="sr-only">Loading places…</span>
+      {Array.from({ length: SKELETON_COUNT }, (_, index) => (
+        <div aria-hidden="true" className="app-pick explore-skeleton-card" key={index}>
+          <div className="app-pick-image explore-skeleton-media" />
+          <div className="app-pick-copy">
+            <span className="explore-skeleton-line explore-skeleton-eyebrow" />
+            <span className="explore-skeleton-line explore-skeleton-title" />
+            <span className="explore-skeleton-line explore-skeleton-title short" />
+            <span className="explore-skeleton-line explore-skeleton-address" />
+            <span className="explore-skeleton-line explore-skeleton-address short" />
+          </div>
+          <div className="app-pick-bar">
+            <div className="place-collections">
+              <span className="explore-skeleton-circle" />
+              <span className="explore-skeleton-circle" />
+            </div>
+            <span className="explore-skeleton-pill" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function RetryButton({
+  retrying,
+  onRetry,
+  className = "explore-status-retry",
+  label = "Retry",
+}: {
+  retrying: boolean;
+  onRetry: () => void;
+  className?: string;
+  label?: string;
+}) {
+  return (
+    <button
+      aria-busy={retrying}
+      aria-label={retrying ? "Retrying" : label}
+      className={className}
+      data-retrying={retrying ? "true" : undefined}
+      disabled={retrying}
+      onClick={onRetry}
+      type="button"
+    >
+      {retrying ? (
+        <span aria-hidden="true" className="app-spinner explore-retry-spinner" />
+      ) : (
+        <AppIcon name="refresh" />
+      )}
+      <span className={retrying ? "explore-retry-label-hidden" : undefined}>{label}</span>
+    </button>
   );
 }
 
@@ -96,10 +158,14 @@ function PlaceSearch({ coordinates, navigate, onLocate, preferences, saved, sear
     tryBroader && (hasScope || q) && !needsLocation && !result.error ? placesUrl(broaderRequest) : null,
   );
   const loading = result.loading || broader.loading;
+  const retrying = result.isRetrying || broader.isRetrying;
   const failure = broader.error ? broader : result;
   const unavailable = Boolean(failure.error);
   const livePlaces = tryBroader ? broader.data?.places ?? [] : matches;
-  const fallbackSamples = !filtered || needsLocation || loading || livePlaces.length ? []
+  const hasCachedLive = livePlaces.length > 0;
+  const offlineWithCache = hasCachedLive && !failure.online;
+  const refreshFailedWithCache = hasCachedLive && unavailable;
+  const fallbackSamples = !filtered || needsLocation || loading || hasCachedLive ? []
     : tryBroader ? findMockPlaces({ ...filters, occasion: "" }) : guideMatches;
   const { live: places, fallback: samples, items: displayedPlaces } = selectExploreResults(livePlaces, fallbackSamples);
   const shown = displayedPlaces.length;
@@ -120,26 +186,45 @@ function PlaceSearch({ coordinates, navigate, onLocate, preferences, saved, sear
     activeCategory !== title && activeCategory,
     hasArea ? exploreAreaLabel(filters) : (prefNearby && prefArea ? prefArea : ""),
   ].filter(Boolean).join(" · ");
-  const fallbackBanner = unavailable
-    ? formatExploreFallbackStatus({
-      errorKind: failure.errorKind ?? "other",
-      errorTitle: failure.errorTitle,
-      errorMessage: failure.error,
-      categoryId: category,
-      fallbackCount: samples.length,
-      isBroader: showBroader,
-    })
-    : null;
+
+  const statusBanner = offlineWithCache
+    ? {
+      kind: "offline" as const,
+      title: "You’re offline",
+      description: "Showing previously saved results for this view. They’ll refresh automatically when connectivity returns.",
+      showRetry: true,
+    }
+    : refreshFailedWithCache
+      ? {
+        kind: failure.errorKind ?? "other",
+        title: failure.errorTitle || "Couldn’t refresh live results",
+        description: `${failure.error || "Live results couldn’t be refreshed."} Showing previously loaded places.`,
+        showRetry: failure.errorKind !== "not_configured",
+      }
+      : unavailable
+        ? {
+          kind: failure.errorKind ?? "other",
+          ...formatExploreFallbackStatus({
+            errorKind: failure.errorKind ?? "other",
+            errorTitle: failure.errorTitle,
+            errorMessage: failure.error,
+            categoryId: category,
+            fallbackCount: samples.length,
+            isBroader: showBroader,
+          }),
+          showRetry: failure.errorKind !== "not_configured",
+        }
+        : null;
 
   let status = "";
-  if (loading) status = "Finding places…";
+  if (loading && !hasCachedLive) status = "Finding places…";
   else if (needsLocation) status = "Choose an area or enable your location to see nearby places.";
   else if (showBroader && !unavailable) {
     const reason = unmatchedCustom ? "We couldn’t match that occasion." : "We couldn’t find an exact match for this outing.";
     status = `${reason} Showing ${count} as broader suggestions${samples.length ? " from our Lagos guides" : ""}.`;
   } else if (shown && !unavailable) {
     status = samples.length ? `${count} from our Lagos guides` : `${count} found`;
-  } else if ((filtered || prefNearby) && !unavailable) {
+  } else if ((filtered || prefNearby) && !unavailable && !loading) {
     status = result.data?.areaUnmatched || broader.data?.areaUnmatched
       ? "We couldn’t find that area. Try a nearby town."
       : unmatchedCustom ? "We couldn’t match that occasion or find other places with these filters."
@@ -207,14 +292,14 @@ function PlaceSearch({ coordinates, navigate, onLocate, preferences, saved, sear
         (filterTrigger.current?.isConnected ? filterTrigger.current : filtersButton.current)?.focus({ preventScroll: true });
       }} onLocate={onLocate} /> : null}
 
-      <section aria-labelledby={exploreResultsId} className="app-block explore-results-section" id="explore-results">
+      <section aria-busy={loading && !hasCachedLive} aria-labelledby={exploreResultsId} className="app-block explore-results-section" id="explore-results">
         <div className="explore-results-heading">
           <div className="explore-results-title-group">
             <h2 className="app-section-title" id={exploreResultsId} tabIndex={-1}>{title}</h2>
-            {(activeFilters || (shown > 0 && !loading)) ? (
+            {(activeFilters || (shown > 0 && (!loading || hasCachedLive))) ? (
               <div className="explore-results-meta">
                 {activeFilters ? <span>{activeFilters}</span> : null}
-                {shown > 0 && !loading ? <span>{count}{samples.length ? " · Lagos guides" : ""}</span> : null}
+                {shown > 0 && (!loading || hasCachedLive) ? <span>{count}{samples.length ? " · Lagos guides" : ""}</span> : null}
                 {places.length ? <PlaceAttribution source={places[0]?.source ?? "google"} /> : null}
               </div>
             ) : null}
@@ -224,30 +309,28 @@ function PlaceSearch({ coordinates, navigate, onLocate, preferences, saved, sear
           ) : null}
         </div>
 
-        {fallbackBanner ? (
-          <div className="explore-status-banner" data-kind={failure.errorKind ?? "other"} role="status">
+        {statusBanner ? (
+          <div className="explore-status-banner" data-kind={statusBanner.kind} role="status">
             <span aria-hidden="true" className="explore-status-icon">
-              <AppIcon name={failure.errorKind === "offline" ? "wifiOff" : "compass"} />
+              <AppIcon name={statusBanner.kind === "offline" ? "wifiOff" : "compass"} />
             </span>
             <div className="explore-status-copy">
-              <p className="explore-status-title">{fallbackBanner.title}</p>
-              <p className="explore-status-desc">{fallbackBanner.description}</p>
+              <p className="explore-status-title">{statusBanner.title}</p>
+              <p className="explore-status-desc">{statusBanner.description}</p>
             </div>
-            {failure.errorKind !== "not_configured" ? (
-              <button className="explore-status-retry" disabled={loading} onClick={failure.retry} type="button">
-                <AppIcon name="refresh" />
-                <span>{loading ? "Retrying…" : "Retry"}</span>
-              </button>
+            {statusBanner.showRetry ? (
+              <RetryButton onRetry={failure.retry} retrying={retrying} />
             ) : null}
           </div>
         ) : status ? (
           <p aria-atomic="true" className="explore-result-status" role="status">
-            {loading ? <span aria-hidden="true" className="app-spinner" /> : null}
             {status}
           </p>
         ) : null}
 
-        {shown > 0 ? (
+        {loading && !hasCachedLive ? (
+          <ExploreSkeletonGrid />
+        ) : shown > 0 ? (
           <>
             {!showBroader && customMatch ? <p className="explore-custom-note">Ideas based on {customMatch.description}. Check with the venue about your plans.</p> : null}
             <ul aria-label={showBroader ? "Broader suggestions" : samples.length ? "Lagos guide suggestions" : "Matching places"} className="explore-results-grid explore-reveal" key={search} tabIndex={0}>
@@ -256,12 +339,15 @@ function PlaceSearch({ coordinates, navigate, onLocate, preferences, saved, sear
               ))}
             </ul>
           </>
-        ) : filtered ? (
-          !loading && <div className="explore-panel">
-            <SearchEmpty>
+        ) : (filtered || prefNearby) ? (
+          <div className="explore-panel">
+            <SearchEmpty
+              {...(unavailable ? (failure.error ? { description: failure.error } : {}) : status ? { description: status } : {})}
+              title={unavailable ? (failure.errorTitle || "Couldn’t load places") : "No places found"}
+            >
               <div className="explore-recovery-actions">
                 {unavailable && failure.errorKind !== "not_configured" ? (
-                  <button className="pill-button dark-button" onClick={failure.retry} type="button">Try again</button>
+                  <RetryButton className="pill-button dark-button explore-retry-pill" label="Try again" onRetry={failure.retry} retrying={retrying} />
                 ) : unavailable ? (
                   <a className="pill-button dark-button" href="/app/explore">Browse Lagos guides</a>
                 ) : (
@@ -271,13 +357,13 @@ function PlaceSearch({ coordinates, navigate, onLocate, preferences, saved, sear
               </div>
             </SearchEmpty>
           </div>
-        ) : exploreCollections.map(({ id, title, description, places: guidePlaces }) => (
+        ) : exploreCollections.map(({ id, title: collectionTitle, description, places: guidePlaces }) => (
           <section aria-labelledby={`explore-${id}`} className="explore-collection" key={id}>
             <div className="explore-collection-heading">
-              <h3 className="explore-subtitle" id={`explore-${id}`}>{title}</h3>
+              <h3 className="explore-subtitle" id={`explore-${id}`}>{collectionTitle}</h3>
               <p>{description}</p>
             </div>
-            <ul aria-label={title} className="app-feed explore-carousel explore-reveal" tabIndex={0}>
+            <ul aria-label={collectionTitle} className="app-feed explore-carousel explore-reveal" tabIndex={0}>
               {guidePlaces.map((place) => <PlaceCard key={place.id} place={place} saved={saved} />)}
             </ul>
           </section>
