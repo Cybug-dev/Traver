@@ -39,23 +39,22 @@
   #home { scroll-margin-top: 0; }
 }
 
-/* Plain text actions keep their surface and use an underline for feedback. */
+/* Plain text actions keep their surface and avoid underline decoration. */
 :is(a[href]:not(:where(.pill-button, .header-plan, .header-account, .skip-link, .app-tab, .app-categories a,
   .app-pick-link, .travel-guide-card, .story-brief a)), .account-text-button, .plan-tour-text) {
   -webkit-tap-highlight-color: transparent;
-  transition: color var(--fast) var(--ease);
+  text-decoration: none;
+  transition: color 200ms var(--ease), opacity 200ms var(--ease);
 
   &:is(:active, :focus-visible) {
-    text-decoration: underline;
-    text-decoration-thickness: .11em;
-    text-underline-offset: .23em;
+    text-decoration: none;
+    opacity: .82;
   }
 
   @media (hover: hover) {
     &:hover {
-      text-decoration: underline;
-      text-decoration-thickness: .11em;
-      text-underline-offset: .23em;
+      text-decoration: none;
+      opacity: .76;
     }
   }
 }
@@ -109,7 +108,7 @@
   font-size: .8125rem;
   font-weight: 800;
   white-space: nowrap;
-  transition: background var(--fast) var(--ease), color var(--fast) var(--ease), translate var(--fast) var(--ease);
+  transition: background 220ms var(--ease), color 220ms var(--ease), transform 240ms cubic-bezier(.22, 1, .36, 1), box-shadow 240ms cubic-bezier(.22, 1, .36, 1), translate var(--fast) var(--ease);
 }
 .pill-button span { font-size: 1.05em; }
 .diagonal-arrow {
@@ -137,8 +136,8 @@
 .accent-button { background: var(--accent); color: var(--ink); }
 .dark-button { background: var(--ink); color: var(--canvas); }
 @media (hover: hover) {
-  .accent-button:hover { background: #ffc398; }
-  .dark-button:hover { background: #284238; }
+  .accent-button:hover { background: #ffc398; transform: translateY(-1.5px); box-shadow: 0 10px 20px -10px rgb(163 60 25 / 38%); }
+  .dark-button:hover { background: #284238; transform: translateY(-1.5px); box-shadow: 0 10px 20px -10px rgb(14 29 25 / 32%); }
 }
 
 /* Fixed navigation */
@@ -698,8 +697,6 @@ body:has(.trip-picker-dialog[open]) { overflow: hidden; }
   color: var(--accent-strong);
   font-size: .875rem;
   font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: .28em;
 }
 
 /* Destination guide */
@@ -764,8 +761,6 @@ body:has(.trip-picker-dialog[open]) { overflow: hidden; }
   color: var(--accent);
   font-size: .8125rem;
   font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: .23em;
 }
 .destination-story { max-width: 47ch; }
 .destination-story .section-kicker { color: var(--accent); }
@@ -958,8 +953,6 @@ body:has(.trip-picker-dialog[open]) { overflow: hidden; }
   color: var(--accent);
   font-size: .8125rem;
   font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: .22em;
 }
 .stories-layout {
   display: grid;

@@ -97,11 +97,9 @@
   color: var(--accent-strong);
   font-size: .8125rem;
   font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: .24em;
 }
 .account-switch { margin-top: 1.05rem; color: var(--muted); font-size: .85rem; text-align: center; }
-.account-switch a { border-radius: .25rem; color: var(--accent-strong); font-weight: 800; text-decoration: underline; text-underline-offset: .2em; }
+.account-switch a { border-radius: .25rem; color: var(--accent-strong); font-weight: 800; }
 .account-guest { display: grid; justify-items: center; gap: .55rem; margin-top: 1rem; text-align: center; }
 .account-guest p { color: var(--muted); font-size: .8rem; }
 .account-guest-link { background: var(--paper); color: var(--ink); }

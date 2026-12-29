@@ -42,7 +42,7 @@
   .plan-link:hover { color: var(--forest); }
 }
 .plan-link svg { width: .9rem; height: .9rem; flex: none; }
-.plan-directions-link { text-decoration: underline; text-underline-offset: .19em; }
+.plan-directions-link { text-decoration: none; }
 
 .plan-fields { display: grid; gap: .95rem; }
 .plan-field { display: grid; min-width: 0; gap: .35rem; }

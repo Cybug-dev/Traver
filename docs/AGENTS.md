@@ -62,15 +62,13 @@ Prefer the latest stable, production-ready compatible version rather than blindl
 After installation, verify the intended version, peer conflicts, warnings, and security findings; run relevant checks and confirm the app still works. Record important decisions. If authoritative verification is unavailable, disclose the limitation rather than pretending it happened.
 
 ## Teaching and communication
-Aim for the user to understand roughly 70% or more of important introduced code; this is a teaching target, not a memorization claim.
+Talk like a knowledgeable teammate sitting beside the user—clear, natural, everyday English with short paragraphs and contractions. Never sound like a dry technical report, and keep technical accuracy intact in code, docs, errors, and real risks.
 
-For each created or materially changed file, explain its responsibility and why it exists. Identify important components, functions, props, state, hooks, conditions, and data flow. Walk through complex logic in execution order using a small practical example. Define professional terms immediately in plain language, such as controlled component: a component whose parent manages its value.
+Lead with plain language, then name the real programming term right after (e.g., "We need to stop the last card from leaving a gap on the right when you scroll to the end—that's done with `scroll-snap-align: end`"). Skip repeating terms the user already knows.
 
-Explain essentials rather than every import, HTML element, or routine line. Organize long files into meaningful sections and build on the learning log without repeating understood concepts.
+Avoid jargon, excessive headings, tables, long bullet lists, and file-path clutter in user-facing reports. Aim for the user to understand roughly 70% or more of important introduced code by explaining what a piece does, why it's needed, and walking through tricky logic with a quick practical example. For UI work, group Tailwind notes by purpose (layout, spacing, typography, surfaces, responsive/state rules) and show how classes work together.
 
-For UI work, group Tailwind explanations by purpose: layout/alignment/gaps; sizing/spacing; typography; surfaces/borders/radius/shadows; responsive prefixes; state variants; and conditional classes. Explain how classes work together: `flex items-center justify-between gap-4` aligns children vertically, separates the outer items, and maintains a gap. Explain version-specific syntax only after confirming the installed setup.
-
-Use plain language and useful progress updates: findings, decisions, blockers, and the next meaningful step. Avoid filler, flattery, exaggerated claims, unexplained jargon, private reasoning, command-by-command narration, and unmeasured token-saving claims. Keep plans, explanations, comments, and reports proportional. Do not add scripts, agents, packages, or abstractions merely to appear thorough. Efficiency must preserve correctness, teaching, and necessary verification.
+Give concise progress updates at real milestones. Clearly separate what's done, what's still in progress, what's blocked, and what's actually verified. When the user needs to act, give exact, plain steps—never ask for secrets or raw error decoding. No filler, flattery, exaggerated claims, private reasoning, or unmeasured token-saving claims.
 
 ## Verification
 - Run focused meaningful checks first, then relevant available lint, type-check, or build commands. Add targeted tests when useful to verify behavior. For documentation-only changes, check paths, consistency, and diffs; app tests are unnecessary unless behavior changed.
@@ -79,6 +77,6 @@ Use plain language and useful progress updates: findings, decisions, blockers, a
 - Report only checks actually run and their results. Expand testing when changes, failures, or unresolved concerns justify it; avoid repeatedly rerunning passing checks.
 
 ## Final report
-Summarize the changes, verification, and any limitations in the final response. Update project documentation when a durable product or design decision changes.
+Start with a short plain-English summary of what changed and what it means for Wakaday—before any implementation details. Cover what was accomplished, how it affects the app, what was actually tested, and anything still open or needing attention. Keep file lists, commits, and technical specifics compact and only include them when useful. Update project documentation when a durable product or design decision changes.
 
 When asked to create or suggest a commit, use Conventional Commits: `type(scope): short imperative summary`. Inspect staged and unstaged changes so the message covers intended contents. Add a blank line and specific grouped bullets when useful; separate unrelated changes. Never commit merely because a commit message was requested.

@@ -242,8 +242,17 @@ html:has(.app-shell) {
 .app-categories a:is(:active, :focus-visible, [aria-current]) { background: var(--focus-surface); }
 .app-categories a[aria-current] .app-category-icon { background: var(--ink); color: var(--canvas); }
 
-.app-pick { position: relative; display: flex; min-width: 0; flex-direction: column; overflow: hidden; border-radius: var(--app-card-radius); background: var(--app-surface); }
-.app-pick-link { flex: 1; }
+.app-pick {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--app-card-radius);
+  background: var(--app-surface);
+  transition: transform 280ms cubic-bezier(.22, 1, .36, 1), box-shadow 280ms cubic-bezier(.22, 1, .36, 1);
+}
+.app-pick-link { flex: 1; transition: background-color 220ms var(--ease); }
 .app-pick-link::after { position: absolute; z-index: 1; inset: 0; border-radius: var(--app-card-radius); content: ""; }
 .app-pick-link:is(:active, :focus-visible) { background: var(--focus-surface); }
 .app-pick-link:focus-visible::after { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
@@ -265,7 +274,16 @@ html:has(.app-shell) {
 .app-pick-copy h3 { font: 400 1.75rem/.98 var(--font-editorial); }
 .app-pick-copy p { display: flex; align-items: center; gap: .2rem; margin-top: .35rem; color: var(--muted); font-size: .74rem; }
 .app-pick-copy svg { width: .95rem; height: .95rem; }
-.app-pick-arrow { display: grid; width: 2rem; height: 2rem; flex: none; place-items: center; border-radius: 50%; background: var(--focus-surface); }
+.app-pick-arrow {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--focus-surface);
+  transition: background-color 220ms var(--ease), color 220ms var(--ease), transform 260ms cubic-bezier(.22, 1, .36, 1);
+}
 
 .app-entry { display: grid; min-height: 80svh; place-content: center; justify-items: center; gap: 1.35rem; padding: 1.25rem; text-align: center; }
 .app-entry h1 { max-width: 13ch; }
@@ -562,6 +580,7 @@ body:has(.app-dialog[open]) { overflow: hidden; }
   border-radius: .9rem;
   background: var(--app-surface);
   text-align: start;
+  transition: background-color 220ms var(--ease), transform 240ms cubic-bezier(.22, 1, .36, 1), box-shadow 240ms cubic-bezier(.22, 1, .36, 1);
 }
 .plan-shortcuts > :is(a, button):is(:active, :focus-visible) { background: var(--focus-surface); }
 .plan-shortcuts strong { display: block; font-size: .85rem; }
@@ -574,13 +593,20 @@ body:has(.app-dialog[open]) { overflow: hidden; }
   grid-auto-columns: min(86%, 20rem);
   gap: .8rem;
   overflow-x: auto;
-  padding: .2rem .1rem .65rem;
+  padding: .2rem 0 .65rem .1rem;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
 }
 .app-feed:focus-visible { background: var(--focus-surface); }
 .app-feed::-webkit-scrollbar { display: none; }
 .app-feed > li { scroll-snap-align: start; min-width: 0; }
+.app-feed > li:last-child { scroll-snap-align: end; }
+@media (min-width: 48rem) {
+  .app-feed:has(> li:nth-child(2)):not(:has(> li:nth-child(4))) {
+    grid-auto-columns: minmax(0, 1fr);
+    padding-inline-end: 0;
+  }
+}
 .app-feed-skeleton {
   min-height: 14rem;
   border-radius: var(--app-card-radius);
@@ -872,11 +898,33 @@ body:has(.app-dialog[open]) { overflow: hidden; }
 .saved-unavailable-actions .text-link { margin-top: 0; }
 
 @media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
-  .app-profile:hover, .app-search-submit:hover { background: var(--accent); color: var(--ink); }
-  .app-categories a:hover, .app-pick-link:hover,
-  .plan-shortcuts > :is(a, button):hover, .place-favorite:hover, .saved-views a:not([aria-current]):hover { background: var(--focus-surface); }
-  .app-pick-link:hover img { scale: 1.045; }
-  .saved-grid .app-pick-link:hover img { scale: 1; }
+  .app-profile, .app-search-submit, .app-categories a, .place-favorite, .saved-views a {
+    transition: background-color 220ms var(--ease), color 220ms var(--ease), transform 240ms cubic-bezier(.22, 1, .36, 1), box-shadow 240ms cubic-bezier(.22, 1, .36, 1);
+  }
+  .app-profile:hover, .app-search-submit:hover { background: var(--accent); color: var(--ink); transform: translateY(-1px); }
+  .app-categories a:hover, .plan-shortcuts > :is(a, button):hover, .saved-views a:not([aria-current]):hover {
+    background: var(--focus-surface);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px -10px rgb(14 29 25 / 14%);
+  }
+  .place-favorite:hover { background: var(--focus-surface); transform: scale(1.06); }
+  .app-pick:has(.app-pick-link:hover) {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 32px -12px rgb(14 29 25 / 16%);
+  }
+  .app-pick-link:hover { background: var(--focus-surface); }
+  .app-pick-link:hover .app-pick-arrow {
+    background: var(--accent);
+    color: var(--ink);
+    transform: translate(2px, -2px);
+  }
+  .app-pick-link:hover img { scale: 1.055; }
+  .saved-grid .app-pick-link:hover img { scale: 1.02; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-pick, .app-pick-arrow, .plan-shortcuts > :is(a, button), .app-pick-image img { transition: none; }
+  .app-pick:has(.app-pick-link:hover), .app-categories a:hover, .plan-shortcuts > :is(a, button):hover,
+  .place-favorite:hover, .app-pick-link:hover .app-pick-arrow { transform: none; }
 }
 
 .setup-state-field { display: grid; gap: .4rem; min-width: 0; font-size: .8rem; font-weight: 700; }

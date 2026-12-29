@@ -107,7 +107,7 @@ export function OutingFilters({ initialArea, category, onLocate, onApply, onClos
           </div>
           {error ? <p className="mt-2 rounded-lg bg-red-50 p-2 text-sm text-red-800" role="alert">
             {error} You can also choose a state and town below.
-            {window.self !== window.top ? <> <a className="font-bold underline" href={window.location.href} rel="noopener noreferrer" target="_blank">Open Wakaday in a new tab</a>.</> : null}
+            {window.self !== window.top ? <> <a className="font-bold" href={window.location.href} rel="noopener noreferrer" target="_blank">Open Wakaday in a new tab</a>.</> : null}
           </p> : null}
           <div className="app-setup-fields">
             <StatePicker includeAll onSelect={(state) => setArea({ state, area: "", near: false })} value={area.state} />
