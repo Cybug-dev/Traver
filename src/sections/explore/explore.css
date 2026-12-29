@@ -85,10 +85,30 @@
 }
 
 .explore-search-deck {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
   border-radius: var(--app-card-radius);
   padding: clamp(.7rem, 2.5vw, 1.25rem);
   background: var(--forest);
   color: var(--canvas);
+}
+.explore-search-deck::before,
+.explore-search-deck::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+}
+.explore-search-deck::before {
+  background: url("/images/editorial/lagos-coast.webp") 50% 62% / cover no-repeat;
+  opacity: .2;
+}
+.explore-search-deck::after {
+  background:
+    radial-gradient(ellipse at 78% 18%, transparent 25%, rgb(14 29 25 / 18%) 100%),
+    linear-gradient(180deg, rgb(14 29 25 / 12%), rgb(14 29 25 / 20%));
 }
 .explore-search-deck .app-intro { margin-bottom: .55rem; }
 .explore-search-deck .app-intro .editorial-title { font-size: clamp(2.7rem, 6.5vw, 5rem); }
