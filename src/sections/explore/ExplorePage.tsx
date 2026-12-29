@@ -2,7 +2,7 @@ import DecemberDiscovery from "./DecemberDiscovery";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { exploreCollections, findMockPlaces, guideOccasionNote } from "../../data/mockPlaces";
 import AppIcon from "../app/AppIcon";
-import type { Coordinates } from "../app/preferences";
+import { formatArea, nearbyFilters, type Coordinates, type Preferences } from "../app/preferences";
 import type { PlanStop } from "../app/plan";
 import type { SavedPlaces } from "../app/savedPlaces";
 import { BrowseCategories, PlaceAttribution, PlaceCard } from "./DiscoveryCards";
@@ -25,12 +25,13 @@ const outingTitles: Record<DiscoveryOccasion, string> = {
 type ExploreSearchProps = {
   coordinates: Coordinates | null;
   onLocate: (refresh: boolean) => Promise<void>;
+  preferences: Preferences;
   search: string;
   navigate: (href: string) => void;
   saved: SavedPlaces;
 };
 
-export default function ExplorePage({ placeId, search, navigate, onPlanVisit, saved, coordinates, onLocate }: ExploreSearchProps & {
+export default function ExplorePage({ placeId, search, navigate, onPlanVisit, preferences, saved, coordinates, onLocate }: ExploreSearchProps & {
   placeId: string;
   onPlanVisit: (stop: PlanStop) => void;
 }) {
@@ -40,7 +41,7 @@ export default function ExplorePage({ placeId, search, navigate, onPlanVisit, sa
 
   return (
     <div className="explore-page">
-      {placeId ? <PlaceDetails onPlanVisit={onPlanVisit} placeId={placeId} saved={saved} search={search} /> : <PlaceSearch coordinates={coordinates} navigate={navigate} onLocate={onLocate} saved={saved} search={search} />}
+      {placeId ? <PlaceDetails onPlanVisit={onPlanVisit} placeId={placeId} saved={saved} search={search} /> : <PlaceSearch coordinates={coordinates} navigate={navigate} onLocate={onLocate} preferences={preferences} saved={saved} search={search} />}
     </div>
   );
 }
@@ -57,7 +58,7 @@ function SearchEmpty({ children }: { children: ReactNode }) {
   );
 }
 
-function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: ExploreSearchProps) {
+function PlaceSearch({ coordinates, navigate, onLocate, preferences, saved, search }: ExploreSearchProps) {
   const filters = readExploreFilters(search);
   const { q, state, area, category, occasion, customOccasion, near } = filters;
   const [customInput, setCustomInput] = useState({ source: customOccasion, value: customOccasion });
@@ -78,8 +79,13 @@ function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: Explore
     request.set("lat", coordinates.latitude.toFixed(3));
     request.set("lng", coordinates.longitude.toFixed(3));
   }
+  const prefNearby = !filtered ? nearbyFilters(preferences, coordinates) : null;
+  const prefArea = formatArea(preferences) || (coordinates ? "Near you" : "");
+  const requestUrl = filtered
+    ? (!unmatchedCustom && !needsLocation ? placesUrl(request) : null)
+    : (prefNearby ? placesUrl(prefNearby) : null);
 
-  const result = usePlaceRequest<PlaceResults>(filtered && !unmatchedCustom && !needsLocation ? placesUrl(request) : null);
+  const result = usePlaceRequest<PlaceResults>(requestUrl);
   const matches = result.data?.places ?? [];
   const guideMatches = findMockPlaces({ ...filters, occasion: effectiveOccasion });
   // Broaden the occasion only. Explicit filters still apply to every result.
@@ -99,10 +105,21 @@ function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: Explore
   const shown = displayedPlaces.length;
   const showBroader = tryBroader && shown > 0;
   const count = `${shown} ${shown === 1 ? "place" : "places"}`;
+  const categoryFilters = hasArea ? filters : {
+    ...filters,
+    state: preferences.state,
+    area: preferences.city,
+    near: preferences.location === "device" && coordinates !== null,
+  };
 
   const occasionTitle = isCustom ? `Ideas for “${customOccasion}”` : effectiveOccasion ? outingTitles[effectiveOccasion] : "";
-  const title = q ? `Results for “${q}”` : occasionTitle || activeCategory || (filtered ? "Places to go" : "Browse Lagos guides");
-  const activeFilters = [q && occasionTitle, activeCategory !== title && activeCategory, hasArea && exploreAreaLabel(filters)].filter(Boolean).join(" · ");
+  const title = q ? `Results for “${q}”`
+    : occasionTitle || activeCategory || (filtered ? "Places to go" : prefNearby ? "Places near you" : "Browse Lagos guides");
+  const activeFilters = [
+    q && occasionTitle,
+    activeCategory !== title && activeCategory,
+    hasArea ? exploreAreaLabel(filters) : (prefNearby && prefArea ? prefArea : ""),
+  ].filter(Boolean).join(" · ");
   const fallbackBanner = unavailable
     ? formatExploreFallbackStatus({
       errorKind: failure.errorKind ?? "other",
@@ -122,7 +139,7 @@ function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: Explore
     status = `${reason} Showing ${count} as broader suggestions${samples.length ? " from our Lagos guides" : ""}.`;
   } else if (shown && !unavailable) {
     status = samples.length ? `${count} from our Lagos guides` : `${count} found`;
-  } else if (filtered && !unavailable) {
+  } else if ((filtered || prefNearby) && !unavailable) {
     status = result.data?.areaUnmatched || broader.data?.areaUnmatched
       ? "We couldn’t find that area. Try a nearby town."
       : unmatchedCustom ? "We couldn’t match that occasion or find other places with these filters."
@@ -179,7 +196,7 @@ function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: Explore
         </div>
       </div>
 
-      <BrowseCategories filters={filters} />
+      <BrowseCategories filters={categoryFilters} />
       {!filtered && !occasion ? <DecemberDiscovery saved={saved} showCards /> : null}
 
       {filtersOpen ? <OutingFilters category={category} initialArea={filters} onApply={(nextArea, nextCategory) => {

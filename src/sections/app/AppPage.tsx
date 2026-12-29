@@ -329,7 +329,7 @@ export default function AppPage({ path }: { path: string }) {
       <main className="app-content" id="app-content" ref={content} tabIndex={-1}>
         <div className="app-screen" key={route.path}>
           {isExplore ? (
-            <ExplorePage coordinates={coordinates} navigate={navigate} onLocate={locateForDiscovery} onPlanVisit={planVisit} placeId={placeId} saved={saved} search={route.search} />
+            <ExplorePage coordinates={coordinates} navigate={navigate} onLocate={locateForDiscovery} onPlanVisit={planVisit} placeId={placeId} preferences={preferences} saved={saved} search={route.search} />
           ) : isPlan ? <PlanPage draft={plan} selectedStopKey={selectedPlanStop} setDraft={setPlan} skipIntroTour={tourStep !== null || Boolean(handoff || selectedPlanStop) || route.hash === "#plan-date"} />
             : isSaved ? <SavedPage onSearchChange={replaceSavedSearch} saved={saved} search={route.search} />
             : <Dashboard coordinates={coordinates} navigate={navigate} onEditPreferences={() => setEditingPreferences(true)} onLocate={locateForDiscovery} preferences={preferences} saved={saved} />}
