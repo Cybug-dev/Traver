@@ -1,9 +1,41 @@
 import { useState } from "react";
 import type { MockPlace } from "../../data/mockPlaces";
 import type { Collection, SavedPlaces } from "../app/savedPlaces";
-import AppIcon from "../app/AppIcon";
+import AppIcon, { type AppIconName } from "../app/AppIcon";
 import { categories, exploreUrl, type ExploreFilters } from "./discovery";
 import { placesUrl, type PlaceCredit, type PlacePhoto, type PlaceSource, type PlaceSummary } from "./places";
+
+function categoryIconFor(place: Pick<PlaceSummary, "category"> & { categoryId?: string }): AppIconName {
+  const id = "categoryId" in place ? place.categoryId : undefined;
+  if (id === "restaurant" || id === "cafe" || id === "park" || id === "art_gallery" || id === "event_venue" || id === "hotel") {
+    return id;
+  }
+  const label = place.category?.toLowerCase() ?? "";
+  if (/(caf[eé]|coffee|bakery|tea|bistro)/.test(label)) return "cafe";
+  if (/(hotel|resort|lodg|inn|stay|motel|guest\s*house)/.test(label)) return "hotel";
+  if (/(park|garden|beach|nature|picnic|reserve|zoo)/.test(label)) return "park";
+  if (/(gallery|museum|art|culture|theatre|theater)/.test(label)) return "art_gallery";
+  if (/(event|venue|hall|club|lounge|arena|cinema)/.test(label)) return "event_venue";
+  if (/(restaurant|dining|kitchen|grill|food|eatery|bar)/.test(label)) return "restaurant";
+  return "pin";
+}
+
+function PlaceFallbackArt({ icon, label, role }: { icon: AppIconName; label: string; role?: "img" }) {
+  return (
+    <div
+      aria-label={role ? label : undefined}
+      aria-hidden={role ? undefined : true}
+      className="place-picture-fallback"
+      role={role}
+    >
+      <span aria-hidden="true" className="place-fallback-rings" />
+      <span aria-hidden="true" className="place-fallback-badge">
+        <AppIcon name={icon} />
+      </span>
+      <span className="place-fallback-label">{label}</span>
+    </div>
+  );
+}
 
 export function PlaceAttribution({ source = "geoapify" }: { source?: PlaceSource }) {
   if (source === "google") return <img alt="Google Maps" className="explore-attribution" src="/google-maps-attribution.svg" />;
@@ -27,11 +59,32 @@ export function PhotoCredits({ photo, sources = [] }: { photo?: PlacePhoto; sour
     : <span key={`${name}-${index}`}>{name}</span>)}</div>;
 }
 
-export function PlacePicture({ photo, name, compact = false }: { photo: PlacePhoto; name: string; compact?: boolean }) {
-  const [failed, setFailed] = useState(false);
-  return failed ? (
-    <div aria-label="Photo unavailable" className="place-picture-placeholder" role="img"><AppIcon name="pin" /></div>
-  ) : <img alt={name} decoding="async" loading="lazy" onError={() => setFailed(true)} src={placesUrl(compact ? { photo: photo.ref, size: "card" } : { photo: photo.ref })} />;
+export function PlacePicture({
+  photo,
+  name,
+  compact = false,
+  fallbackIcon = "pin",
+}: {
+  photo: PlacePhoto;
+  name: string;
+  compact?: boolean;
+  fallbackIcon?: AppIconName;
+}) {
+  const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
+  if (status === "error") {
+    return <PlaceFallbackArt icon={fallbackIcon} label="Photo unavailable" role="img" />;
+  }
+  return (
+    <img
+      alt={name}
+      data-loaded={status === "loaded"}
+      decoding="async"
+      loading="lazy"
+      onError={() => setStatus("error")}
+      onLoad={() => setStatus("loaded")}
+      src={placesUrl(compact ? { photo: photo.ref, size: "card" } : { photo: photo.ref })}
+    />
+  );
 }
 
 export function BrowseCategories({ filters }: { filters: Partial<ExploreFilters> }) {
@@ -60,9 +113,12 @@ function CollectionButton({ place, saved, collection, focusUndo = false }: {
 }) {
   const selected = saved.membership[collection].has(place.id);
   const wishlist = collection === "wishlist";
+  const label = wishlist
+    ? (selected ? `Remove ${place.name} from wishlist` : `Add ${place.name} to wishlist`)
+    : (selected ? `Remove ${place.name} from favorites` : `Favorite ${place.name}`);
   return (
     <button
-      aria-label={wishlist ? `Wishlist for ${place.name}` : `Favorite ${place.name}`}
+      aria-label={label}
       aria-pressed={selected}
       className="place-favorite"
       onClick={() => saved.toggle(collection, place.id, focusUndo)}
@@ -89,6 +145,7 @@ export function PlaceCard({ place, saved, search = "", savedView, occasionNote =
   const image = sample?.gallery[0];
   const photo = "photos" in place ? place.photos?.[0] : undefined;
   const credits = "attributions" in place ? place.attributions : undefined;
+  const fallbackIcon = categoryIconFor(place);
   const placePath = `/app/explore/${encodeURIComponent(place.id)}`;
   const savedParams = savedView ? new URLSearchParams(search) : null;
   if (savedView && savedParams) {
@@ -100,17 +157,17 @@ export function PlaceCard({ place, saved, search = "", savedView, occasionNote =
 
   return (
     <li className="app-pick">
-      <a aria-describedby={noteId} aria-label={place.name} className="app-pick-link" href={placeHref}>
+      <a aria-describedby={noteId} aria-label={`View details for ${place.name}`} className="app-pick-link" href={placeHref}>
         <div className="app-pick-image">
-          {image ? <img alt={image.imageAlt} decoding="async" loading="lazy" src={image.image} style={{ objectPosition: image.position }} />
-            : photo ? <PlacePicture compact={Boolean(savedView)} key={photo.ref} name={place.name} photo={photo} />
-            : <div aria-hidden="true" className="place-picture-placeholder"><AppIcon name="pin" /></div>}
+          {image ? <img alt={image.imageAlt} data-loaded="true" decoding="async" loading="lazy" src={image.image} style={{ objectPosition: image.position }} />
+            : photo ? <PlacePicture compact={Boolean(savedView)} fallbackIcon={fallbackIcon} key={photo.ref} name={place.name} photo={photo} />
+            : <PlaceFallbackArt icon={fallbackIcon} label={place.category || "Photo unavailable"} />}
           {place.category && !savedView ? <span className="app-pick-kind">{place.category}</span> : null}
         </div>
         <div className="app-pick-copy">
-          <div>
+          <div className="min-w-0">
             <h3>{place.name}</h3>
-            {place.address ? <p><AppIcon name="pin" /><span>{place.address}</span></p> : null}
+            {place.address ? <p className="app-pick-address"><AppIcon name="pin" /><span>{place.address}</span></p> : null}
             {occasionNote ? <p className="explore-occasion-note" id={noteId}>{occasionNote}</p> : null}
           </div>
           {!savedView ? <span aria-hidden="true" className="app-pick-arrow"><AppIcon name="arrow" /></span> : null}

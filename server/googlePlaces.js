@@ -234,9 +234,13 @@ export async function handleGooglePlaces(params, key) {
       && (!types.length || place.types?.some((type) => types.includes(type))));
     return json({ places: places.map((place) => summary(place)), source: "google" });
   } catch (error) {
-    if (error instanceof GooglePlacesError && error.status === 404) return json({ error: "This place is unavailable." }, 404);
-    if (error instanceof GooglePlacesError && error.status === 429) return json({ error: "Place requests are temporarily limited. Try again later." }, 429);
-    if (error instanceof Error && error.name === "TimeoutError") return json({ error: "Place search took too long to respond. Try again." }, 504);
-    return json({ error: "Live place data isn’t available right now. Try again shortly." }, 502);
+    if (error instanceof GooglePlacesError && error.status === 404) return json({ code: "not_found", error: "This place is unavailable." }, 404);
+    if (error instanceof GooglePlacesError && error.status === 429) {
+      return json({ code: "rate_limited", error: "Too many requests — try again in a moment." }, 429);
+    }
+    if (error instanceof Error && error.name === "TimeoutError") {
+      return json({ code: "timeout", error: "Search took too long to respond — try again in a moment." }, 504);
+    }
+    return json({ code: "server_error", error: "Server is temporarily unavailable — please try again shortly." }, 502);
   }
 }

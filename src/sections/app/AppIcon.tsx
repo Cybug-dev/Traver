@@ -23,6 +23,8 @@ const paths = {
   art_gallery: "M3 5h18v14H3Zm0 10 5-4 5 4 3-2 5 4M16 8h.01",
   event_venue: "M4 5h16v14H4v-4a3 3 0 0 0 0-6V5Zm12 3v1m0 3v1m0 3v1",
   hotel: "M3 20V5m0 11h18v4M3 9h6v7m0-5h9a3 3 0 0 1 3 3v2",
+  wifiOff: "M2 2l20 20M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.7M16.9 11.3a10 10 0 0 1 2.1 1.6M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5c4-.4 8.1.9 11.3 3.8",
+  refresh: "M3 12a9 9 0 0 1 15.3-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.3 6.4L3 16M3 21v-5h5",
 } as const;
 
 export type AppIconName = keyof typeof paths;

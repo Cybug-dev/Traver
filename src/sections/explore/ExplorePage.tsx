@@ -9,6 +9,7 @@ import { BrowseCategories, PlaceAttribution, PlaceCard } from "./DiscoveryCards"
 import { categories, exploreAreaLabel, exploreResultsId, exploreUrl, matchCustomOccasion, readExploreFilters, type DiscoveryOccasion } from "./discovery";
 import { CustomOccasionInput, OccasionChoices, OutingFilters } from "./OutingFinder";
 import PlaceDetails from "./PlaceDetails";
+import { formatExploreFallbackStatus, selectExploreResults } from "./placeErrors";
 import { placesUrl, usePlaceRequest, type PlaceResults } from "./places";
 import "./explore.css";
 
@@ -91,29 +92,37 @@ function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: Explore
   const loading = result.loading || broader.loading;
   const failure = broader.error ? broader : result;
   const unavailable = Boolean(failure.error);
-  const places = tryBroader ? broader.data?.places ?? [] : matches;
-  const samples = !filtered || needsLocation || loading || places.length ? []
+  const livePlaces = tryBroader ? broader.data?.places ?? [] : matches;
+  const fallbackSamples = !filtered || needsLocation || loading || livePlaces.length ? []
     : tryBroader ? findMockPlaces({ ...filters, occasion: "" }) : guideMatches;
-  const shown = places.length || samples.length;
+  const { live: places, fallback: samples, items: displayedPlaces } = selectExploreResults(livePlaces, fallbackSamples);
+  const shown = displayedPlaces.length;
   const showBroader = tryBroader && shown > 0;
   const count = `${shown} ${shown === 1 ? "place" : "places"}`;
 
   const occasionTitle = isCustom ? `Ideas for “${customOccasion}”` : effectiveOccasion ? outingTitles[effectiveOccasion] : "";
   const title = q ? `Results for “${q}”` : occasionTitle || activeCategory || (filtered ? "Places to go" : "Browse Lagos guides");
   const activeFilters = [q && occasionTitle, activeCategory !== title && activeCategory, hasArea && exploreAreaLabel(filters)].filter(Boolean).join(" · ");
+  const fallbackBanner = unavailable
+    ? formatExploreFallbackStatus({
+      errorKind: failure.errorKind ?? "other",
+      errorTitle: failure.errorTitle,
+      errorMessage: failure.error,
+      categoryId: category,
+      fallbackCount: samples.length,
+      isBroader: showBroader,
+    })
+    : null;
+
   let status = "";
   if (loading) status = "Finding places…";
   else if (needsLocation) status = "Choose an area or enable your location to see nearby places.";
-  else if (unavailable) {
-    status = shown
-      ? `Live suggestions are unavailable. Showing ${count} from our Lagos guides${showBroader ? " as broader suggestions" : ""}.`
-      : "Live suggestions are unavailable right now.";
-  } else if (showBroader) {
+  else if (showBroader && !unavailable) {
     const reason = unmatchedCustom ? "We couldn’t match that occasion." : "We couldn’t find an exact match for this outing.";
     status = `${reason} Showing ${count} as broader suggestions${samples.length ? " from our Lagos guides" : ""}.`;
-  } else if (shown) {
+  } else if (shown && !unavailable) {
     status = samples.length ? `${count} from our Lagos guides` : `${count} found`;
-  } else if (filtered) {
+  } else if (filtered && !unavailable) {
     status = result.data?.areaUnmatched || broader.data?.areaUnmatched
       ? "We couldn’t find that area. Try a nearby town."
       : unmatchedCustom ? "We couldn’t match that occasion or find other places with these filters."
@@ -183,40 +192,65 @@ function PlaceSearch({ coordinates, navigate, onLocate, saved, search }: Explore
 
       <section aria-labelledby={exploreResultsId} className="app-block explore-results-section" id="explore-results">
         <div className="explore-results-heading">
-          <div className="min-w-0">
+          <div className="explore-results-title-group">
             <h2 className="app-section-title" id={exploreResultsId} tabIndex={-1}>{title}</h2>
-            {activeFilters ? <p>{activeFilters}</p> : null}
+            {(activeFilters || (shown > 0 && !loading)) ? (
+              <div className="explore-results-meta">
+                {activeFilters ? <span>{activeFilters}</span> : null}
+                {shown > 0 && !loading ? <span>{count}{samples.length ? " · Lagos guides" : ""}</span> : null}
+                {places.length ? <PlaceAttribution source={places[0]?.source ?? "google"} /> : null}
+              </div>
+            ) : null}
           </div>
-          {(filtered || occasion) && (shown > 0 || loading || !filtered) ? <a className="text-link" href="/app/explore">Clear filters</a> : null}
+          {(filtered || occasion) && (shown > 0 || loading || !filtered || unavailable) ? (
+            <a className="explore-clear-link" href="/app/explore">Clear filters</a>
+          ) : null}
         </div>
 
-        <p aria-atomic="true" className="explore-result-status" role="status">
-          {loading ? <span aria-hidden="true" className="app-spinner" /> : null}
-          {status}
-        </p>
+        {fallbackBanner ? (
+          <div className="explore-status-banner" data-kind={failure.errorKind ?? "other"} role="status">
+            <span aria-hidden="true" className="explore-status-icon">
+              <AppIcon name={failure.errorKind === "offline" ? "wifiOff" : "compass"} />
+            </span>
+            <div className="explore-status-copy">
+              <p className="explore-status-title">{fallbackBanner.title}</p>
+              <p className="explore-status-desc">{fallbackBanner.description}</p>
+            </div>
+            {failure.errorKind !== "not_configured" ? (
+              <button className="explore-status-retry" disabled={loading} onClick={failure.retry} type="button">
+                <AppIcon name="refresh" />
+                <span>{loading ? "Retrying…" : "Retry"}</span>
+              </button>
+            ) : null}
+          </div>
+        ) : status ? (
+          <p aria-atomic="true" className="explore-result-status" role="status">
+            {loading ? <span aria-hidden="true" className="app-spinner" /> : null}
+            {status}
+          </p>
+        ) : null}
+
         {shown > 0 ? (
           <>
             {!showBroader && customMatch ? <p className="explore-custom-note">Ideas based on {customMatch.description}. Check with the venue about your plans.</p> : null}
-            {places.length ? <PlaceAttribution source={places[0]?.source ?? "google"} /> : null}
-            <ul aria-label={showBroader ? "Broader suggestions" : samples.length ? "Lagos guide places" : "Matching places"} className="app-feed explore-carousel explore-reveal" key={search} tabIndex={0}>
-              {(places.length ? places : samples).map((place) => (
+            <ul aria-label={showBroader ? "Broader suggestions" : samples.length ? "Lagos guide suggestions" : "Matching places"} className="explore-results-grid explore-reveal" key={search} tabIndex={0}>
+              {displayedPlaces.map((place) => (
                 <PlaceCard key={place.id} occasionNote={samples.length && !showBroader && !isCustom ? guideOccasionNote(place.id, effectiveOccasion) : ""} place={place} saved={saved} search={search} />
               ))}
             </ul>
-            {unavailable && failure.code !== "not_configured" ? <button className="text-link" onClick={failure.retry} type="button">Try again</button> : null}
           </>
         ) : filtered ? (
           !loading && <div className="explore-panel">
             <SearchEmpty>
               <div className="explore-recovery-actions">
-                {unavailable && failure.code !== "not_configured" ? (
+                {unavailable && failure.errorKind !== "not_configured" ? (
                   <button className="pill-button dark-button" onClick={failure.retry} type="button">Try again</button>
                 ) : unavailable ? (
                   <a className="pill-button dark-button" href="/app/explore">Browse Lagos guides</a>
                 ) : (
                   <button aria-haspopup="dialog" className="pill-button dark-button" onClick={openFilters} type="button">Change area</button>
                 )}
-                {unavailable && failure.code === "not_configured" ? null : <a className="text-link" href="/app/explore">{unavailable ? "Browse Lagos guides" : "Clear filters"}</a>}
+                {unavailable && failure.errorKind === "not_configured" ? null : <a className="text-link" href="/app/explore">{unavailable ? "Browse Lagos guides" : "Clear filters"}</a>}
               </div>
             </SearchEmpty>
           </div>
