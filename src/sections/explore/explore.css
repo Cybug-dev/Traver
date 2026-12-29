@@ -94,6 +94,46 @@
 .explore-search-deck .app-intro .editorial-title { font-size: clamp(2.7rem, 6.5vw, 5rem); }
 .explore-search-deck .editorial-title em { color: var(--accent); }
 .explore-search-deck :is(.app-search, .explore-filter-button) { color: var(--ink); }
+@media (max-width: 47.999rem) {
+  .explore-search-deck { padding: 1.05rem .95rem 1.1rem; }
+  .explore-search-deck .app-intro { margin-bottom: .75rem; }
+  .explore-search-deck .app-intro .editorial-title { font-size: clamp(2.35rem, 9.2vw, 3rem); line-height: 1.02; }
+  .explore-search-deck .outing-occasions legend { margin-bottom: .5rem; color: rgb(251 248 241 / 78%); font-size: .76rem; }
+  .explore-search-deck .outing-occasion-track {
+    gap: .45rem;
+    margin-inline: -.95rem;
+    padding-inline: .95rem .55rem;
+    scroll-padding-inline: .95rem;
+  }
+  .explore-search-deck .outing-occasions label span {
+    min-height: 2.55rem;
+    padding: .3rem .75rem;
+    font-size: .76rem;
+  }
+  .explore-search-deck .outing-explore-controls {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: stretch;
+    gap: .5rem;
+    margin-top: .75rem;
+  }
+  .explore-search-deck .explore-filter-button {
+    min-height: 2.75rem;
+    border-radius: .85rem;
+    padding-inline: .9rem;
+  }
+  .explore-search-deck .outing-search-disclosure { min-width: 0; }
+  .explore-search-deck .outing-search-disclosure[open] { grid-column: 1 / -1; }
+  .explore-search-deck .outing-search-disclosure summary {
+    width: 100%;
+    border-radius: .85rem;
+    padding-inline: .85rem;
+    background: rgb(251 248 241 / 12%);
+    color: var(--canvas);
+  }
+  .explore-search-deck .outing-search-disclosure summary:focus-visible { background: var(--focus-surface); color: var(--ink); }
+  .explore-search-deck .outing-name-search { margin-top: .5rem; }
+}
 
 .outing-finder {
   display: grid;
