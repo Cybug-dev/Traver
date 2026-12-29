@@ -20,19 +20,70 @@ function categoryIconFor(place: Pick<PlaceSummary, "category"> & { categoryId?: 
   return "pin";
 }
 
-function PlaceFallbackArt({ icon, label, role }: { icon: AppIconName; label: string; role?: "img" }) {
+function FallbackMotif({ icon }: { icon: AppIconName }) {
+  switch (icon) {
+    case "restaurant":
+      return (
+        <svg aria-hidden="true" className="place-fallback-motif" fill="none" viewBox="0 0 240 120">
+          <path d="M126 30h94M148 30v88M202 30v88M148 72h54" stroke="currentColor" strokeWidth="1" />
+        </svg>
+      );
+    case "cafe":
+      return (
+        <svg aria-hidden="true" className="place-fallback-motif" fill="none" viewBox="0 0 240 120">
+          <path d="M156 26c10 14-10 26 0 40M176 22c10 14-10 26 0 40M124 88h92a34 34 0 0 1-68 0" stroke="currentColor" strokeWidth="1" />
+        </svg>
+      );
+    case "park":
+      return (
+        <svg aria-hidden="true" className="place-fallback-motif" fill="none" viewBox="0 0 240 120">
+          <path d="M108 104c28-36 56-36 84 0s42 18 56 4M136 112c22-22 44-22 66 0" stroke="currentColor" strokeWidth="1" />
+        </svg>
+      );
+    case "art_gallery":
+      return (
+        <svg aria-hidden="true" className="place-fallback-motif" fill="none" viewBox="0 0 240 120">
+          <rect height="68" rx="2" stroke="currentColor" strokeWidth="1" width="54" x="140" y="18" />
+          <rect height="52" rx="2" stroke="currentColor" strokeWidth="1" width="42" x="174" y="34" />
+        </svg>
+      );
+    case "event_venue":
+      return (
+        <svg aria-hidden="true" className="place-fallback-motif" fill="none" viewBox="0 0 240 120">
+          <path d="M138 118V48a24 24 0 0 1 48 0v70M186 118V56a20 20 0 0 1 40 0v62" stroke="currentColor" strokeWidth="1" />
+        </svg>
+      );
+    case "hotel":
+      return (
+        <svg aria-hidden="true" className="place-fallback-motif" fill="none" viewBox="0 0 240 120">
+          <path d="M148 118V34a28 28 0 0 1 56 0v84M148 64h56M148 90h56" stroke="currentColor" strokeWidth="1" />
+        </svg>
+      );
+    default:
+      return (
+        <svg aria-hidden="true" className="place-fallback-motif" fill="none" viewBox="0 0 240 120">
+          <path d="M180 12v96M132 60h96M180 30a30 30 0 1 1 0 60 30 30 0 0 1 0-60Z" stroke="currentColor" strokeWidth="1" />
+        </svg>
+      );
+  }
+}
+
+function PlaceFallbackArt({ icon, label, role }: { icon: AppIconName; label?: string; role?: "img" }) {
   return (
     <div
       aria-label={role ? label : undefined}
       aria-hidden={role ? undefined : true}
       className="place-picture-fallback"
+      data-category={icon}
       role={role}
     >
-      <span aria-hidden="true" className="place-fallback-rings" />
-      <span aria-hidden="true" className="place-fallback-badge">
-        <AppIcon name={icon} />
-      </span>
-      <span className="place-fallback-label">{label}</span>
+      <FallbackMotif icon={icon} />
+      <div className="place-fallback-mark">
+        <span aria-hidden="true" className="place-fallback-badge">
+          <AppIcon name={icon} />
+        </span>
+        {role && label ? <span className="place-fallback-label">{label}</span> : null}
+      </div>
     </div>
   );
 }
@@ -64,15 +115,17 @@ export function PlacePicture({
   name,
   compact = false,
   fallbackIcon = "pin",
+  showFallbackLabel = true,
 }: {
   photo: PlacePhoto;
   name: string;
   compact?: boolean;
   fallbackIcon?: AppIconName;
+  showFallbackLabel?: boolean;
 }) {
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
   if (status === "error") {
-    return <PlaceFallbackArt icon={fallbackIcon} label="Photo unavailable" role="img" />;
+    return <PlaceFallbackArt icon={fallbackIcon} {...(showFallbackLabel ? { label: "Photo unavailable", role: "img" as const } : {})} />;
   }
   return (
     <img
@@ -156,28 +209,37 @@ export function PlaceCard({ place, saved, search = "", savedView, occasionNote =
   const noteId = occasionNote ? `place-note-${place.id}` : undefined;
 
   return (
-    <li className="app-pick">
+    <li className="app-pick" data-saved-card={savedView ? "true" : undefined}>
       <a aria-describedby={noteId} aria-label={`View details for ${place.name}`} className="app-pick-link" href={placeHref}>
         <div className="app-pick-image">
           {image ? <img alt={image.imageAlt} data-loaded="true" decoding="async" loading="lazy" src={image.image} style={{ objectPosition: image.position }} />
-            : photo ? <PlacePicture compact={Boolean(savedView)} fallbackIcon={fallbackIcon} key={photo.ref} name={place.name} photo={photo} />
-            : <PlaceFallbackArt icon={fallbackIcon} label={place.category || "Photo unavailable"} />}
-          {place.category && !savedView ? <span className="app-pick-kind">{place.category}</span> : null}
+            : photo ? <PlacePicture compact={Boolean(savedView)} fallbackIcon={fallbackIcon} key={photo.ref} name={place.name} photo={photo} showFallbackLabel={false} />
+            : <PlaceFallbackArt icon={fallbackIcon} />}
         </div>
         <div className="app-pick-copy">
-          <div className="min-w-0">
-            <h3>{place.name}</h3>
-            {place.address ? <p className="app-pick-address"><AppIcon name="pin" /><span>{place.address}</span></p> : null}
-            {occasionNote ? <p className="explore-occasion-note" id={noteId}>{occasionNote}</p> : null}
-          </div>
-          {!savedView ? <span aria-hidden="true" className="app-pick-arrow"><AppIcon name="arrow" /></span> : null}
+          {place.category && !savedView ? <p className="app-pick-category">{place.category}</p> : null}
+          <h3>{place.name}</h3>
+          {place.address ? <p className="app-pick-address"><AppIcon name="pin" /><span>{place.address}</span></p> : null}
+          {occasionNote ? <p className="explore-occasion-note" id={noteId}>{occasionNote}</p> : null}
         </div>
       </a>
-      <div className="place-collections" data-tour="save-controls">
-        <CollectionButton collection="wishlist" focusUndo={savedView === "wishlist"} place={place} saved={saved} />
-        <CollectionButton collection="favorites" focusUndo={savedView === "favorites"} place={place} saved={saved} />
-      </div>
-      {savedView && "source" in place ? <PlaceAttribution source={place.source} /> : null}
+      {savedView ? (
+        <div className="place-collections" data-tour="save-controls">
+          <CollectionButton collection="wishlist" focusUndo={savedView === "wishlist"} place={place} saved={saved} />
+          <CollectionButton collection="favorites" focusUndo={savedView === "favorites"} place={place} saved={saved} />
+        </div>
+      ) : (
+        <div className="app-pick-bar">
+          <div className="place-collections" data-tour="save-controls">
+            <CollectionButton collection="wishlist" place={place} saved={saved} />
+            <CollectionButton collection="favorites" place={place} saved={saved} />
+          </div>
+          <span aria-hidden="true" className="app-pick-arrow">
+            <span>View place</span>
+            <AppIcon name="arrow" />
+          </span>
+        </div>
+      )}
       <PhotoCredits {...(photo ? { photo } : {})} {...(credits ? { sources: credits } : {})} />
     </li>
   );

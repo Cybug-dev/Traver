@@ -289,7 +289,14 @@
 .outing-location-row p { color: var(--muted); font-size: .78rem; }
 .outing-location-row .pill-button { gap: .4rem; }
 .explore-filter-form fieldset:disabled, .explore-filter-form .pill-button:disabled { opacity: .65; }
-.explore-page .app-pick-copy .explore-occasion-note { margin-top: .55rem; color: var(--ink); }
+.explore-page .app-pick-copy .explore-occasion-note {
+  margin-top: .38rem;
+  padding-top: .45rem;
+  border-top: 1px solid color-mix(in srgb, var(--forest) 7%, transparent);
+  color: color-mix(in srgb, var(--ink) 84%, var(--canvas));
+  font-size: .8rem;
+  line-height: 1.45;
+}
 .explore-page .app-block:has(.app-categories) { margin-top: .75rem; }
 .explore-page #browse-title { font-size: 1.45rem; }
 .explore-page .app-categories {
@@ -350,7 +357,7 @@
 }
 .explore-place-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: .85rem; }
 .explore-place-grid > li { min-width: 0; }
-.explore-place-grid .app-pick-image { aspect-ratio: 1.62; }
+.explore-place-grid .app-pick-image { aspect-ratio: 1.9; }
 .place-back, .place-visit-links a, .place-address {
   display: inline-flex;
   align-items: center;
@@ -434,10 +441,10 @@
 .explore-results-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(.85rem, 2vw, 1.15rem);
+  gap: clamp(.9rem, 2.2vw, 1.25rem);
   align-items: stretch;
 }
-.explore-results-grid .app-pick-image { aspect-ratio: 16 / 9; }
+.explore-results-grid .app-pick-image { aspect-ratio: 1.9; }
 @media (min-width: 42rem) {
   .explore-results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -447,14 +454,14 @@
 
 .explore-collection-heading { margin-bottom: .75rem; }
 .explore-collection-heading p { margin-top: .35rem; color: var(--muted); font-size: .86rem; }
-.explore-carousel { grid-auto-columns: min(82%, 21rem); }
-.explore-carousel .app-pick-image { aspect-ratio: 1.55; }
+.explore-carousel { grid-auto-columns: min(84%, 20.5rem); }
+.explore-carousel .app-pick-image { aspect-ratio: 1.9; }
 .explore-carousel .app-pick-copy > div { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 47.999rem) {
   .explore-collection-heading { margin-bottom: .85rem; }
   .explore-collection-heading p { line-height: 1.5; }
-  .explore-carousel { grid-auto-columns: min(84%, 21rem); }
-  .explore-carousel .app-pick-image { aspect-ratio: 1.65; }
+  .explore-carousel { grid-auto-columns: min(84%, 20.5rem); }
+  .explore-carousel .app-pick-image { aspect-ratio: 1.9; }
 }
 .explore-empty {
   display: grid;
