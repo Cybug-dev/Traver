@@ -247,54 +247,84 @@
 .plan-budget-heading:is(:active, :focus-visible) { background: var(--focus-surface); }
 .plan-budget-toggle {
   display: flex;
-  max-width: 46%;
+  max-width: 48%;
   flex: none;
   align-items: center;
-  gap: .3rem;
+  gap: .35rem;
   color: var(--accent-strong);
-  font-size: .72rem;
+  font-size: .78rem;
   font-weight: 800;
   text-align: end;
 }
+.plan-budget-toggle[data-empty="true"] { color: var(--muted); font-weight: 700; }
 .plan-budget-toggle svg { width: 1rem; height: 1rem; flex: none; rotate: 90deg; transition: rotate var(--fast) var(--ease); }
 .plan-budget[open] .plan-budget-toggle svg { rotate: -90deg; }
-.plan-budget-body { display: grid; gap: .9rem; margin-top: .75rem; }
-.plan-budget-categories { display: grid; gap: .6rem; }
+.plan-budget-body { display: grid; gap: 1.05rem; margin-top: .85rem; }
+.plan-budget-categories { display: grid; gap: .75rem; }
 .plan-budget-category {
   display: grid;
   min-width: 0;
   align-content: start;
-  gap: .55rem;
-  border-radius: .8rem;
-  padding: .7rem;
+  gap: .65rem;
+  border-radius: .95rem;
+  padding: .9rem .95rem;
   background: var(--canvas);
+  transition: background-color 200ms var(--ease), box-shadow 220ms cubic-bezier(.22, 1, .36, 1);
 }
-.plan-budget-category-heading { flex-wrap: wrap; align-items: baseline; }
-.plan-budget-category-heading h3 { font-size: .87rem; font-weight: 800; }
-.plan-budget-category-heading > span, .plan-budget-hint { color: var(--muted); font-size: .76rem; }
-.plan-budget-amounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
-.plan-budget-amounts label { font-size: .72rem; font-weight: 800; }
+.plan-budget-category:focus-within {
+  box-shadow: 0 10px 24px -14px rgb(14 29 25 / 18%);
+}
+.plan-budget-category-heading { flex-wrap: wrap; align-items: center; gap: .35rem .65rem; }
+.plan-budget-category-heading h3 { font-size: .92rem; font-weight: 800; color: var(--ink); }
+.plan-budget-hint { color: var(--muted); font-size: .8rem; line-height: 1.5; }
+.plan-budget-range-toggle {
+  border-radius: 999px;
+  padding: .28rem .65rem;
+  background: var(--paper);
+  color: var(--forest);
+  font-size: .73rem;
+  font-weight: 800;
+  transition: background-color 200ms var(--ease), color 200ms var(--ease), transform 200ms cubic-bezier(.22, 1, .36, 1);
+}
+.plan-budget-range-toggle:is(:active, :focus-visible) { background: var(--focus-surface); color: var(--accent-strong); }
+.plan-budget-amounts { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; align-items: center; }
+.plan-budget-amounts[data-range="true"] { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.plan-budget-dash { color: var(--muted); font-size: .85rem; font-weight: 700; text-align: center; }
 .plan-budget-amount {
   display: flex;
   min-width: 0;
+  min-height: 2.75rem;
   align-items: center;
-  gap: .3rem;
-  border-radius: .7rem;
-  padding-inline: .5rem .4rem;
+  gap: .35rem;
+  border-radius: .75rem;
+  padding-inline: .7rem .65rem;
   background: var(--paper);
   transition: background-color var(--fast) var(--ease);
 }
 .plan-budget-amount > span { color: var(--muted); font-size: .85rem; font-weight: 700; }
-.plan-budget-amount input, .plan-budget-amount input:focus-visible { padding-inline: 0; background: transparent; }
+.plan-budget-amount input, .plan-budget-amount input:focus-visible { padding-inline: 0; background: transparent; font-size: .92rem; }
 .plan-budget-amount:focus-within { background: var(--focus-surface); }
-.plan-budget-error { color: var(--accent-strong); font-size: .7rem; font-weight: 700; }
-.plan-budget-result { display: grid; gap: .45rem; border-radius: .85rem; padding: .85rem; background: var(--paper); }
+.plan-budget-amount[data-invalid="true"] { background: color-mix(in srgb, var(--accent) 16%, var(--paper)); }
+.plan-budget-error { color: var(--accent-strong); font-size: .74rem; font-weight: 700; }
+.plan-budget-result {
+  display: grid;
+  gap: .55rem;
+  border-radius: 1rem;
+  padding: 1rem 1.05rem;
+  background: var(--paper);
+}
 .plan-budget-result .section-kicker { color: var(--accent-strong); }
-.plan-budget-total { margin-block: .25rem; font: 400 clamp(1.65rem, 4vw, 2.65rem)/1 var(--font-editorial); }
-.plan-budget-share { margin-top: .5rem; font-size: .82rem; }
-.plan-budget-split { display: flex; width: fit-content; min-height: 2.75rem; align-items: center; gap: .45rem; font-size: .8rem; font-weight: 800; }
+.plan-budget-result[data-empty="true"] .section-kicker { color: var(--muted); }
+.plan-budget-total { margin-block: .2rem; font: 400 clamp(1.65rem, 4vw, 2.5rem)/1.05 var(--font-editorial); }
+.plan-budget-result[data-empty="true"] .plan-budget-total {
+  color: var(--muted);
+  font-size: clamp(1.35rem, 3.2vw, 1.85rem);
+}
+.plan-budget-share { margin-top: .35rem; font-size: .84rem; }
+.plan-budget-split { display: flex; width: fit-content; min-height: 2.75rem; align-items: center; gap: .5rem; font-size: .82rem; font-weight: 800; cursor: pointer; }
 .plan-budget-split input { width: 1rem; height: 1rem; flex: none; accent-color: var(--forest); }
 .plan-budget-split:has(:focus-visible) { border-radius: .4rem; background: var(--focus-surface); }
+.plan-budget-footnote { color: var(--muted); font-size: .72rem; }
 
 .plan-review { background: var(--forest); color: var(--canvas); }
 .plan-review-header { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
@@ -414,10 +444,14 @@
 }
 @media (min-width: 64rem) {
   .plan-budget-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-budget-category:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
 @media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
-  :is(.plan-help, .plan-remove, .plan-option:not(:disabled), .plan-stepper button:not(:disabled), .plan-schedule-button):hover { background: var(--focus-surface); }
+  :is(.plan-help, .plan-remove, .plan-option:not(:disabled), .plan-stepper button:not(:disabled), .plan-schedule-button, .plan-budget-range-toggle):hover {
+    background: var(--focus-surface);
+  }
+  .plan-budget-range-toggle:hover { color: var(--accent-strong); transform: translateY(-1px); }
   .plan-time-period label:hover span { background: var(--forest); }
   .plan-time-hours label:hover span { background: var(--focus-surface); color: var(--ink); }
   .plan-option[aria-pressed="true"]:hover { background: var(--accent); color: var(--ink); }
