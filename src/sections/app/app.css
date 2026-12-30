@@ -140,7 +140,7 @@ html:has(.app-shell) {
   width: calc((100% - .75rem) / 4);
   border-radius: .85rem;
   background: color-mix(in srgb, var(--forest) 12%, var(--canvas));
-  transition: transform 500ms var(--ease);
+  transition: transform 280ms var(--ease), opacity 200ms var(--ease);
   pointer-events: none;
   content: "";
 }
@@ -357,6 +357,7 @@ html:has(.app-shell) {
 .app-entry h1 { max-width: 13ch; }
 .app-dialog {
   position: fixed;
+  z-index: 40;
   inset: 0;
   width: min(28rem, calc(100% - 1.5rem));
   max-width: none;
@@ -431,7 +432,7 @@ body:has(.app-dialog[open]) { overflow: hidden; }
   .app-shell {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
     height: 100vh;
     height: 100dvh;
     min-height: 0;
@@ -446,9 +447,14 @@ body:has(.app-dialog[open]) { overflow: hidden; }
     padding-bottom: 2rem;
     overflow-y: auto;
     overscroll-behavior-y: contain;
-    scroll-padding-block: 1rem;
+    scroll-padding-block: 1rem 5.5rem;
   }
-  .app-navigation { grid-row: 3; position: relative; inset: auto; }
+  .app-dock-slot {
+    grid-row: 3;
+    position: relative;
+    z-index: 15;
+  }
+  .app-navigation { grid-row: 4; position: relative; inset: auto; }
   .app-shell:has(.app-search input:focus, .profile-search-box input:focus, .plan-field :is(input, textarea):focus) .app-navigation { display: none; }
 }
 
@@ -460,7 +466,14 @@ body:has(.app-dialog[open]) { overflow: hidden; }
     transition: grid-template-columns 320ms var(--ease);
   }
   .app-shell[data-sidebar-collapsed="true"] { --app-sidebar-width: 4.5rem; }
-  .app-content { padding-block: 2rem 2.25rem; }
+  .app-content { padding-block: 2rem 2.25rem; scroll-padding-bottom: 5.5rem; }
+  .app-dock-slot {
+    position: fixed;
+    z-index: 15;
+    inset: auto 0 0 var(--app-sidebar-width);
+    transition: left 320ms var(--ease);
+  }
+  .app-dock-slot:empty { display: none; }
   .app-home > .app-intro { margin-bottom: .85rem; }
   .app-home > .app-intro .home-ideas-title { font-size: clamp(2.5rem, 4.2vw, 3.75rem); }
   .app-home .home-idea-accessory { width: clamp(2.5rem, 4.2vw, 3.75rem); }
@@ -1100,13 +1113,18 @@ body:has(.app-dialog[open]) { overflow: hidden; }
   justify-content: space-between;
   gap: .6rem;
   border-radius: .7rem;
-  padding: .65rem .75rem;
+  padding: .65rem .85rem;
   background: var(--paper);
+  color: var(--ink);
   font-size: .9rem;
   text-align: left;
+  transition: background-color 180ms var(--ease);
 }
-.setup-state-trigger:is(:active, :focus-visible, [aria-expanded="true"]) { background: var(--focus-surface); }
-.setup-state-trigger > span { color: var(--accent-strong); }
+.setup-state-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setup-state-chevron { width: 1rem; height: 1rem; flex: none; color: var(--muted); transition: color 180ms var(--ease), transform 200ms var(--ease); }
+.setup-state-trigger:is(:hover, :active, :focus-visible, [aria-expanded="true"]) { background: var(--focus-surface); }
+.setup-state-trigger:is(:hover, :active, :focus-visible, [aria-expanded="true"]) .setup-state-chevron { color: var(--ink); }
+.setup-state-trigger[aria-expanded="true"] .setup-state-chevron { transform: rotate(180deg); }
 .setup-detected-area {
   display: flex;
   align-items: center;
@@ -1123,28 +1141,104 @@ body:has(.app-dialog[open]) { overflow: hidden; }
 
 .app-toast-slot {
   position: fixed;
-  z-index: 30;
-  inset: auto 0 calc(5.4rem + env(safe-area-inset-bottom));
+  z-index: 8;
+  inset: auto 0 calc(4.85rem + env(safe-area-inset-bottom));
   display: grid;
   justify-items: center;
-  padding-inline: 1rem;
+  align-items: end;
+  padding-inline: .75rem;
   pointer-events: none;
+}
+.app-toast-layer {
+  grid-area: 1 / 1;
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+  transform-origin: center bottom;
+  transition: transform 250ms var(--ease), opacity 210ms var(--ease);
+  pointer-events: none;
+}
+.app-toast-layer[data-depth="0"] {
+  z-index: 4;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+.app-toast-layer[data-depth="1"] {
+  z-index: 3;
+  opacity: .72;
+  transform: translate3d(0, -.58rem, 0) scale(.93);
+}
+.app-toast-layer[data-depth="2"] {
+  z-index: 2;
+  opacity: .4;
+  transform: translate3d(0, -1.08rem, 0) scale(.86);
+}
+.app-toast-layer[data-depth="3"],
+.app-toast-layer[data-exiting="true"] {
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+.app-toast-layer[data-depth="3"]:not([data-exiting="true"]) {
+  transform: translate3d(0, -1.45rem, 0) scale(.8);
 }
 .app-toast {
   display: flex;
-  max-width: min(100%, 34rem);
+  max-width: min(calc(100vw - 1.5rem), 26rem);
   align-items: center;
-  gap: .55rem;
-  padding: .75rem 1rem;
-  border-radius: 1.25rem;
+  gap: .75rem;
+  padding: .625rem 1rem;
+  border-radius: 999px;
   background: var(--forest);
   color: var(--canvas);
   box-shadow: 0 .45rem 1.4rem rgb(14 29 25 / 20%);
   font-size: .82rem;
   font-weight: 800;
-  animation: setup-step-in 300ms var(--ease) both;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  animation: app-toast-in 240ms var(--ease) both;
+  transition: transform 220ms var(--ease), opacity 210ms var(--ease);
 }
-.app-toast:has(button) { padding-block: .28rem; }
+.app-toast-layer[data-depth="0"]:not([data-exiting="true"]) .app-toast {
+  pointer-events: auto;
+}
+.app-toast[data-dragging="true"] {
+  cursor: grabbing;
+  transition: none;
+}
+@keyframes app-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, .65rem, 0) scale(.95);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-toast-layer,
+  .app-toast {
+    animation: none;
+    transition: opacity 150ms ease;
+  }
+}
+.app-toast:has(button) { padding: .35rem .45rem .35rem 1rem; }
+.app-toast-label {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+.app-toast-label > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-toast-actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: .2rem;
+}
 .app-toast button {
   display: grid;
   min-width: 2.5rem;
@@ -1152,14 +1246,18 @@ body:has(.app-dialog[open]) { overflow: hidden; }
   flex: none;
   place-items: center;
   border-radius: 999px;
-  padding-inline: .55rem;
+  padding-inline: .65rem;
   color: var(--accent);
   white-space: nowrap;
   pointer-events: auto;
 }
+.app-toast .app-toast-dismiss {
+  width: 2.5rem;
+  padding-inline: 0;
+}
 .app-toast button:is(:hover, :focus-visible) { background: var(--canvas); color: var(--ink); }
 .app-toast button:is(:hover, :focus-visible) svg { color: inherit; }
-.app-toast svg { width: 1.05rem; height: 1.05rem; flex: none; color: var(--accent); }
+.app-toast svg { width: 1rem; height: 1rem; flex: none; color: var(--accent); }
 @media (min-width: 48rem) {
   .app-toast-slot { bottom: 1.5rem; }
 }

@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import { StatePicker } from "../../components/search/TripPickers";
 import type { NigeriaState } from "../../data/nigeria";
 import { categories } from "../explore/discovery";
@@ -128,13 +129,20 @@ export default function ProfilePage({
   const [locating, setLocating] = useState(false);
   const [gpsError, setGpsError] = useState("");
 
-  // Explicit save lifecycle state
-  const [savePhase, setSavePhase] = useState<"idle" | "saving" | "saved">("idle");
+  // Explicit save lifecycle & smooth dock mount/exit state
+  const [savePhase, setSavePhase] = useState<"idle" | "saving">("idle");
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [dockHost, setDockHost] = useState<HTMLElement | null>(null);
+  const [dockMounted, setDockMounted] = useState(false);
+  const [dockVisible, setDockVisible] = useState(false);
 
+  const pageRef = useRef<HTMLDivElement>(null);
   const comboboxRef = useRef<HTMLDivElement>(null);
   const locationRequestId = useRef(0);
   const resolveRequestId = useRef(0);
   const saveTimerRef = useRef<number | null>(null);
+  const dockExitTimerRef = useRef<number | null>(null);
+  const baselineViewportHeight = useRef(typeof window !== "undefined" ? (window.visualViewport?.height ?? window.innerHeight) : 800);
   const listboxId = useId();
 
   useEffect(() => {
@@ -154,6 +162,7 @@ export default function ProfilePage({
 
   useEffect(() => () => {
     if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
+    if (dockExitTimerRef.current !== null) window.clearTimeout(dockExitTimerRef.current);
   }, []);
 
   // Sync restored device coordinates if preferences haven't been modified yet.
@@ -163,18 +172,53 @@ export default function ProfilePage({
     }
   }, [coordinates, draft.location, draftCoordinates, preferences.location]);
 
+  useLayoutEffect(() => {
+    setDockHost(document.getElementById("app-dock-slot"));
+  }, []);
+
   const dirty = !samePreferences(draft, preferences, draftCoordinates, coordinates);
-  const saveState: "unchanged" | "unsaved" | "saving" | "saved" = savePhase === "saving"
-    ? "saving"
-    : dirty
-      ? "unsaved"
-      : savePhase === "saved"
-        ? "saved"
-        : "unchanged";
 
   useEffect(() => {
     onDraftChange?.(dirty ? { preferences: draft, coordinates: draftCoordinates } : null);
   }, [dirty, draft, draftCoordinates, onDraftChange]);
+
+  // Warn before closing or reloading the tab when edits are unsaved.
+  useEffect(() => {
+    if (!dirty) return;
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty]);
+
+  // Hide the docked bar when a mobile virtual keyboard shrinks visualViewport.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    function updateKeyboardState() {
+      const currentHeight = vv?.height ?? window.innerHeight;
+      const active = document.activeElement;
+      const editingInput = Boolean(
+        active && pageRef.current?.contains(active) && (active.tagName === "INPUT" || active.tagName === "TEXTAREA"),
+      );
+      if (!editingInput) {
+        baselineViewportHeight.current = Math.max(baselineViewportHeight.current, currentHeight);
+        setKeyboardOpen(false);
+        return;
+      }
+      setKeyboardOpen(baselineViewportHeight.current - currentHeight > 140);
+    }
+    vv.addEventListener("resize", updateKeyboardState);
+    document.addEventListener("focusin", updateKeyboardState);
+    document.addEventListener("focusout", updateKeyboardState);
+    return () => {
+      vv.removeEventListener("resize", updateKeyboardState);
+      document.removeEventListener("focusin", updateKeyboardState);
+      document.removeEventListener("focusout", updateKeyboardState);
+    };
+  }, []);
 
   const localSuggestions = useMemo(() => searchLocalLocations(locationQuery, 6), [locationQuery]);
   const suggestions = useMemo(
@@ -232,7 +276,7 @@ export default function ProfilePage({
 
   const sourceMeta = locationSourceMeta(draft, draftCoordinates);
 
-  function applyManualLocation(state: NigeriaState, city: string, showToast = true) {
+  function applyManualLocation(state: NigeriaState, city: string) {
     locationRequestId.current += 1;
     setLocating(false);
     setGpsError("");
@@ -241,13 +285,6 @@ export default function ProfilePage({
     setDraftCoordinates(null);
     const cleanCity = city.trim().slice(0, 80);
     setDraft((current) => ({ ...current, location: "manual", state, city: cleanCity }));
-    const display = cleanCity ? `${cleanCity}, ${stateDisplayName(state)}` : stateDisplayName(state);
-    if (showToast) {
-      onNotify?.({
-        icon: "pin",
-        text: `Location set to ${display}. Save changes to apply.`,
-      });
-    }
   }
 
   async function selectSuggestion(suggestion: LocationSuggestion) {
@@ -328,11 +365,6 @@ export default function ProfilePage({
         city: area?.city ?? "",
       }));
       setLocationQuery("");
-      const detectedLabel = area ? formatArea(area) : "Current device coordinates";
-      onNotify?.({
-        icon: "locate",
-        text: `Location detected: ${detectedLabel}. Save changes to apply.`,
-      });
     } catch (error) {
       if (request !== locationRequestId.current) return;
       setGpsError(error instanceof Error ? error.message : "Couldn’t detect your location.");
@@ -352,10 +384,6 @@ export default function ProfilePage({
     setSavePhase("idle");
     setDraftCoordinates(null);
     setDraft((current) => ({ ...current, location: "none", state: "", city: "" }));
-    onNotify?.({
-      icon: "pin",
-      text: "Location cleared. Save changes to browse anywhere in Nigeria.",
-    });
   }
 
   function toggleInterest(id: Interest) {
@@ -381,7 +409,6 @@ export default function ProfilePage({
       city: draft.city.trim().slice(0, 80),
     };
     const nextCoords = location === "device" ? draftCoordinates : null;
-    const savedArea = formatArea(normalized) || (nextCoords ? "Device GPS location" : "Anywhere in Nigeria");
 
     saveTimerRef.current = window.setTimeout(() => {
       saveTimerRef.current = null;
@@ -389,10 +416,10 @@ export default function ProfilePage({
       onDraftChange?.(null);
       setDraft(normalized);
       setDraftCoordinates(nextCoords);
-      setSavePhase("saved");
+      setSavePhase("idle");
       onNotify?.({
         icon: "check",
-        text: `Preferences saved for ${savedArea}.`,
+        text: "Preferences saved",
         actionLabel: "Explore",
         onAction: () => navigate("/app/explore"),
       });
@@ -422,18 +449,91 @@ export default function ProfilePage({
     : undefined;
   const interestSummary = formatInterestSummary(draft.interests.length);
 
+  const showDock = (dirty || savePhase === "saving") && !keyboardOpen;
+
+  useEffect(() => {
+    if (dockExitTimerRef.current !== null) {
+      window.clearTimeout(dockExitTimerRef.current);
+      dockExitTimerRef.current = null;
+    }
+
+    if (showDock) {
+      setDockMounted(true);
+      const frame = window.requestAnimationFrame(() => setDockVisible(true));
+      return () => window.cancelAnimationFrame(frame);
+    }
+
+    setDockVisible(false);
+    if (!dockMounted) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    dockExitTimerRef.current = window.setTimeout(() => {
+      dockExitTimerRef.current = null;
+      setDockMounted(false);
+    }, reduceMotion ? 10 : 220);
+  }, [showDock, dockMounted]);
+
+  const dockBar = dockMounted ? (
+    <div
+      className="profile-dock-frame"
+      data-visible={dockVisible ? "true" : "false"}
+    >
+      <div className="profile-dock-clip">
+        <div
+          aria-hidden={!dockVisible}
+          aria-label="Unsaved changes"
+          className="profile-dock"
+          data-saving={savePhase === "saving"}
+          role="region"
+        >
+          <div className="profile-dock-inner">
+            <div className="profile-dock-copy">
+              <div className="profile-dock-heading">
+                <span aria-hidden="true" className="profile-dock-dot" />
+                <strong>{savePhase === "saving" ? "Saving preferences…" : "Unsaved changes"}</strong>
+              </div>
+              <small>Save to update Home &amp; Explore</small>
+            </div>
+            <div className="profile-dock-actions">
+              <button
+                className="profile-reset-button"
+                disabled={savePhase === "saving" || !dockVisible}
+                onClick={resetDraft}
+                tabIndex={dockVisible ? undefined : -1}
+                type="button"
+              >
+                Reset
+              </button>
+              <button
+                className="profile-save-button"
+                disabled={locating || resolvingArea || savePhase === "saving" || !dockVisible}
+                form="profile-settings-form"
+                tabIndex={dockVisible ? undefined : -1}
+                type="submit"
+              >
+                {savePhase === "saving" ? (
+                  <>
+                    <span aria-hidden="true" className="app-spinner profile-button-spinner" />
+                    <span>Saving…</span>
+                  </>
+                ) : (
+                  <span>Save</span>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
   return (
-    <div className="profile-page">
+    <div className="profile-page" data-dirty={showDock} ref={pageRef}>
       <header className="profile-header">
         <div>
           <p className="profile-kicker">Guest workspace</p>
           <h1 className="editorial-title">Profile &amp; <em>settings</em></h1>
           <p className="profile-lead">Manage your discovery location, outing interests, and preferred vibe.</p>
         </div>
-        <a className="profile-back-link text-link" href="/app">
-          <AppIcon name="back" />
-          <span>Back to Home</span>
-        </a>
       </header>
 
       <section aria-labelledby="profile-overview-heading" className="profile-card profile-overview">
@@ -456,7 +556,7 @@ export default function ProfilePage({
         </div>
       </section>
 
-      <form className="profile-form" onSubmit={handleSubmit}>
+      <form className="profile-form" id="profile-settings-form" onSubmit={handleSubmit}>
         <section aria-labelledby="profile-location-heading" className="profile-card">
           <div className="profile-section-head">
             <div>
@@ -544,7 +644,7 @@ export default function ProfilePage({
                   }}
                   onFocus={() => setDropdownOpen(true)}
                   onKeyDown={handleComboboxKeyDown}
-                  placeholder="Search city, neighbourhood, or town…"
+                  placeholder="Search city or area"
                   role="combobox"
                   type="search"
                   value={locationQuery}
@@ -682,7 +782,7 @@ export default function ProfilePage({
                       onSelect={(state) => {
                         setSavePhase("idle");
                         if (state) {
-                          applyManualLocation(state, "", true);
+                          applyManualLocation(state, "");
                         } else {
                           clearLocation();
                         }
@@ -779,61 +879,6 @@ export default function ProfilePage({
             })}
           </fieldset>
         </section>
-
-        <div className="profile-save-bar" data-save-state={saveState} role="status">
-          <div className="profile-save-summary">
-            <div className="profile-save-status-line">
-              <span aria-hidden="true" className="profile-save-dot" />
-              <strong>
-                {saveState === "saving" ? "Saving preferences…"
-                  : saveState === "unsaved" ? "Unsaved changes"
-                  : saveState === "saved" ? "Preferences saved"
-                  : "No unsaved changes"}
-              </strong>
-            </div>
-            <small>
-              {saveState === "saving" ? "Updating Explore and Places Near You."
-                : saveState === "unsaved" ? "Save changes to update Explore and Home."
-                : saveState === "saved" ? `Explore and Places Near You now use ${sourceMeta.title}.`
-                : `Active area: ${sourceMeta.title} · ${interestSummary}`}
-            </small>
-          </div>
-          <div className="profile-save-actions">
-            {saveState === "unsaved" ? (
-              <button className="text-link profile-reset-button" onClick={resetDraft} type="button">
-                Reset
-              </button>
-            ) : null}
-            {saveState === "saved" ? (
-              <button
-                className="pill-button accent-button profile-save-button"
-                onClick={() => navigate("/app/explore")}
-                type="button"
-              >
-                <span>Explore places</span>
-                <AppIcon name="arrow" />
-              </button>
-            ) : (
-              <button
-                className="pill-button dark-button profile-save-button"
-                disabled={!dirty || locating || resolvingArea || saveState === "saving"}
-                type="submit"
-              >
-                {saveState === "saving" ? (
-                  <>
-                    <span aria-hidden="true" className="app-spinner profile-button-spinner" />
-                    <span>Saving…</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Save changes</span>
-                    <AppIcon name="check" />
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-        </div>
       </form>
 
       <section aria-labelledby="profile-support-heading" className="profile-card">
@@ -866,6 +911,7 @@ export default function ProfilePage({
           </a>
         </div>
       </section>
+      {dockHost ? createPortal(dockBar, dockHost) : dockBar}
     </div>
   );
 }

@@ -120,7 +120,12 @@ export function StatePicker({ value, onSelect, includeAll = false }: {
       <button aria-expanded={open} aria-haspopup="dialog" aria-label={`State or territory: ${label}`} className="setup-state-trigger" onClick={() => {
         setQuery("");
         setOpen(true);
-      }} type="button">{label}<span aria-hidden="true">⌄</span></button>
+      }} type="button">
+        <span>{label}</span>
+        <svg aria-hidden="true" className="setup-state-chevron" fill="none" focusable="false" height="16" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" width="16">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
       {open ? (
         <TripPickerDialog title="Choose a state or territory" onClose={() => setOpen(false)}>
           {(close) => {

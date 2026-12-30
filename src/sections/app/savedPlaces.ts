@@ -4,7 +4,15 @@ export type Collection = "wishlist" | "favorites";
 export type SavedPlace = { id: string; savedAt?: number };
 
 type Collections = Record<Collection, SavedPlace[]>;
-type SaveNotice = { text: string; undo?: () => void; focusUndo?: boolean };
+export type SaveNotice = {
+  id: number;
+  text: string;
+  collection: Collection;
+  undo?: () => void;
+  focusUndo?: boolean;
+};
+
+let nextNoticeId = 0;
 
 const storageKey = "wakaday.savedPlaces.v2";
 const legacyKey = "wakaday.savedPlaces.v1";
@@ -43,7 +51,7 @@ function readSavedPlaces(): Collections {
 export function useSavedPlaces() {
   const [collections, setCollections] = useState(readSavedPlaces);
   const current = useRef(collections);
-  const [notice, setNotice] = useState<SaveNotice | null>(null);
+  const [notices, setNotices] = useState<SaveNotice[]>([]);
   const membership = useMemo(() => ({
     wishlist: new Set(collections.wishlist.map(({ id }) => id)),
     favorites: new Set(collections.favorites.map(({ id }) => id)),
@@ -57,11 +65,18 @@ export function useSavedPlaces() {
     }
   }, [collections]);
 
-  useEffect(() => {
-    if (!notice || notice.undo) return;
-    const timeout = window.setTimeout(() => setNotice(null), 3000);
-    return () => window.clearTimeout(timeout);
-  }, [notice]);
+  const pushNotice = useCallback((entry: Omit<SaveNotice, "id">) => {
+    const item: SaveNotice = { ...entry, id: ++nextNoticeId };
+    setNotices((prev) => [item, ...prev].slice(0, 4));
+  }, []);
+
+  const dismissNotice = useCallback((id?: number) => {
+    if (id === undefined) {
+      setNotices([]);
+      return;
+    }
+    setNotices((prev) => prev.filter((item) => item.id !== id));
+  }, []);
 
   const toggle = useCallback((collection: Collection, id: string, focusUndo = false) => {
     function update(entries: SavedPlace[]) {
@@ -74,25 +89,32 @@ export function useSavedPlaces() {
     const removed = entries[index];
     if (!removed) {
       update([...entries, { id, savedAt: Date.now() }]);
-      setNotice({ text: `Added to ${collection}` });
+      pushNotice({ text: `Added to ${collection}`, collection });
       return;
     }
 
     update(entries.filter((entry) => entry.id !== id));
-    setNotice({
+    const noticeId = ++nextNoticeId;
+    setNotices((prev) => [{
+      id: noticeId,
       text: `Removed from ${collection}`,
+      collection,
       focusUndo,
       undo: () => {
         const latest = current.current[collection];
         if (latest.some((entry) => entry.id === id)) return;
         // Restore the original position and timestamp without modifying the other collection.
         update([...latest.slice(0, index), removed, ...latest.slice(index)]);
-        setNotice({ text: `Restored to ${collection}` });
+        setNotices((list) => [{
+          id: ++nextNoticeId,
+          text: `Restored to ${collection}`,
+          collection,
+        }, ...list.filter((item) => item.id !== noticeId)].slice(0, 4));
       },
-    });
-  }, []);
+    }, ...prev].slice(0, 4));
+  }, [pushNotice]);
 
-  return { collections, membership, notice, toggle, dismissNotice: () => setNotice(null) };
+  return { collections, membership, notice: notices[0] ?? null, notices, toggle, dismissNotice };
 }
 
 export type SavedPlaces = ReturnType<typeof useSavedPlaces>;

@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from "react";
 import BrandLink from "../../components/branding/BrandLink";
 import Dashboard from "./Dashboard";
 import ExplorePage from "../explore/ExplorePage";
 import { discoveryOccasions, exploreResultsId, readExploreFilters } from "../explore/discovery";
 import { clearExploreScroll, readExploreScroll, saveExploreScroll } from "../explore/placeCache";
-import AppIcon from "./AppIcon";
+import AppIcon, { type AppIconName } from "./AppIcon";
 import PlanPage from "./PlanPage";
 import PreferenceSetup from "./PreferenceSetup";
 import ProductTour from "./ProductTour";
@@ -42,6 +42,296 @@ function rememberGuestSession() {
   } catch {
     // The current visit still works when browser storage is unavailable.
   }
+}
+
+type ToastDescriptor = {
+  key: string;
+  icon: AppIconName;
+  text: string;
+  durationMs: number;
+  actionLabel?: string;
+  onAction?: () => void;
+  actionRef?: RefObject<HTMLButtonElement | null>;
+  dismissLabel?: string;
+  onDismiss: () => void;
+};
+
+type RenderedToast = {
+  toast: ToastDescriptor;
+  exiting: boolean;
+  exitX: number;
+  exitY: number;
+};
+
+function SwipeableToastStack({ toasts }: { toasts: ToastDescriptor[] }) {
+  const [rendered, setRendered] = useState<RenderedToast[]>([]);
+  const [drag, setDrag] = useState<{ key: string | null; active: boolean; x: number; y: number }>({
+    key: null,
+    active: false,
+    x: 0,
+    y: 0,
+  });
+  const dragState = useRef<{
+    key: string;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    startedAt: number;
+    moved: boolean;
+  } | null>(null);
+  const exitTimers = useRef<Map<string, number>>(new Map());
+  const autoTimers = useRef<Map<string, { timer: number; remaining: number; startedAt: number }>>(new Map());
+
+  const clearExitTimer = useCallback((key: string) => {
+    const timer = exitTimers.current.get(key);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      exitTimers.current.delete(key);
+    }
+  }, []);
+
+  const clearAutoTimer = useCallback((key: string) => {
+    const entry = autoTimers.current.get(key);
+    if (entry !== undefined) {
+      window.clearTimeout(entry.timer);
+      autoTimers.current.delete(key);
+    }
+  }, []);
+
+  useEffect(() => () => {
+    for (const timer of exitTimers.current.values()) window.clearTimeout(timer);
+    for (const { timer } of autoTimers.current.values()) window.clearTimeout(timer);
+    exitTimers.current.clear();
+    autoTimers.current.clear();
+  }, []);
+
+  const dismissKey = useCallback((key: string, exitX = 0, exitY = 12, notifyParent = true) => {
+    clearAutoTimer(key);
+    if (dragState.current?.key === key) {
+      dragState.current = null;
+      setDrag({ key: null, active: false, x: 0, y: 0 });
+    }
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let targetToast: ToastDescriptor | undefined;
+
+    setRendered((prev) => prev.map((entry) => {
+      if (entry.toast.key !== key) return entry;
+      targetToast = entry.toast;
+      if (entry.exiting) return entry;
+      return { ...entry, exiting: true, exitX, exitY };
+    }));
+
+    if (exitTimers.current.has(key)) return;
+    const timer = window.setTimeout(() => {
+      exitTimers.current.delete(key);
+      setRendered((prev) => prev.filter((entry) => entry.toast.key !== key));
+      if (notifyParent) targetToast?.onDismiss();
+    }, reduceMotion ? 10 : 210);
+    exitTimers.current.set(key, timer);
+  }, [clearAutoTimer]);
+
+  // Synchronize incoming toast queue with rendered stack (new items push older items backward).
+  useLayoutEffect(() => {
+    const incomingByKey = new Map(toasts.map((item) => [item.key, item]));
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const keysToExit: { key: string; exitX: number; exitY: number }[] = [];
+
+    for (const item of toasts) clearExitTimer(item.key);
+
+    setRendered((prev) => {
+      const next: RenderedToast[] = [];
+      const existingKeys = new Set<string>();
+
+      for (const item of toasts) {
+        existingKeys.add(item.key);
+        next.push({ toast: item, exiting: false, exitX: 0, exitY: 0 });
+      }
+
+      // Preserve exiting items until their outro transition completes.
+      for (const entry of prev) {
+        if (existingKeys.has(entry.toast.key)) continue;
+        if (!entry.exiting) keysToExit.push({ key: entry.toast.key, exitX: 0, exitY: 12 });
+        next.push(entry.exiting ? entry : { ...entry, exiting: true, exitX: 0, exitY: 12 });
+      }
+
+      // Keep at most 3 non-exiting toasts visually stacked; anything older exits smoothly backward.
+      let activeIndex = 0;
+      return next.map((entry) => {
+        if (entry.exiting) return entry;
+        if (activeIndex < 3) {
+          activeIndex += 1;
+          return entry;
+        }
+        keysToExit.push({ key: entry.toast.key, exitX: 0, exitY: -18 });
+        return { ...entry, exiting: true, exitX: 0, exitY: -18 };
+      });
+    });
+
+    for (const { key } of keysToExit) {
+      clearAutoTimer(key);
+      if (!exitTimers.current.has(key)) {
+        const timer = window.setTimeout(() => {
+          exitTimers.current.delete(key);
+          setRendered((list) => list.filter((item) => item.toast.key !== key));
+        }, reduceMotion ? 10 : 210);
+        exitTimers.current.set(key, timer);
+      }
+    }
+
+    // Clean up timers for keys no longer present in incoming list.
+    for (const key of [...autoTimers.current.keys()]) {
+      if (!incomingByKey.has(key)) clearAutoTimer(key);
+    }
+  }, [toasts, clearExitTimer, clearAutoTimer]);
+
+  // Schedule auto-dismiss per active toast; pause while dragging.
+  useEffect(() => {
+    const activeEntries = rendered.filter((entry) => !entry.exiting);
+
+    if (drag.active) {
+      for (const [key, entry] of autoTimers.current.entries()) {
+        window.clearTimeout(entry.timer);
+        const elapsed = performance.now() - entry.startedAt;
+        autoTimers.current.set(key, {
+          timer: -1,
+          remaining: Math.max(250, entry.remaining - elapsed),
+          startedAt: entry.startedAt,
+        });
+      }
+      return;
+    }
+
+    for (const { toast: item } of activeEntries) {
+      const existing = autoTimers.current.get(item.key);
+      if (existing && existing.timer !== -1) continue;
+      const delay = existing ? existing.remaining : item.durationMs;
+      const startedAt = performance.now();
+      const timer = window.setTimeout(() => {
+        autoTimers.current.delete(item.key);
+        dismissKey(item.key, 0, 12, true);
+      }, delay);
+      autoTimers.current.set(item.key, { timer, remaining: delay, startedAt });
+    }
+  }, [rendered, drag.active, dismissKey]);
+
+  if (!rendered.length) return null;
+
+  let activeDepth = 0;
+  return (
+    <div className="app-toast-slot">
+      {rendered.map((entry) => {
+        const { toast: item, exiting, exitX, exitY } = entry;
+        const depth = exiting ? 3 : Math.min(2, activeDepth++);
+        const isFront = !exiting && depth === 0;
+        const isDragging = isFront && drag.active && drag.key === item.key;
+
+        function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+          if (!isFront || exiting || event.button > 0) return;
+          if (event.target instanceof Element && event.target.closest("button")) return;
+          dragState.current = {
+            key: item.key,
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            startedAt: performance.now(),
+            moved: false,
+          };
+        }
+
+        function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+          const current = dragState.current;
+          if (!current || current.key !== item.key || current.pointerId !== event.pointerId || exiting) return;
+          const rawDx = event.clientX - current.startX;
+          const rawDy = event.clientY - current.startY;
+          if (!current.moved) {
+            if (Math.hypot(rawDx, rawDy) < 6) return;
+            current.moved = true;
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }
+          const clampedY = rawDy < 0 ? rawDy * 0.25 : rawDy;
+          setDrag({ key: item.key, active: true, x: rawDx, y: clampedY });
+        }
+
+        function handlePointerEnd(event: PointerEvent<HTMLDivElement>) {
+          const current = dragState.current;
+          if (!current || current.key !== item.key || current.pointerId !== event.pointerId) return;
+          dragState.current = null;
+          if (!current.moved) return;
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+
+          const dx = event.clientX - current.startX;
+          const rawDy = event.clientY - current.startY;
+          const dy = rawDy < 0 ? rawDy * 0.25 : rawDy;
+          const elapsed = Math.max(1, performance.now() - current.startedAt);
+          const horizontalSwipe = Math.abs(dx) >= 56 || (Math.abs(dx) / elapsed > 0.35 && Math.abs(dx) >= 20);
+          const downwardSwipe = dy >= 34 || (dy / elapsed > 0.3 && dy >= 16);
+
+          if (horizontalSwipe || downwardSwipe) {
+            const targetX = horizontalSwipe ? Math.sign(dx || 1) * Math.max(140, Math.abs(dx) + 80) : dx;
+            const targetY = downwardSwipe && !horizontalSwipe ? Math.max(52, dy + 28) : dy;
+            dismissKey(item.key, targetX, targetY, true);
+            return;
+          }
+
+          setDrag({ key: null, active: false, x: 0, y: 0 });
+        }
+
+        const dragDistance = isDragging ? Math.max(Math.abs(drag.x) / 96, Math.max(0, drag.y) / 60) : 0;
+        const layerStyle = exiting
+          ? { transform: `translate3d(${exitX}px, ${exitY}px, 0) scale(0.92)` }
+          : undefined;
+        const innerStyle = isDragging
+          ? { transform: `translate3d(${drag.x}px, ${drag.y}px, 0)`, opacity: Math.max(0.25, 1 - dragDistance * 0.7) }
+          : undefined;
+
+        return (
+          <div
+            className="app-toast-layer"
+            data-depth={depth}
+            data-exiting={exiting ? "true" : undefined}
+            key={item.key}
+            style={layerStyle}
+          >
+            <div
+              className="app-toast"
+              data-dragging={isDragging ? "true" : undefined}
+              onPointerCancel={handlePointerEnd}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerEnd}
+              style={innerStyle}
+            >
+              <span className="app-toast-label">
+                <AppIcon name={item.icon} />
+                <span>{item.text}</span>
+              </span>
+              {item.actionLabel || item.dismissLabel ? (
+                <span className="app-toast-actions">
+                  {item.actionLabel && item.onAction ? (
+                    <button className="app-toast-action" onClick={item.onAction} ref={item.actionRef} type="button">
+                      {item.actionLabel}
+                    </button>
+                  ) : null}
+                  {item.dismissLabel ? (
+                    <button
+                      aria-label={item.dismissLabel}
+                      className="app-toast-dismiss"
+                      onClick={() => dismissKey(item.key, 0, 12, true)}
+                      type="button"
+                    >
+                      <AppIcon name="close" />
+                    </button>
+                  ) : null}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 function GuestEntry({ onContinue }: { onContinue: () => void }) {
@@ -137,15 +427,6 @@ export default function AppPage({ path }: { path: string }) {
     setProfileToast({ ...toast, id: Date.now() });
   }, []);
 
-  useEffect(() => {
-    if (!profileToast) return;
-    const timer = window.setTimeout(() => {
-      if (profileToast.clearUnsavedOnDismiss) setUnsavedProfileDraft(null);
-      setProfileToast(null);
-    }, 5200);
-    return () => window.clearTimeout(timer);
-  }, [profileToast]);
-
   useLayoutEffect(() => {
     if (isSaved && saved.notice?.focusUndo) undoButton.current?.focus({ preventScroll: true });
   }, [isSaved, saved.notice]);
@@ -219,7 +500,7 @@ export default function AppPage({ path }: { path: string }) {
         if (previous.path === "/app/profile" && nextPath !== "/app/profile" && unsavedProfileRef.current !== null) {
           showProfileToast({
             icon: "pin",
-            text: "Profile changes weren’t saved.",
+            text: "Changes not saved",
             actionLabel: "Review",
             clearUnsavedOnDismiss: true,
             onAction: () => {
@@ -227,6 +508,8 @@ export default function AppPage({ path }: { path: string }) {
               navigate("/app/profile");
             },
           });
+        } else if (nextPath === "/app/profile" && profileToast?.clearUnsavedOnDismiss) {
+          setProfileToast(null);
         }
         setSelectedPlanStop(null);
         setRoute({ path: nextPath, search, hash });
@@ -241,7 +524,7 @@ export default function AppPage({ path }: { path: string }) {
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("pageshow", onPageShow);
     };
-  }, [handoff]);
+  }, [handoff, profileToast?.clearUnsavedOnDismiss, showProfileToast]);
 
   function navigate(href: string, replace = false) {
     const url = new URL(href, window.location.href);
@@ -249,7 +532,7 @@ export default function AppPage({ path }: { path: string }) {
     if (route.path === "/app/profile" && url.pathname !== "/app/profile" && unsavedProfileRef.current !== null) {
       showProfileToast({
         icon: "pin",
-        text: "Profile changes weren’t saved.",
+        text: "Changes not saved",
         actionLabel: "Review",
         clearUnsavedOnDismiss: true,
         onAction: () => {
@@ -434,45 +717,50 @@ export default function AppPage({ path }: { path: string }) {
             : <Dashboard coordinates={coordinates} navigate={navigate} onEditPreferences={() => navigate("/app/profile")} onLocate={locateForDiscovery} preferences={preferences} saved={saved} />}
         </div>
       </main>
+      <div className="app-dock-slot" id="app-dock-slot" />
       <span aria-atomic="true" className="sr-only" role="status">{saved.notice?.text ?? profileToast?.text}</span>
-      {saved.notice ? (
-        <div className="app-toast-slot">
-          <div className="app-toast">
-            <AppIcon name="bookmark" />
-            <span>{saved.notice.text}</span>
-            {saved.notice.undo ? (
-              <>
-                <button onClick={() => {
-                  content.current?.focus({ preventScroll: true });
-                  saved.notice?.undo?.();
-                }} ref={undoButton} type="button">Undo</button>
-                <button aria-label="Dismiss saved place message" onClick={() => {
-                  content.current?.focus({ preventScroll: true });
-                  saved.dismissNotice();
-                }} type="button"><AppIcon name="close" /></button>
-              </>
-            ) : null}
-          </div>
-        </div>
-      ) : profileToast ? (
-        <div className="app-toast-slot">
-          <div className="app-toast" key={profileToast.id}>
-            <AppIcon name={profileToast.icon} />
-            <span>{profileToast.text}</span>
-            {profileToast.actionLabel && profileToast.onAction ? (
-              <button onClick={() => {
+      <SwipeableToastStack
+        toasts={[
+          ...saved.notices.map((item, index): ToastDescriptor => ({
+            key: `saved:${item.id}`,
+            icon: item.collection === "favorites" ? "heart" : "bookmark",
+            text: item.text,
+            durationMs: item.undo ? 3000 : 1800,
+            ...(item.undo ? {
+              actionLabel: "Undo",
+              ...(index === 0 ? { actionRef: undoButton } : {}),
+              onAction: () => {
+                content.current?.focus({ preventScroll: true });
+                item.undo?.();
+              },
+              dismissLabel: "Dismiss saved place message",
+            } : {}),
+            onDismiss: () => {
+              content.current?.focus({ preventScroll: true });
+              saved.dismissNotice(item.id);
+            },
+          })),
+          ...(profileToast ? [{
+            key: `profile:${profileToast.id}`,
+            icon: profileToast.icon,
+            text: profileToast.text,
+            durationMs: profileToast.actionLabel ? 3000 : 1800,
+            ...(profileToast.actionLabel && profileToast.onAction ? {
+              actionLabel: profileToast.actionLabel,
+              onAction: () => {
                 const action = profileToast.onAction;
                 setProfileToast(null);
                 action?.();
-              }} type="button">{profileToast.actionLabel}</button>
-            ) : null}
-            <button aria-label="Dismiss notification" onClick={() => {
+              },
+            } : {}),
+            dismissLabel: "Dismiss notification",
+            onDismiss: () => {
               if (profileToast.clearUnsavedOnDismiss) setUnsavedProfileDraft(null);
               setProfileToast(null);
-            }} type="button"><AppIcon name="close" /></button>
-          </div>
-        </div>
-      ) : null}
+            },
+          }] : []),
+        ]}
+      />
       {tourStep !== null ? <ProductTour onComplete={() => finishTour("completed")} onDismiss={() => finishTour("dismissed")} onStep={moveTour} path={route.path} step={tourStep} /> : null}
     </div>
   );
