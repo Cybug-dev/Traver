@@ -8,6 +8,7 @@ import AppIcon from "./AppIcon";
 import PlanPage from "./PlanPage";
 import PreferenceSetup from "./PreferenceSetup";
 import ProductTour from "./ProductTour";
+import ProfilePage from "./ProfilePage";
 import { productTourSteps, readTourOutcome, writeTourOutcome, type TourOutcome } from "./productTourData";
 import SavedPage from "./SavedPage";
 import { addPlanStop, initialPlan, readPlanHandoff, stopKey, type PlanStop } from "./plan";
@@ -17,7 +18,7 @@ import "./app.css";
 
 const guestSessionKey = "wakaday.guestAcknowledged";
 const sidebarKey = "wakaday.sidebarCollapsed";
-const appPath = /^\/app(?:\/plan|\/saved|\/explore(?:\/[^/]+)?)?$/;
+const appPath = /^\/app(?:\/plan|\/saved|\/profile|\/explore(?:\/[^/]+)?)?$/;
 
 function readGuestSession() {
   try {
@@ -95,12 +96,11 @@ export default function AppPage({ path }: { path: string }) {
   const [plan, setPlan] = useState(() => handoff?.draft ?? initialPlan);
   const [selectedPlanStop, setSelectedPlanStop] = useState<string | null>(null);
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
-  const [editingPreferences, setEditingPreferences] = useState(false);
   const [tourOutcome, setTourOutcome] = useState(readTourOutcome);
   const [activeTourStep, setActiveTourStep] = useState<number | null>(null);
   const tourNavigated = useRef(false);
-  const tourOpener = useRef<HTMLButtonElement | null>(null);
-  const profileButton = useRef<HTMLButtonElement>(null);
+  const tourOpener = useRef<HTMLAnchorElement | null>(null);
+  const profileButton = useRef<HTMLAnchorElement>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarPreference);
   const [tooltipDismissed, setTooltipDismissed] = useState(false);
   const saved = useSavedPlaces();
@@ -116,7 +116,8 @@ export default function AppPage({ path }: { path: string }) {
   const isExplore = route.path === "/app/explore" || route.path.startsWith("/app/explore/");
   const isPlan = route.path === "/app/plan";
   const isSaved = route.path === "/app/saved";
-  const tourStep = activeTourStep ?? (!tourOutcome && route.path === "/app" && !editingPreferences && isGuest && !isOnboarding ? 0 : null);
+  const isProfile = route.path === "/app/profile";
+  const tourStep = activeTourStep ?? (!tourOutcome && route.path === "/app" && !isProfile && isGuest && !isOnboarding ? 0 : null);
   const placeId = isExplore ? route.path.slice("/app/explore/".length) : "";
   const [lastExploreSearch, setLastExploreSearch] = useState("");
   const openedFromSaved = Boolean(placeId && new URLSearchParams(route.search).has("fromSaved"));
@@ -138,8 +139,8 @@ export default function AppPage({ path }: { path: string }) {
   useEffect(() => {
     if (isOnboarding) document.title = "Welcome · Wakaday";
     else if (!isGuest) document.title = "Enter Wakaday";
-    else if (!isExplore) document.title = isSaved ? "Saved places · Wakaday" : isPlan ? "Plan an outing · Wakaday" : "Home · Wakaday";
-  }, [isGuest, isOnboarding, isExplore, isPlan, isSaved]);
+    else if (!isExplore) document.title = isProfile ? "Profile & settings · Wakaday" : isSaved ? "Saved places · Wakaday" : isPlan ? "Plan an outing · Wakaday" : "Home · Wakaday";
+  }, [isGuest, isOnboarding, isExplore, isPlan, isSaved, isProfile]);
 
   const restoreLocation = preferences?.location === "device" || (isExplore && !placeId && readExploreFilters(route.search).near);
   useEffect(() => {
@@ -279,7 +280,6 @@ export default function AppPage({ path }: { path: string }) {
   }
 
   function takeTour() {
-    setEditingPreferences(false);
     tourOpener.current = profileButton.current;
     tourNavigated.current = false;
     setActiveTourStep(0);
@@ -346,7 +346,7 @@ export default function AppPage({ path }: { path: string }) {
         <BrandLink href="/app" />
         <div className="app-topbar-meta">
           <span className="app-city" title={region}><AppIcon name="pin" /> <span>{region}</span></span>
-          <button aria-haspopup="dialog" aria-label="Profile and preferences" className="app-profile" onClick={() => setEditingPreferences(true)} ref={profileButton} type="button"><AppIcon name="profile" /></button>
+          <a aria-current={isProfile ? "page" : undefined} aria-label="Profile and settings" className="app-profile" href="/app/profile" ref={profileButton}><AppIcon name="profile" /></a>
         </div>
       </header>
       <nav aria-label="Wakaday app" className="app-navigation" data-tour-chrome="navigation" data-tooltip-dismissed={tooltipDismissed} onFocus={() => setTooltipDismissed(false)} onPointerOver={() => setTooltipDismissed(false)} onKeyDown={(event) => {
@@ -357,7 +357,7 @@ export default function AppPage({ path }: { path: string }) {
           <span className="app-nav-label">Collapse</span>
         </button>
         <div className="app-navigation-links" id="app-sidebar-links">
-          <div className="app-tabs" data-active={isExplore ? "explore" : isPlan ? "plan" : isSaved ? "saved" : "home"}>
+          <div className="app-tabs" data-active={isProfile ? "none" : isExplore ? "explore" : isPlan ? "plan" : isSaved ? "saved" : "home"}>
             <a aria-current={route.path === "/app" ? "page" : undefined} aria-label="Home" className="app-tab" data-tooltip="Home" href="/app"><AppIcon name="home" /><span className="app-nav-label">Home</span></a>
             <a aria-current={isExplore ? (placeId ? "location" : "page") : undefined} aria-label="Explore" className="app-tab" data-tooltip="Explore" href={searchHref}><AppIcon name="compass" /><span className="app-nav-label">Explore</span></a>
             <a aria-current={isPlan ? "page" : undefined} aria-label="Plan" className="app-tab" data-tooltip="Plan" href="/app/plan"><AppIcon name="calendar" /><span className="app-nav-label">Plan</span></a>
@@ -372,7 +372,8 @@ export default function AppPage({ path }: { path: string }) {
             <ExplorePage coordinates={coordinates} navigate={navigate} onLocate={locateForDiscovery} onPlanVisit={planVisit} placeId={placeId} preferences={preferences} saved={saved} search={route.search} />
           ) : isPlan ? <PlanPage draft={plan} selectedStopKey={selectedPlanStop} setDraft={setPlan} skipIntroTour={tourStep !== null || Boolean(handoff || selectedPlanStop) || route.hash === "#plan-date"} />
             : isSaved ? <SavedPage onSearchChange={replaceSavedSearch} saved={saved} search={route.search} />
-            : <Dashboard coordinates={coordinates} navigate={navigate} onEditPreferences={() => setEditingPreferences(true)} onLocate={locateForDiscovery} preferences={preferences} saved={saved} />}
+            : isProfile ? <ProfilePage coordinates={coordinates} navigate={navigate} onSave={updatePreferences} onTakeTour={takeTour} preferences={preferences} />
+            : <Dashboard coordinates={coordinates} navigate={navigate} onEditPreferences={() => navigate("/app/profile")} onLocate={locateForDiscovery} preferences={preferences} saved={saved} />}
         </div>
       </main>
       <span aria-atomic="true" className="sr-only" role="status">{saved.notice?.text}</span>
@@ -397,7 +398,6 @@ export default function AppPage({ path }: { path: string }) {
         </div>
       ) : null}
       {tourStep !== null ? <ProductTour onComplete={() => finishTour("completed")} onDismiss={() => finishTour("dismissed")} onStep={moveTour} path={route.path} step={tourStep} /> : null}
-      {editingPreferences ? <PreferenceSetup editing initial={preferences} initialCoordinates={coordinates} onClose={() => setEditingPreferences(false)} onSave={updatePreferences} onTakeTour={takeTour} /> : null}
     </div>
   );
 }

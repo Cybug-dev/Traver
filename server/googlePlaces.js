@@ -1,3 +1,5 @@
+import { nigeriaStates } from "../src/data/nigeriaStates.js";
+
 const endpoint = "https://places.googleapis.com/v1";
 const idPattern = /^[\w-]{1,512}$/;
 const photoPattern = /^places\/[\w-]{1,512}\/photos\/[\w-]{1,2048}$/;
@@ -42,6 +44,28 @@ function sameRegion(actual, expected) {
   const requested = normalize(expected);
   if (requested === "capital") return /abuja|federal capital/i.test(actual);
   return normalize(actual) === requested;
+}
+
+function resolveNigeriaState(rawRegion) {
+  if (!rawRegion) return "";
+  return nigeriaStates.find((state) => sameRegion(rawRegion, state)) ?? "";
+}
+
+function resolveNigeriaArea(place) {
+  const state = resolveNigeriaState(addressPart(place, "administrative_area_level_1"));
+  if (!state) return null;
+  const isStateOnly = place.types?.includes("administrative_area_level_1")
+    && !place.types?.some((type) => ["locality", "sublocality", "sublocality_level_1", "neighborhood", "administrative_area_level_2"].includes(type));
+  if (isStateOnly) return { state, city: "" };
+  const candidate = [
+    addressPart(place, "sublocality_level_1"),
+    addressPart(place, "sublocality"),
+    addressPart(place, "neighborhood"),
+    addressPart(place, "locality"),
+    addressPart(place, "administrative_area_level_2"),
+    place.displayName?.text ?? "",
+  ].find((value) => value && !sameRegion(value, state)) ?? "";
+  return { state, city: candidate.trim().slice(0, 80) };
 }
 
 function photoSummary(photo) {
@@ -155,14 +179,44 @@ async function nearby(params, key, signal, discoveryTypes = []) {
 
 export async function handleGooglePlaces(params, key) {
   const id = params.get("id");
+  const areaId = params.get("areaId");
   const photo = params.get("photo");
-  if ((id !== null && !idPattern.test(id)) || (photo !== null && !photoPattern.test(photo))) {
+  if ((id !== null && !idPattern.test(id)) || (areaId !== null && !idPattern.test(areaId)) || (photo !== null && !photoPattern.test(photo))) {
     return json({ error: "This place or photo is unavailable." }, 404);
   }
   if (!key) return json({ code: "not_configured", error: "Live suggestions aren’t available yet." }, 503);
 
   try {
     const signal = AbortSignal.timeout(10000);
+    if (params.has("areaQuery")) {
+      const areaQuery = params.get("areaQuery")?.trim() ?? "";
+      if (areaQuery.length > 80) return json({ error: "Location search is too long." }, 400);
+      if (areaQuery.length < 2) return json({ areas: [] });
+      const result = await upstream("places:autocomplete", key, "", signal, {
+        input: areaQuery,
+        includedRegionCodes: ["NG"],
+        includedPrimaryTypes: ["(regions)"],
+        languageCode: "en",
+      });
+      const areas = (result.suggestions ?? [])
+        .map((item) => item?.placePrediction)
+        .filter((pred) => pred?.placeId && pred?.structuredFormat?.mainText?.text)
+        .slice(0, 6)
+        .map((pred) => ({
+          id: pred.placeId,
+          mainText: pred.structuredFormat.mainText.text,
+          secondaryText: pred.structuredFormat.secondaryText?.text ?? "Nigeria",
+          label: pred.text?.text ?? pred.structuredFormat.mainText.text,
+        }));
+      return json({ areas, source: "google" });
+    }
+    if (areaId) {
+      const place = await upstream(`places/${areaId}?languageCode=en&regionCode=NG`, key, "id,displayName,addressComponents,types", signal);
+      if (!inNigeria(place)) return json({ error: "Choose a location in Nigeria." }, 404);
+      const resolved = resolveNigeriaArea(place);
+      if (!resolved) return json({ error: "Couldn’t match that area to a Nigerian state." }, 404);
+      return json(resolved);
+    }
     if (photo) {
       const width = params.get("size") === "card" ? 450 : 900;
       const result = await upstream(`${photo}/media?maxWidthPx=${width}&skipHttpRedirect=true`, key, "", signal);

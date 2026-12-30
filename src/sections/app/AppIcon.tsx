@@ -25,6 +25,9 @@ const paths = {
   hotel: "M3 20V5m0 11h18v4M3 9h6v7m0-5h9a3 3 0 0 1 3 3v2",
   wifiOff: "M2 2l20 20M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.7M16.9 11.3a10 10 0 0 1 2.1 1.6M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5c4-.4 8.1.9 11.3 3.8",
   refresh: "M3 12a9 9 0 0 1 15.3-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.3 6.4L3 16M3 21v-5h5",
+  check: "m5 12.5 4.2 4.2L19 7",
+  locate: "M12 2v3m0 14v3M2 12h3m14 0h3m-10 5a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z",
+  chevronDown: "m6 9 6 6 6-6",
 } as const;
 
 export type AppIconName = keyof typeof paths;

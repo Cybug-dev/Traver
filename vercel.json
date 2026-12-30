@@ -5,6 +5,7 @@
     { "source": "/app", "destination": "/index.html" },
     { "source": "/app/plan", "destination": "/index.html" },
     { "source": "/app/saved", "destination": "/index.html" },
+    { "source": "/app/profile", "destination": "/index.html" },
     { "source": "/app/explore", "destination": "/index.html" },
     { "source": "/app/explore/:id", "destination": "/index.html" },
     { "source": "/explore", "destination": "/index.html" },
