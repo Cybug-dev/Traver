@@ -1132,10 +1132,11 @@ body:has(.app-dialog[open]) { overflow: hidden; }
 }
 .app-toast {
   display: flex;
+  max-width: min(100%, 34rem);
   align-items: center;
   gap: .55rem;
   padding: .75rem 1rem;
-  border-radius: 999px;
+  border-radius: 1.25rem;
   background: var(--forest);
   color: var(--canvas);
   box-shadow: 0 .45rem 1.4rem rgb(14 29 25 / 20%);
@@ -1143,15 +1144,17 @@ body:has(.app-dialog[open]) { overflow: hidden; }
   font-weight: 800;
   animation: setup-step-in 300ms var(--ease) both;
 }
-.app-toast:has(button) { padding-block: .2rem; }
+.app-toast:has(button) { padding-block: .28rem; }
 .app-toast button {
   display: grid;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  flex: none;
   place-items: center;
   border-radius: 999px;
-  padding-inline: .35rem;
+  padding-inline: .55rem;
   color: var(--accent);
+  white-space: nowrap;
   pointer-events: auto;
 }
 .app-toast button:is(:hover, :focus-visible) { background: var(--canvas); color: var(--ink); }

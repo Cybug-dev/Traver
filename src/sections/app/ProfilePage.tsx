@@ -1,7 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { StatePicker } from "../../components/search/TripPickers";
+import type { NigeriaState } from "../../data/nigeria";
 import { categories } from "../explore/discovery";
-import AppIcon from "./AppIcon";
+import AppIcon, { type AppIconName } from "./AppIcon";
 import {
   fetchLiveLocationSuggestions,
   mergeLocationSuggestions,
@@ -21,13 +22,36 @@ import {
 } from "./preferences";
 import "./profile.css";
 
+export type ProfileDraftSnapshot = {
+  preferences: Preferences;
+  coordinates: Coordinates | null;
+};
+
+export type ProfileToastPayload = {
+  icon: AppIconName;
+  text: string;
+  actionLabel?: string;
+  onAction?: () => void;
+};
+
 type ProfilePageProps = {
   preferences: Preferences;
   coordinates: Coordinates | null;
+  initialDraft?: ProfileDraftSnapshot | null;
+  onDraftChange?: (snapshot: ProfileDraftSnapshot | null) => void;
+  onNotify?: (toast: ProfileToastPayload) => void;
   onSave: (preferences: Preferences, coordinates: Coordinates | null) => void;
   onTakeTour: () => void;
   navigate: (href: string) => void;
 };
+
+const quickPickAreas: readonly { city: string; state: NigeriaState; label: string }[] = [
+  { city: "Victoria Island", state: "Lagos", label: "Victoria Island" },
+  { city: "Lekki", state: "Lagos", label: "Lekki" },
+  { city: "Ikeja", state: "Lagos", label: "Ikeja" },
+  { city: "Wuse 2", state: "Federal Capital Territory", label: "Wuse 2, Abuja" },
+  { city: "Ibadan", state: "Oyo", label: "Ibadan" },
+];
 
 function samePreferences(a: Preferences, b: Preferences, coordsA: Coordinates | null, coordsB: Coordinates | null) {
   if (a.location !== b.location || a.state !== b.state || a.city.trim() !== b.city.trim() || a.occasion !== b.occasion) {
@@ -41,6 +65,11 @@ function samePreferences(a: Preferences, b: Preferences, coordsA: Coordinates | 
   return true;
 }
 
+function formatInterestSummary(count: number) {
+  if (count === 0) return "0 interests picked";
+  return count === 1 ? "1 interest picked" : `${count} interests picked`;
+}
+
 function locationSourceMeta(pref: Preferences, coords: Coordinates | null) {
   if (pref.location === "device") {
     const resolvedName = formatArea(pref);
@@ -52,7 +81,7 @@ function locationSourceMeta(pref: Preferences, coords: Coordinates | null) {
         ? "Detected from your device’s GPS position."
         : coords
           ? "Using your device coordinates for nearby places."
-          : "GPS preference saved — tap Refresh location or allow browser access to update.",
+          : "Tap Refresh location to update your area.",
     };
   }
   if (pref.location === "manual" && pref.state) {
@@ -60,26 +89,29 @@ function locationSourceMeta(pref: Preferences, coords: Coordinates | null) {
       badge: "Manual selection",
       badgeKind: "manual" as const,
       title: formatArea(pref),
-      detail: "Chosen manually — works without GPS permission.",
+      detail: "Chosen manually — works without GPS.",
     };
   }
   return {
     badge: "Not set",
     badgeKind: "none" as const,
     title: "Anywhere in Nigeria",
-    detail: "Choose a city or area manually, or use your current device location.",
+    detail: "Search a city or neighbourhood, or scan your device location.",
   };
 }
 
 export default function ProfilePage({
   preferences,
   coordinates,
+  initialDraft = null,
+  onDraftChange,
+  onNotify,
   onSave,
   onTakeTour,
   navigate,
 }: ProfilePageProps) {
-  const [draft, setDraft] = useState<Preferences>(preferences);
-  const [draftCoordinates, setDraftCoordinates] = useState<Coordinates | null>(coordinates);
+  const [draft, setDraft] = useState<Preferences>(() => initialDraft?.preferences ?? preferences);
+  const [draftCoordinates, setDraftCoordinates] = useState<Coordinates | null>(() => initialDraft?.coordinates ?? coordinates);
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
 
   // Manual location autocomplete state
@@ -96,12 +128,13 @@ export default function ProfilePage({
   const [locating, setLocating] = useState(false);
   const [gpsError, setGpsError] = useState("");
 
-  // Save feedback state
-  const [savedNotice, setSavedNotice] = useState("");
+  // Explicit save lifecycle state
+  const [savePhase, setSavePhase] = useState<"idle" | "saving" | "saved">("idle");
 
   const comboboxRef = useRef<HTMLDivElement>(null);
   const locationRequestId = useRef(0);
   const resolveRequestId = useRef(0);
+  const saveTimerRef = useRef<number | null>(null);
   const listboxId = useId();
 
   useEffect(() => {
@@ -119,6 +152,10 @@ export default function ProfilePage({
     };
   }, []);
 
+  useEffect(() => () => {
+    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
+  }, []);
+
   // Sync restored device coordinates if preferences haven't been modified yet.
   useEffect(() => {
     if (coordinates && draft.location === "device" && !draftCoordinates && preferences.location === "device") {
@@ -127,19 +164,30 @@ export default function ProfilePage({
   }, [coordinates, draft.location, draftCoordinates, preferences.location]);
 
   const dirty = !samePreferences(draft, preferences, draftCoordinates, coordinates);
+  const saveState: "unchanged" | "unsaved" | "saving" | "saved" = savePhase === "saving"
+    ? "saving"
+    : dirty
+      ? "unsaved"
+      : savePhase === "saved"
+        ? "saved"
+        : "unchanged";
 
-  const localSuggestions = useMemo(() => searchLocalLocations(locationQuery, 7), [locationQuery]);
+  useEffect(() => {
+    onDraftChange?.(dirty ? { preferences: draft, coordinates: draftCoordinates } : null);
+  }, [dirty, draft, draftCoordinates, onDraftChange]);
+
+  const localSuggestions = useMemo(() => searchLocalLocations(locationQuery, 6), [locationQuery]);
   const suggestions = useMemo(
-    () => mergeLocationSuggestions(localSuggestions, liveAreas, 8),
+    () => mergeLocationSuggestions(localSuggestions, liveAreas, 7),
     [localSuggestions, liveAreas],
   );
 
-  // Debounced live area lookup when online and user types >= 2 chars
+  // Debounced live area lookup only when focused/typing and online
   useEffect(() => {
     const trimmed = locationQuery.trim();
     if (!dropdownOpen || trimmed.length < 2) {
       setLiveAreas([]);
-      setLiveSearchStatus(!online && trimmed.length >= 2 ? "offline" : "idle");
+      setLiveSearchStatus(!online && trimmed.length >= 2 && dropdownOpen ? "offline" : "idle");
       return;
     }
     if (!online) {
@@ -184,6 +232,24 @@ export default function ProfilePage({
 
   const sourceMeta = locationSourceMeta(draft, draftCoordinates);
 
+  function applyManualLocation(state: NigeriaState, city: string, showToast = true) {
+    locationRequestId.current += 1;
+    setLocating(false);
+    setGpsError("");
+    setManualMessage("");
+    setSavePhase("idle");
+    setDraftCoordinates(null);
+    const cleanCity = city.trim().slice(0, 80);
+    setDraft((current) => ({ ...current, location: "manual", state, city: cleanCity }));
+    const display = cleanCity ? `${cleanCity}, ${stateDisplayName(state)}` : stateDisplayName(state);
+    if (showToast) {
+      onNotify?.({
+        icon: "pin",
+        text: `Location set to ${display}. Save changes to apply.`,
+      });
+    }
+  }
+
   async function selectSuggestion(suggestion: LocationSuggestion) {
     const request = ++resolveRequestId.current;
     setManualMessage("");
@@ -194,12 +260,8 @@ export default function ProfilePage({
     if (suggestion.kind === "local") {
       const resolved = await resolveManualSuggestion(suggestion);
       if (!resolved || request !== resolveRequestId.current) return;
-      locationRequestId.current += 1;
-      setLocating(false);
-      setDraftCoordinates(null);
-      setDraft((current) => ({ ...current, location: "manual", state: resolved.state, city: resolved.city }));
+      applyManualLocation(resolved.state, resolved.city);
       setLocationQuery(resolved.city ? `${resolved.city}, ${stateDisplayName(resolved.state)}` : stateDisplayName(resolved.state));
-      setSavedNotice("");
       return;
     }
 
@@ -208,15 +270,11 @@ export default function ProfilePage({
       const resolved = await resolveManualSuggestion(suggestion);
       if (request !== resolveRequestId.current) return;
       if (!resolved) {
-        setManualMessage("We couldn’t match that suggestion to a Nigerian state. Pick a nearby option or use the state list below.");
+        setManualMessage("We couldn’t match that suggestion to a Nigerian state. Pick a nearby option or open state selection.");
         return;
       }
-      locationRequestId.current += 1;
-      setLocating(false);
-      setDraftCoordinates(null);
-      setDraft((current) => ({ ...current, location: "manual", state: resolved.state, city: resolved.city }));
+      applyManualLocation(resolved.state, resolved.city);
       setLocationQuery(resolved.city ? `${resolved.city}, ${stateDisplayName(resolved.state)}` : stateDisplayName(resolved.state));
-      setSavedNotice("");
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       if (request === resolveRequestId.current) {
@@ -256,7 +314,7 @@ export default function ProfilePage({
     setLocating(true);
     setGpsError("");
     setManualMessage("");
-    setSavedNotice("");
+    setSavePhase("idle");
     try {
       const coords = await requestDeviceLocation(true);
       if (request !== locationRequestId.current) return;
@@ -270,6 +328,11 @@ export default function ProfilePage({
         city: area?.city ?? "",
       }));
       setLocationQuery("");
+      const detectedLabel = area ? formatArea(area) : "Current device coordinates";
+      onNotify?.({
+        icon: "locate",
+        text: `Location detected: ${detectedLabel}. Save changes to apply.`,
+      });
     } catch (error) {
       if (request !== locationRequestId.current) return;
       setGpsError(error instanceof Error ? error.message : "Couldn’t detect your location.");
@@ -286,13 +349,17 @@ export default function ProfilePage({
     setGpsError("");
     setManualMessage("");
     setLocationQuery("");
+    setSavePhase("idle");
     setDraftCoordinates(null);
     setDraft((current) => ({ ...current, location: "none", state: "", city: "" }));
-    setSavedNotice("");
+    onNotify?.({
+      icon: "pin",
+      text: "Location cleared. Save changes to browse anywhere in Nigeria.",
+    });
   }
 
   function toggleInterest(id: Interest) {
-    setSavedNotice("");
+    setSavePhase("idle");
     setDraft((current) => ({
       ...current,
       interests: current.interests.includes(id)
@@ -303,7 +370,10 @@ export default function ProfilePage({
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (locating || resolvingArea) return;
+    if (!dirty || locating || resolvingArea || savePhase === "saving") return;
+    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
+
+    setSavePhase("saving");
     const location = draft.location === "device" ? "device" : draft.state ? "manual" : "none";
     const normalized: Preferences = {
       ...draft,
@@ -311,14 +381,29 @@ export default function ProfilePage({
       city: draft.city.trim().slice(0, 80),
     };
     const nextCoords = location === "device" ? draftCoordinates : null;
-    onSave(normalized, nextCoords);
-    setDraft(normalized);
-    setDraftCoordinates(nextCoords);
     const savedArea = formatArea(normalized) || (nextCoords ? "Device GPS location" : "Anywhere in Nigeria");
-    setSavedNotice(`Preferences saved — Explore and Places Near You now use ${savedArea}.`);
+
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null;
+      onSave(normalized, nextCoords);
+      onDraftChange?.(null);
+      setDraft(normalized);
+      setDraftCoordinates(nextCoords);
+      setSavePhase("saved");
+      onNotify?.({
+        icon: "check",
+        text: `Preferences saved for ${savedArea}.`,
+        actionLabel: "Explore",
+        onAction: () => navigate("/app/explore"),
+      });
+    }, 180);
   }
 
   function resetDraft() {
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
     locationRequestId.current += 1;
     resolveRequestId.current += 1;
     setLocating(false);
@@ -326,14 +411,16 @@ export default function ProfilePage({
     setGpsError("");
     setManualMessage("");
     setLocationQuery("");
+    setSavePhase("idle");
     setDraft(preferences);
     setDraftCoordinates(coordinates);
-    setSavedNotice("");
+    onDraftChange?.(null);
   }
 
   const activeDescendantId = dropdownOpen && activeIndex >= 0 && suggestions[activeIndex]
     ? `profile-loc-option-${activeIndex}`
     : undefined;
+  const interestSummary = formatInterestSummary(draft.interests.length);
 
   return (
     <div className="profile-page">
@@ -341,7 +428,7 @@ export default function ProfilePage({
         <div>
           <p className="profile-kicker">Guest workspace</p>
           <h1 className="editorial-title">Profile &amp; <em>settings</em></h1>
-          <p className="profile-lead">Manage your discovery location, outing interests, and preferred vibe in one place.</p>
+          <p className="profile-lead">Manage your discovery location, outing interests, and preferred vibe.</p>
         </div>
         <a className="profile-back-link text-link" href="/app">
           <AppIcon name="back" />
@@ -355,15 +442,15 @@ export default function ProfilePage({
         </div>
         <div className="profile-overview-copy">
           <h2 className="profile-card-title" id="profile-overview-heading">Guest profile</h2>
-          <p>Preferences stay saved on this device. Account sign-in and syncing are not active yet.</p>
+          <p>Preferences stay saved on this device. Account sign-in is not active yet.</p>
           <div className="profile-overview-pills">
             <span className="profile-pill" data-kind={sourceMeta.badgeKind}>
-              <AppIcon name="pin" />
+              <AppIcon name={sourceMeta.badgeKind === "device" ? "locate" : "pin"} />
               <span>{sourceMeta.title}</span>
             </span>
-            <span className="profile-pill">
+            <span className="profile-pill" data-empty={draft.interests.length === 0}>
               <AppIcon name="compass" />
-              <span>{draft.interests.length ? `${draft.interests.length} interests` : "All interests"}</span>
+              <span>{interestSummary}</span>
             </span>
           </div>
         </div>
@@ -374,7 +461,7 @@ export default function ProfilePage({
           <div className="profile-section-head">
             <div>
               <h2 className="profile-section-title" id="profile-location-heading">Location preferences</h2>
-              <p className="profile-section-desc">Set where Wakaday looks for outings, Explore results, and Places Near You.</p>
+              <p className="profile-section-desc">Choose where Wakaday looks for outings, Explore results, and Places Near You.</p>
             </div>
             {draft.location !== "none" ? (
               <button className="profile-clear-button text-link" onClick={clearLocation} type="button">
@@ -384,17 +471,48 @@ export default function ProfilePage({
           </div>
 
           <div className="profile-location-status" data-source={sourceMeta.badgeKind} role="status">
-            <div className="profile-location-status-icon">
-              <AppIcon name={sourceMeta.badgeKind === "device" ? "locate" : "pin"} />
-            </div>
-            <div className="profile-location-status-body">
-              <div className="profile-location-status-row">
-                <strong>{sourceMeta.title}</strong>
-                <span className="profile-source-tag" data-source={sourceMeta.badgeKind}>{sourceMeta.badge}</span>
+            <div className="profile-location-status-top">
+              <div className="profile-location-status-icon" aria-hidden="true">
+                <AppIcon name={sourceMeta.badgeKind === "device" ? "locate" : "pin"} />
               </div>
-              <small>{sourceMeta.detail}</small>
+              <div className="profile-location-status-body">
+                <div className="profile-location-status-row">
+                  <strong>{sourceMeta.title}</strong>
+                  <span className="profile-source-tag" data-source={sourceMeta.badgeKind}>{sourceMeta.badge}</span>
+                </div>
+                <small>{sourceMeta.detail}</small>
+              </div>
             </div>
+            <button
+              className="profile-gps-inline-button"
+              disabled={locating}
+              onClick={() => void detectCurrentLocation()}
+              type="button"
+            >
+              {locating ? (
+                <>
+                  <span aria-hidden="true" className="app-spinner profile-mini-spinner" />
+                  <span>Scanning…</span>
+                </>
+              ) : (
+                <>
+                  <AppIcon name="locate" />
+                  <span>{draft.location === "device" ? "Refresh location" : "Use my current location"}</span>
+                </>
+              )}
+            </button>
           </div>
+
+          {gpsError ? (
+            <p className="profile-inline-notice" data-tone="error" role="alert">
+              <span>
+                {gpsError} You can pick any city or neighbourhood below without GPS.
+                {window.self !== window.top ? (
+                  <> <a className="text-link" href={window.location.href} rel="noopener noreferrer" target="_blank">Open Wakaday in a new tab</a>.</>
+                ) : null}
+              </span>
+            </p>
+          ) : null}
 
           {!online ? (
             <div className="profile-inline-notice" data-tone="muted" role="status">
@@ -403,217 +521,195 @@ export default function ProfilePage({
             </div>
           ) : null}
 
-          <div className="profile-location-methods">
-            <div className="profile-method-panel">
-              <div className="profile-method-head">
-                <h3>Choose location manually</h3>
-                <p>Search any city, neighbourhood, town, or state across Nigeria—no GPS needed.</p>
-              </div>
-
-              <div className="profile-combobox" ref={comboboxRef}>
-                <label className="profile-field-label" htmlFor="profile-location-search">
-                  Search city, neighbourhood, or area
-                </label>
-                <div className="profile-search-box" data-open={dropdownOpen}>
-                  <AppIcon name="search" />
-                  <input
-                    aria-activedescendant={activeDescendantId}
-                    aria-autocomplete="list"
-                    aria-controls={listboxId}
-                    aria-expanded={dropdownOpen}
-                    autoComplete="off"
-                    id="profile-location-search"
-                    maxLength={80}
-                    onChange={(event) => {
-                      setLocationQuery(event.target.value);
+          <div className="profile-manual-block">
+            <div className="profile-combobox" ref={comboboxRef}>
+              <label className="profile-field-label" htmlFor="profile-location-search">
+                Choose location manually
+              </label>
+              <div className="profile-search-box" data-open={dropdownOpen}>
+                <AppIcon name="search" />
+                <input
+                  aria-activedescendant={activeDescendantId}
+                  aria-autocomplete="list"
+                  aria-controls={listboxId}
+                  aria-expanded={dropdownOpen}
+                  autoComplete="off"
+                  id="profile-location-search"
+                  maxLength={80}
+                  onChange={(event) => {
+                    setLocationQuery(event.target.value);
+                    setDropdownOpen(true);
+                    setActiveIndex(-1);
+                    setManualMessage("");
+                  }}
+                  onFocus={() => setDropdownOpen(true)}
+                  onKeyDown={handleComboboxKeyDown}
+                  placeholder="Search city, neighbourhood, or town…"
+                  role="combobox"
+                  type="search"
+                  value={locationQuery}
+                />
+                {locationQuery ? (
+                  <button
+                    aria-label="Clear location search"
+                    className="profile-search-clear"
+                    onClick={() => {
+                      setLocationQuery("");
                       setDropdownOpen(true);
                       setActiveIndex(-1);
-                      setManualMessage("");
                     }}
-                    onFocus={() => setDropdownOpen(true)}
-                    onKeyDown={handleComboboxKeyDown}
-                    placeholder="e.g. Lekki, Wuse 2, Ikeja, Ibadan…"
-                    role="combobox"
-                    type="search"
-                    value={locationQuery}
-                  />
-                  {locationQuery ? (
-                    <button
-                      aria-label="Clear location search"
-                      className="profile-search-clear"
-                      onClick={() => {
-                        setLocationQuery("");
-                        setDropdownOpen(true);
-                        setActiveIndex(-1);
-                      }}
-                      type="button"
-                    >
-                      <AppIcon name="close" />
-                    </button>
-                  ) : null}
-                </div>
-
-                {dropdownOpen ? (
-                  <div className="profile-autocomplete-panel">
-                    {liveSearchStatus === "loading" ? (
-                      <p className="profile-autocomplete-status" role="status">
-                        <span aria-hidden="true" className="app-spinner profile-mini-spinner" />
-                        Searching Nigerian areas…
-                      </p>
-                    ) : liveSearchStatus === "offline" && locationQuery.trim().length >= 2 ? (
-                      <p className="profile-autocomplete-status" role="status">
-                        Offline — showing built-in Nigerian locations.
-                      </p>
-                    ) : liveSearchStatus === "error" ? (
-                      <p className="profile-autocomplete-status" role="status">
-                        Live area search is unavailable right now. Showing built-in Nigerian locations.
-                      </p>
-                    ) : null}
-
-                    {suggestions.length ? (
-                      <ul aria-label="Location suggestions" className="profile-autocomplete-list" id={listboxId} role="listbox">
-                        {suggestions.map((item, index) => {
-                          const isSelected = draft.location === "manual"
-                            && draft.state === item.state
-                            && draft.city.toLowerCase() === item.city.toLowerCase();
-                          return (
-                            <li
-                              aria-selected={isSelected || index === activeIndex}
-                              id={`profile-loc-option-${index}`}
-                              key={item.id}
-                              role="option"
-                            >
-                              <button
-                                className="profile-autocomplete-option"
-                                data-active={index === activeIndex}
-                                data-selected={isSelected}
-                                onClick={() => void selectSuggestion(item)}
-                                type="button"
-                              >
-                                <span className="profile-option-icon" aria-hidden="true">
-                                  <AppIcon name="pin" />
-                                </span>
-                                <span className="profile-option-copy">
-                                  <strong>{item.title}</strong>
-                                  <small>{item.subtitle}</small>
-                                </span>
-                                <span className="profile-option-tag">
-                                  {isSelected ? <AppIcon name="check" /> : item.kind === "live" ? "Area" : "Quick pick"}
-                                </span>
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    ) : (
-                      <p className="profile-autocomplete-empty" role="status">
-                        No matching areas found. Try another town or pick a state directly below.
-                      </p>
-                    )}
-                  </div>
+                    type="button"
+                  >
+                    <AppIcon name="close" />
+                  </button>
                 ) : null}
               </div>
 
-              {resolvingArea ? (
-                <p className="profile-inline-notice" data-tone="muted" role="status">
-                  <span aria-hidden="true" className="app-spinner profile-mini-spinner" />
-                  <span>Confirming Nigerian state for that area…</span>
-                </p>
-              ) : null}
+              {dropdownOpen ? (
+                <div className="profile-autocomplete-panel">
+                  {liveSearchStatus === "loading" ? (
+                    <p className="profile-autocomplete-status" role="status">
+                      <span aria-hidden="true" className="app-spinner profile-mini-spinner" />
+                      Searching Nigerian areas…
+                    </p>
+                  ) : liveSearchStatus === "offline" && locationQuery.trim().length >= 2 ? (
+                    <p className="profile-autocomplete-status" role="status">
+                      Offline — showing built-in Nigerian locations.
+                    </p>
+                  ) : liveSearchStatus === "error" ? (
+                    <p className="profile-autocomplete-status" role="status">
+                      Live area search is unavailable right now. Showing built-in Nigerian locations.
+                    </p>
+                  ) : null}
 
-              {manualMessage ? (
-                <p className="profile-inline-notice" data-tone="error" role="alert">
-                  {manualMessage}
-                </p>
+                  {suggestions.length ? (
+                    <ul aria-label="Location suggestions" className="profile-autocomplete-list" id={listboxId} role="listbox">
+                      {suggestions.map((item, index) => {
+                        const isSelected = draft.location === "manual"
+                          && draft.state === item.state
+                          && draft.city.toLowerCase() === item.city.toLowerCase();
+                        return (
+                          <li
+                            aria-selected={isSelected || index === activeIndex}
+                            id={`profile-loc-option-${index}`}
+                            key={item.id}
+                            role="option"
+                          >
+                            <button
+                              className="profile-autocomplete-option"
+                              data-active={index === activeIndex}
+                              data-selected={isSelected}
+                              onClick={() => void selectSuggestion(item)}
+                              type="button"
+                            >
+                              <span className="profile-option-icon" aria-hidden="true">
+                                <AppIcon name="pin" />
+                              </span>
+                              <span className="profile-option-copy">
+                                <strong>{item.title}</strong>
+                                <small>{item.subtitle}</small>
+                              </span>
+                              <span className="profile-option-tag">
+                                {isSelected ? <AppIcon name="check" /> : item.kind === "live" ? "Area" : "Quick pick"}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="profile-autocomplete-empty" role="status">
+                      No matching areas found. Try another town or pick a state below.
+                    </p>
+                  )}
+                </div>
               ) : null}
+            </div>
 
-              <div className="profile-state-disclosure">
-                <button
-                  aria-expanded={stateDrawerOpen}
-                  className="profile-disclosure-trigger"
-                  onClick={() => setStateDrawerOpen((open) => !open)}
-                  type="button"
-                >
-                  <span>Or pick a state and custom town directly</span>
-                  <AppIcon name="chevronDown" />
-                </button>
-                <div className="profile-disclosure-panel" data-open={stateDrawerOpen}>
-                  <div className="profile-disclosure-inner">
-                    <div className="app-setup-fields">
-                      <StatePicker
-                        onSelect={(state) => {
-                          locationRequestId.current += 1;
-                          setLocating(false);
-                          setGpsError("");
-                          setManualMessage("");
-                          setDraftCoordinates(null);
-                          setSavedNotice("");
+            <div aria-label="Quick pick locations" className="profile-quick-picks" role="group">
+              <span className="profile-quick-label">Quick picks:</span>
+              {quickPickAreas.map(({ city, state, label }) => {
+                const selected = draft.location === "manual"
+                  && draft.state === state
+                  && draft.city.toLowerCase() === city.toLowerCase();
+                return (
+                  <button
+                    aria-pressed={selected}
+                    className="profile-quick-chip"
+                    data-selected={selected}
+                    key={`${state}:${city}`}
+                    onClick={() => {
+                      setDropdownOpen(false);
+                      setLocationQuery(`${city}, ${stateDisplayName(state)}`);
+                      applyManualLocation(state, city);
+                    }}
+                    type="button"
+                  >
+                    {selected ? <AppIcon name="check" /> : null}
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {resolvingArea ? (
+              <p className="profile-inline-notice" data-tone="muted" role="status">
+                <span aria-hidden="true" className="app-spinner profile-mini-spinner" />
+                <span>Confirming Nigerian state for that area…</span>
+              </p>
+            ) : null}
+
+            {manualMessage ? (
+              <p className="profile-inline-notice" data-tone="error" role="alert">
+                {manualMessage}
+              </p>
+            ) : null}
+
+            <div className="profile-state-disclosure">
+              <button
+                aria-expanded={stateDrawerOpen}
+                className="profile-disclosure-trigger"
+                onClick={() => setStateDrawerOpen((open) => !open)}
+                type="button"
+              >
+                <span>Choose state &amp; custom town</span>
+                <AppIcon name="chevronDown" />
+              </button>
+              <div className="profile-disclosure-panel" data-open={stateDrawerOpen}>
+                <div className="profile-disclosure-inner">
+                  <div className="app-setup-fields">
+                    <StatePicker
+                      onSelect={(state) => {
+                        setSavePhase("idle");
+                        if (state) {
+                          applyManualLocation(state, "", true);
+                        } else {
+                          clearLocation();
+                        }
+                      }}
+                      value={draft.state}
+                    />
+                    <label>
+                      <span>Neighbourhood, town, or city (optional)</span>
+                      <input
+                        disabled={draft.location !== "manual" || !draft.state}
+                        maxLength={80}
+                        onChange={(event) => {
+                          const nextCity = event.target.value;
+                          setSavePhase("idle");
                           setDraft((current) => ({
                             ...current,
-                            location: state ? "manual" : "none",
-                            state,
-                            city: "",
+                            location: current.state ? "manual" : current.location,
+                            city: nextCity,
                           }));
                         }}
-                        value={draft.state}
+                        placeholder={draft.location === "manual" && draft.state ? "e.g. Surulere, GRA, Bodija" : "Choose a state first"}
+                        value={draft.location === "manual" ? draft.city : ""}
                       />
-                      <label>
-                        <span>Neighbourhood, town, or city (optional)</span>
-                        <input
-                          disabled={draft.location !== "manual" || !draft.state}
-                          maxLength={80}
-                          onChange={(event) => {
-                            const nextCity = event.target.value;
-                            setSavedNotice("");
-                            setDraft((current) => ({
-                              ...current,
-                              location: current.state ? "manual" : current.location,
-                              city: nextCity,
-                            }));
-                          }}
-                          placeholder={draft.location === "manual" && draft.state ? "e.g. Surulere, GRA, Bodija" : "Choose a state first"}
-                          value={draft.location === "manual" ? draft.city : ""}
-                        />
-                      </label>
-                    </div>
+                    </label>
                   </div>
                 </div>
               </div>
-            </div>
-
-            <div className="profile-method-panel profile-gps-panel">
-              <div className="profile-method-head">
-                <h3>Use my current location</h3>
-                <p>Ask your browser for GPS permission to detect your current area in Nigeria.</p>
-              </div>
-              <button
-                className="pill-button dark-button profile-gps-button"
-                disabled={locating}
-                onClick={() => void detectCurrentLocation()}
-                type="button"
-              >
-                {locating ? (
-                  <>
-                    <span aria-hidden="true" className="app-spinner profile-button-spinner" />
-                    <span>Detecting location…</span>
-                  </>
-                ) : (
-                  <>
-                    <AppIcon name="locate" />
-                    <span>{draft.location === "device" ? "Refresh my location" : "Use my current location"}</span>
-                  </>
-                )}
-              </button>
-              {gpsError ? (
-                <p className="profile-inline-notice" data-tone="error" role="alert">
-                  <span>
-                    {gpsError} You can still search and pick any area manually without GPS.
-                    {window.self !== window.top ? (
-                      <> <a className="text-link" href={window.location.href} rel="noopener noreferrer" target="_blank">Open Wakaday in a new tab</a>.</>
-                    ) : null}
-                  </span>
-                </p>
-              ) : null}
             </div>
           </div>
         </section>
@@ -624,8 +720,8 @@ export default function ProfilePage({
               <h2 className="profile-section-title" id="profile-interests-heading">Discovery interests</h2>
               <p className="profile-section-desc">Choose the types of spots Wakaday should prioritize for you.</p>
             </div>
-            <span className="profile-count-badge">
-              {draft.interests.length ? `${draft.interests.length} of ${categories.length}` : "None selected"}
+            <span className="profile-count-badge" data-empty={draft.interests.length === 0}>
+              {interestSummary}
             </span>
           </div>
 
@@ -671,7 +767,7 @@ export default function ProfilePage({
                     className="sr-only"
                     name="profile-occasion"
                     onChange={() => {
-                      setSavedNotice("");
+                      setSavePhase("idle");
                       setDraft((current) => ({ ...current, occasion: id }));
                     }}
                     type="radio"
@@ -684,47 +780,60 @@ export default function ProfilePage({
           </fieldset>
         </section>
 
-        <div className="profile-save-bar" data-dirty={dirty}>
+        <div className="profile-save-bar" data-save-state={saveState} role="status">
           <div className="profile-save-summary">
-            <strong>{dirty ? "You have unsaved changes" : "Preferences are up to date"}</strong>
-            <small>{dirty ? "Save to update Explore and Places Near You." : `Active area: ${sourceMeta.title}`}</small>
+            <div className="profile-save-status-line">
+              <span aria-hidden="true" className="profile-save-dot" />
+              <strong>
+                {saveState === "saving" ? "Saving preferences…"
+                  : saveState === "unsaved" ? "Unsaved changes"
+                  : saveState === "saved" ? "Preferences saved"
+                  : "No unsaved changes"}
+              </strong>
+            </div>
+            <small>
+              {saveState === "saving" ? "Updating Explore and Places Near You."
+                : saveState === "unsaved" ? "Save changes to update Explore and Home."
+                : saveState === "saved" ? `Explore and Places Near You now use ${sourceMeta.title}.`
+                : `Active area: ${sourceMeta.title} · ${interestSummary}`}
+            </small>
           </div>
           <div className="profile-save-actions">
-            {dirty ? (
+            {saveState === "unsaved" ? (
               <button className="text-link profile-reset-button" onClick={resetDraft} type="button">
                 Reset
               </button>
             ) : null}
-            <button
-              className="pill-button dark-button profile-save-button"
-              disabled={!dirty || locating || resolvingArea}
-              type="submit"
-            >
-              <span>Save changes</span>
-              <AppIcon name="check" />
-            </button>
+            {saveState === "saved" ? (
+              <button
+                className="pill-button accent-button profile-save-button"
+                onClick={() => navigate("/app/explore")}
+                type="button"
+              >
+                <span>Explore places</span>
+                <AppIcon name="arrow" />
+              </button>
+            ) : (
+              <button
+                className="pill-button dark-button profile-save-button"
+                disabled={!dirty || locating || resolvingArea || saveState === "saving"}
+                type="submit"
+              >
+                {saveState === "saving" ? (
+                  <>
+                    <span aria-hidden="true" className="app-spinner profile-button-spinner" />
+                    <span>Saving…</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Save changes</span>
+                    <AppIcon name="check" />
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
-
-        {savedNotice ? (
-          <div className="profile-saved-banner" role="status">
-            <span className="profile-saved-icon" aria-hidden="true">
-              <AppIcon name="check" />
-            </span>
-            <div className="profile-saved-copy">
-              <strong>Changes saved</strong>
-              <p>{savedNotice}</p>
-            </div>
-            <button
-              className="pill-button accent-button profile-saved-cta"
-              onClick={() => navigate("/app/explore")}
-              type="button"
-            >
-              <span>Explore places</span>
-              <AppIcon name="arrow" />
-            </button>
-          </div>
-        ) : null}
       </form>
 
       <section aria-labelledby="profile-support-heading" className="profile-card">

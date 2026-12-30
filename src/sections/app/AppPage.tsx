@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import BrandLink from "../../components/branding/BrandLink";
 import Dashboard from "./Dashboard";
 import ExplorePage from "../explore/ExplorePage";
@@ -8,7 +8,7 @@ import AppIcon from "./AppIcon";
 import PlanPage from "./PlanPage";
 import PreferenceSetup from "./PreferenceSetup";
 import ProductTour from "./ProductTour";
-import ProfilePage from "./ProfilePage";
+import ProfilePage, { type ProfileDraftSnapshot, type ProfileToastPayload } from "./ProfilePage";
 import { productTourSteps, readTourOutcome, writeTourOutcome, type TourOutcome } from "./productTourData";
 import SavedPage from "./SavedPage";
 import { addPlanStop, initialPlan, readPlanHandoff, stopKey, type PlanStop } from "./plan";
@@ -103,7 +103,13 @@ export default function AppPage({ path }: { path: string }) {
   const profileButton = useRef<HTMLAnchorElement>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarPreference);
   const [tooltipDismissed, setTooltipDismissed] = useState(false);
+  const [unsavedProfileDraft, setUnsavedProfileDraft] = useState<ProfileDraftSnapshot | null>(null);
+  const unsavedProfileRef = useRef<ProfileDraftSnapshot | null>(null);
+  unsavedProfileRef.current = unsavedProfileDraft;
+  const [profileToast, setProfileToast] = useState<(ProfileToastPayload & { id: number; clearUnsavedOnDismiss?: boolean }) | null>(null);
   const saved = useSavedPlaces();
+  const savedDismissRef = useRef(saved.dismissNotice);
+  savedDismissRef.current = saved.dismissNotice;
   const content = useRef<HTMLElement>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
   const scrollToResultsOnArrival = useRef(false);
@@ -125,6 +131,20 @@ export default function AppPage({ path }: { path: string }) {
   const searchHref = `/app/explore${lastExploreSearch}`;
   const region = (preferences && formatArea(preferences)) || (coordinates ? "Near you" : "Nigeria");
   const sidebarAction = sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar";
+
+  const showProfileToast = useCallback((toast: ProfileToastPayload & { clearUnsavedOnDismiss?: boolean }) => {
+    savedDismissRef.current();
+    setProfileToast({ ...toast, id: Date.now() });
+  }, []);
+
+  useEffect(() => {
+    if (!profileToast) return;
+    const timer = window.setTimeout(() => {
+      if (profileToast.clearUnsavedOnDismiss) setUnsavedProfileDraft(null);
+      setProfileToast(null);
+    }, 5200);
+    return () => window.clearTimeout(timer);
+  }, [profileToast]);
 
   useLayoutEffect(() => {
     if (isSaved && saved.notice?.focusUndo) undoButton.current?.focus({ preventScroll: true });
@@ -196,6 +216,18 @@ export default function AppPage({ path }: { path: string }) {
         pendingScrollRestore.current = previous.path.startsWith("/app/explore/") && nextPath === "/app/explore" && !hash
           ? `${nextPath}${search}`
           : null;
+        if (previous.path === "/app/profile" && nextPath !== "/app/profile" && unsavedProfileRef.current !== null) {
+          showProfileToast({
+            icon: "pin",
+            text: "Profile changes weren’t saved.",
+            actionLabel: "Review",
+            clearUnsavedOnDismiss: true,
+            onAction: () => {
+              setProfileToast(null);
+              navigate("/app/profile");
+            },
+          });
+        }
         setSelectedPlanStop(null);
         setRoute({ path: nextPath, search, hash });
       }
@@ -214,6 +246,20 @@ export default function AppPage({ path }: { path: string }) {
   function navigate(href: string, replace = false) {
     const url = new URL(href, window.location.href);
     if (url.href === window.location.href) return;
+    if (route.path === "/app/profile" && url.pathname !== "/app/profile" && unsavedProfileRef.current !== null) {
+      showProfileToast({
+        icon: "pin",
+        text: "Profile changes weren’t saved.",
+        actionLabel: "Review",
+        clearUnsavedOnDismiss: true,
+        onAction: () => {
+          setProfileToast(null);
+          navigate("/app/profile");
+        },
+      });
+    } else if (url.pathname === "/app/profile" && profileToast?.clearUnsavedOnDismiss) {
+      setProfileToast(null);
+    }
     scrollToResultsOnArrival.current = url.pathname === "/app/explore" && url.hash === `#${exploreResultsId}`;
     if (route.path === "/app/explore" && url.pathname.startsWith("/app/explore/")) {
       saveExploreScroll(`${route.path}${route.search}`, {
@@ -312,6 +358,7 @@ export default function AppPage({ path }: { path: string }) {
     savePreferences(next);
     setPreferences(next);
     setCoordinates(location);
+    setUnsavedProfileDraft(null);
   }
 
   function startGuestSession() {
@@ -372,11 +419,22 @@ export default function AppPage({ path }: { path: string }) {
             <ExplorePage coordinates={coordinates} navigate={navigate} onLocate={locateForDiscovery} onPlanVisit={planVisit} placeId={placeId} preferences={preferences} saved={saved} search={route.search} />
           ) : isPlan ? <PlanPage draft={plan} selectedStopKey={selectedPlanStop} setDraft={setPlan} skipIntroTour={tourStep !== null || Boolean(handoff || selectedPlanStop) || route.hash === "#plan-date"} />
             : isSaved ? <SavedPage onSearchChange={replaceSavedSearch} saved={saved} search={route.search} />
-            : isProfile ? <ProfilePage coordinates={coordinates} navigate={navigate} onSave={updatePreferences} onTakeTour={takeTour} preferences={preferences} />
+            : isProfile ? (
+              <ProfilePage
+                coordinates={coordinates}
+                initialDraft={unsavedProfileDraft}
+                navigate={navigate}
+                onDraftChange={setUnsavedProfileDraft}
+                onNotify={showProfileToast}
+                onSave={updatePreferences}
+                onTakeTour={takeTour}
+                preferences={preferences}
+              />
+            )
             : <Dashboard coordinates={coordinates} navigate={navigate} onEditPreferences={() => navigate("/app/profile")} onLocate={locateForDiscovery} preferences={preferences} saved={saved} />}
         </div>
       </main>
-      <span aria-atomic="true" className="sr-only" role="status">{saved.notice?.text}</span>
+      <span aria-atomic="true" className="sr-only" role="status">{saved.notice?.text ?? profileToast?.text}</span>
       {saved.notice ? (
         <div className="app-toast-slot">
           <div className="app-toast">
@@ -394,6 +452,24 @@ export default function AppPage({ path }: { path: string }) {
                 }} type="button"><AppIcon name="close" /></button>
               </>
             ) : null}
+          </div>
+        </div>
+      ) : profileToast ? (
+        <div className="app-toast-slot">
+          <div className="app-toast" key={profileToast.id}>
+            <AppIcon name={profileToast.icon} />
+            <span>{profileToast.text}</span>
+            {profileToast.actionLabel && profileToast.onAction ? (
+              <button onClick={() => {
+                const action = profileToast.onAction;
+                setProfileToast(null);
+                action?.();
+              }} type="button">{profileToast.actionLabel}</button>
+            ) : null}
+            <button aria-label="Dismiss notification" onClick={() => {
+              if (profileToast.clearUnsavedOnDismiss) setUnsavedProfileDraft(null);
+              setProfileToast(null);
+            }} type="button"><AppIcon name="close" /></button>
           </div>
         </div>
       ) : null}
